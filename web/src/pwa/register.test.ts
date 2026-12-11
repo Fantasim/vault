@@ -34,6 +34,14 @@ class FakeContainer extends EventTarget implements ContainerLike {
   controllerChange() {
     this.dispatchEvent(new Event('controllerchange'))
   }
+  /** A new version is found and finishes installing while the page is open. */
+  arrive(w: FakeWorker) {
+    this.reg.foundUpdate(w)
+    w.state = 'installed'
+    this.reg.installing = null
+    this.reg.waiting = w
+    w.dispatchEvent(new Event('statechange'))
+  }
 }
 
 beforeEach(() => useAppUpdate.getState().dismiss())
@@ -97,13 +105,29 @@ describe('registerServiceWorker', () => {
     expect(await registerServiceWorker({ container: c, production: true, checkEveryMs: 0 })).toBeNull()
   })
 
-  it('turns a waiting version into "A new version of Vault is ready", and reloads once it takes over', async () => {
+  it('switches at once to a version that was already waiting when the page loaded (a plain reload picks it up)', async () => {
+    useAppUpdate.getState().dismiss()
     const c = new FakeContainer()
     c.controller = {}
     const w = new FakeWorker()
     c.reg.waiting = w
     const reloadPage = vi.fn()
     await registerServiceWorker({ container: c, production: true, checkEveryMs: 0, reloadPage })
+    expect(w.posted).toEqual([{ type: 'vault-skip-waiting' }])
+    expect(useAppUpdate.getState().reload).toBeNull() // no banner
+    c.controllerChange()
+    expect(reloadPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('turns a version that arrives while the page is open into "A new version of Vault is ready", and reloads once it takes over', async () => {
+    useAppUpdate.getState().dismiss()
+    const c = new FakeContainer()
+    c.controller = {}
+    const reloadPage = vi.fn()
+    await registerServiceWorker({ container: c, production: true, checkEveryMs: 0, reloadPage })
+    expect(useAppUpdate.getState().reload).toBeNull()
+    const w = new FakeWorker()
+    c.arrive(w)
     const reload = useAppUpdate.getState().reload
     expect(reload).toBeTypeOf('function')
     // nothing reloads by itself
