@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Download, Info, KeyRound, LogOut, Minimize2, QrCode, Sun } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { BackButton, Page, PageHeader, SealedLink } from '@/components/page'
 import { SpaceUsage } from '@/components/space-usage'
-import { Avatar, Button, Card, Glass, Help, IconButton, RadioCards, ScrollArea, Segmented, SettingRow, Sheet, cn } from '@/components/ui'
+import { Avatar, Button, Glass, Help, IconButton, RadioCards, Segmented, SettingRow, Sheet, cn } from '@/components/ui'
 import { useIsPhone } from '@/lib/viewport'
 import { useMe, type Me } from '@/lib/api'
 import { useOnline, usePrefs } from '@/lib/state'
@@ -25,9 +25,6 @@ function who(me: Me): string {
 }
 
 const ICON = { size: 24, 'aria-hidden': true } as const
-/** Rows of the computer's account card (three rows where the other cards have two) */
-const TIGHT = '!min-h-0 !py-1.5'
-
 /** The dialogs of Settings and what opens them: one place, so a row only has to say "open it". */
 function useSettingsDialogs(me: Me) {
   const [password, setPassword] = useState(false)
@@ -59,20 +56,65 @@ function InstallButton({ flow }: { flow: ReturnType<typeof useInstallFlow> }) {
   )
 }
 
+/** A group of settings: a small label, then one card as tall as its rows. Nothing is padded to match its neighbour. */
+function Group({ label, children, className, bare }: { label: string; children: ReactNode; className?: string; bare?: boolean }) {
+  const id = useId()
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-2">
+      <h2 id={id} className="t-small px-2 text-text-muted">
+        {label}
+      </h2>
+      {bare ? children : <Glass className={cn('flex flex-col rounded-panel px-5 py-1', className)}>{children}</Glass>}
+    </section>
+  )
+}
+
 function DesktopSettings({ me }: { me: Me }) {
   const { smaller, setSmaller, appearance, setAppearance } = usePrefs()
   const dialogs = useSettingsDialogs(me)
   const online = useOnline()
-  const card = 'justify-center gap-0 px-6 py-2'
   return (
     <>
-      <div className="a-dash grid-cols-2 grid-rows-3 min-h-[600px]">
-        <SpaceCard me={me} />
-        {/* Three rows in one card: a little tighter than elsewhere so they fit the smallest window; below that the card
-            scrolls inside (fading) rather than cutting a row */}
-        <Card className={cn(card, '!py-0')}>
-          <ScrollArea className="min-h-0">
-            <div className={cn('v-setting', TIGHT)}>
+      {/* Two columns, each card as tall as its rows, tops aligned, bottoms free */}
+      <div className="grid grid-cols-2 items-start gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Group label="Your space" className="!p-0">
+            <SpaceCard me={me} />
+          </Group>
+          <Group label="Adding files">
+            <div className="v-setting grid-cols-[44px_minmax(0,1fr)] gap-y-3.5 !py-4">
+              <span aria-hidden="true" className="v-chip">
+                <Minimize2 {...ICON} />
+              </span>
+              <div>
+                <b className="flex items-center gap-1">
+                  Make photos and videos smaller
+                  <Help label="About making photos and videos smaller">
+                    <p>{SMALLER_HELP}</p>
+                  </Help>
+                </b>
+                <small>You can compare before and after first.</small>
+              </div>
+              <div className="col-start-2">
+                <Segmented aria-label="When adding photos and videos" value={smaller} onValueChange={setSmaller} options={SMALLER} />
+              </div>
+            </div>
+          </Group>
+          <Group label="About">
+            <SettingRow
+              icon={<Info {...ICON} />}
+              label="How it works"
+              control={
+                <IconButton variant="quiet" aria-label="Open How it works" render={<Link to="/how-it-works" />}>
+                  <ChevronRight size={24} aria-hidden="true" />
+                </IconButton>
+              }
+            />
+          </Group>
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Group label="Account">
+            <div className="v-setting">
               <Avatar name={me.user.username} className="cursor-default" />
               <div>
                 <b className="capitalize">{me.user.username}</b>
@@ -80,7 +122,6 @@ function DesktopSettings({ me }: { me: Me }) {
               </div>
             </div>
             <SettingRow
-              className={TIGHT}
               icon={<KeyRound {...ICON} />}
               label="Change password"
               sub="Changing it is instant."
@@ -95,7 +136,6 @@ function DesktopSettings({ me }: { me: Me }) {
               }
             />
             <SettingRow
-              className={TIGHT}
               icon={<QrCode {...ICON} />}
               label="Sign in on another device"
               sub={online ? DEVICE_LINK_SUB : OFFLINE_SUB}
@@ -105,68 +145,38 @@ function DesktopSettings({ me }: { me: Me }) {
                 </Button>
               }
             />
-          </ScrollArea>
-        </Card>
-        <Card className={card}>
-          <SettingRow
-            icon={<Sun {...ICON} />}
-            label="Appearance"
-            control={
-              <Segmented
-                aria-label="Appearance"
-                value={appearance}
-                onValueChange={setAppearance}
-                options={APPEARANCE.map((o) => ({ value: o.value, label: o.label }))}
-              />
-            }
-          />
-          <SettingRow
-            icon={<Download {...ICON} />}
-            label="Install Vault on this device"
-            sub={dialogs.install.installed ? 'Installed on this device' : undefined}
-            control={<InstallButton flow={dialogs.install} />}
-          />
-        </Card>
-        <Card className={card}>
-          <div className="v-setting grid-cols-[44px_minmax(0,1fr)] gap-y-3.5 border-b-0">
-            <span aria-hidden="true" className="v-chip">
-              <Minimize2 {...ICON} />
-            </span>
-            <div>
-              <b className="flex items-center gap-1">
-                Make photos and videos smaller
-                <Help label="About making photos and videos smaller">
-                  <p>{SMALLER_HELP}</p>
-                </Help>
-              </b>
-              <small>You can compare before and after first.</small>
-            </div>
-            <div className="col-start-2">
-              <Segmented aria-label="When adding photos and videos" value={smaller} onValueChange={setSmaller} options={SMALLER} />
-            </div>
-          </div>
-        </Card>
-        <Card className={card}>
-          <SettingRow
-            icon={<LogOut {...ICON} />}
-            label="Sign out of this device"
-            sub="You'll need your password to come back."
-            control={
-              <Button variant="glass" aria-label="Sign out of this device" onClick={dialogs.openSignOut}>
-                Sign out
-              </Button>
-            }
-          />
-          <SettingRow
-            icon={<Info {...ICON} />}
-            label="How it works"
-            control={
-              <IconButton variant="quiet" aria-label="Open How it works" render={<Link to="/how-it-works" />}>
-                <ChevronRight size={24} aria-hidden="true" />
-              </IconButton>
-            }
-          />
-        </Card>
+            <SettingRow
+              icon={<LogOut {...ICON} />}
+              label="Sign out of this device"
+              sub="You'll need your password to come back."
+              control={
+                <Button variant="glass" aria-label="Sign out of this device" onClick={dialogs.openSignOut}>
+                  Sign out
+                </Button>
+              }
+            />
+          </Group>
+          <Group label="This device">
+            <SettingRow
+              icon={<Sun {...ICON} />}
+              label="Appearance"
+              control={
+                <Segmented
+                  aria-label="Appearance"
+                  value={appearance}
+                  onValueChange={setAppearance}
+                  options={APPEARANCE.map((o) => ({ value: o.value, label: o.label }))}
+                />
+              }
+            />
+            <SettingRow
+              icon={<Download {...ICON} />}
+              label="Install Vault on this device"
+              sub={dialogs.install.installed ? 'Installed on this device' : undefined}
+              control={<InstallButton flow={dialogs.install} />}
+            />
+          </Group>
+        </div>
       </div>
       {dialogs.hosts}
     </>
@@ -207,8 +217,10 @@ function PhoneSettings({ me }: { me: Me }) {
   const appearanceLabel = APPEARANCE.find((o) => o.value === appearance)?.label
   return (
     <>
-      <SpaceUsage used={me.used} quota={me.quota} bin={me.bin} adding={me.adding ?? 0} />
-      <Glass className="flex flex-col rounded-panel px-4 py-1">
+      <Group label="Your space" bare>
+        <SpaceUsage used={me.used} quota={me.quota} bin={me.bin} adding={me.adding ?? 0} />
+      </Group>
+      <Group label="Account">
         <div className="v-setting !gap-3.5 !py-2.5">
           <Avatar name={me.user.username} className="cursor-default" />
           <div>
@@ -216,8 +228,6 @@ function PhoneSettings({ me }: { me: Me }) {
             <small>{who(me)}</small>
           </div>
         </div>
-        <PhoneRow icon={<Minimize2 {...ICON} />} label="Make photos and videos smaller" sub={SMALLER_SUB[smaller]} onClick={() => setPicker('smaller')} />
-        <PhoneRow icon={<Sun {...ICON} />} label="Appearance" sub={appearanceLabel} onClick={() => setPicker('appearance')} />
         <PhoneRow icon={<KeyRound {...ICON} />} label="Change password" sub="Changing it is instant." onClick={dialogs.openPassword} />
         <PhoneRow
           icon={<QrCode {...ICON} />}
@@ -226,8 +236,10 @@ function PhoneSettings({ me }: { me: Me }) {
           disabled={!online}
           onClick={dialogs.openDeviceLink}
         />
-      </Glass>
-      <Glass className="flex flex-col rounded-panel px-4 py-1">
+        <PhoneRow icon={<LogOut {...ICON} />} label="Sign out of this device" sub="You'll need your password to come back." arrow={false} onClick={dialogs.openSignOut} />
+      </Group>
+      <Group label="This device">
+        <PhoneRow icon={<Sun {...ICON} />} label="Appearance" sub={appearanceLabel} onClick={() => setPicker('appearance')} />
         {dialogs.install.installed ? null : (
           <PhoneRow
             icon={<Download {...ICON} />}
@@ -236,11 +248,15 @@ function PhoneSettings({ me }: { me: Me }) {
             onClick={dialogs.install.start}
           />
         )}
-        <PhoneRow icon={<LogOut {...ICON} />} label="Sign out of this device" sub="You'll need your password to come back." arrow={false} onClick={dialogs.openSignOut} />
+      </Group>
+      <Group label="Adding files">
+        <PhoneRow icon={<Minimize2 {...ICON} />} label="Make photos and videos smaller" sub={SMALLER_SUB[smaller]} onClick={() => setPicker('smaller')} />
+      </Group>
+      <Group label="About">
         <Link to="/how-it-works" className={PHONE_ROW}>
           <RowBody icon={<Info {...ICON} />} label="How it works" />
         </Link>
-      </Glass>
+      </Group>
       <Sheet
         open={picker === 'smaller'}
         onOpenChange={(o) => !o && setPicker(null)}
@@ -278,7 +294,7 @@ export function SettingsPage() {
   const phone = useIsPhone()
   if (!me) return null
   return (
-    <Page fill={!phone}>
+    <Page className="md:max-w-[1180px]">
       <PageHeader
         title="Settings"
         back={phone ? <BackButton label="Back to More" render={<Link to="/more" />} /> : undefined}

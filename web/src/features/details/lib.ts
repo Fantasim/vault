@@ -46,19 +46,43 @@ export function clockOf(seconds: number): string {
 }
 
 const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'short' })
+const MONTH_LONG = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' })
 
-/** Downloads per month over the last six months (this one included), the first and last month's name, and the total. */
-export function sixMonths(rows: DownloadEntry[], now = Date.now()): { values: number[]; axis: [string, string]; total: number } {
+export interface MonthBucket {
+  /** "December 2026" */
+  name: string
+  entries: DownloadEntry[]
+}
+
+/** Downloads per month over the last six months (this one included), oldest first, with the entries of each; the first and last month's short name, and the total. */
+export function monthBuckets(rows: DownloadEntry[], now = Date.now()): { buckets: MonthBucket[]; axis: [string, string]; total: number } {
   const today = new Date(now)
   const starts = Array.from({ length: 6 }, (_, i) => new Date(today.getFullYear(), today.getMonth() - (5 - i), 1).getTime())
-  const values = starts.map(() => 0)
+  const buckets: MonthBucket[] = starts.map((t) => ({ name: MONTH_LONG.format(new Date(t)), entries: [] }))
   let total = 0
   for (const e of rows) {
     if (e.at < starts[0]! || e.at > now) continue
     let i = starts.length - 1
     while (i > 0 && e.at < starts[i]!) i--
-    values[i]!++
+    buckets[i]!.entries.push(e)
     total++
   }
-  return { values, axis: [MONTH.format(new Date(starts[0]!)), MONTH.format(new Date(starts[5]!))], total }
+  return { buckets, axis: [MONTH.format(new Date(starts[0]!)), MONTH.format(new Date(starts[5]!))], total }
+}
+
+/** A download as one plain line: when, from which device, whether this one, and how far it got ("9 Dec, 14:02, Chrome on Windows, this device, Complete"). */
+export function entryText(e: DownloadEntry, now = Date.now()): string {
+  return [TIME(e.at, now), e.device, e.this_device ? 'this device' : '', outcome(e).label].filter(Boolean).join(', ')
+}
+
+/** "just now", "2 h ago", "3 days ago": the exact time is in a tooltip next to it. */
+export function ago(ms: number, now = Date.now()): string {
+  const s = Math.max(0, Math.round((now - ms) / 1000))
+  if (s < 90) return 'just now'
+  const m = Math.round(s / 60)
+  if (m < 60) return `${m} min ago`
+  const h = Math.round(m / 60)
+  if (h < 36) return `${h} h ago`
+  const d = Math.round(h / 24)
+  return d < 45 ? `${d} days ago` : TIME(ms, now)
 }

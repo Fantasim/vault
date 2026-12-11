@@ -258,3 +258,84 @@ func TestSweepForgetsOldSessions(t *testing.T) {
 		t.Fatalf("swept again %d", n)
 	}
 }
+
+func (a *account) recentDownloads(query string) []obj {
+	a.e.t.Helper()
+	code, _, b := a.get("/api/downloads" + query)
+	if code != 200 {
+		a.e.t.Fatalf("recent downloads: %d %s", code, b)
+	}
+	var out []obj
+	if err := jsonUnmarshal(b, &out); err != nil {
+		a.e.t.Fatal(err)
+	}
+	return out
+}
+
+func TestRecentDownloadsAcrossFiles(t *testing.T) {
+	w := newWorld(t, 0)
+	m := w.marie
+	if got := m.recentDownloads(""); len(got) != 0 {
+		t.Fatalf("nothing downloaded yet: %v", got)
+	}
+	a, b := m.addFile("", 100), m.addFile("", 100)
+	other := w.e.signIn(m) // the same member on another device
+	m.get(chunkPath(a, 0), "X-Vault-Intent", "download")
+	w.clock.Set(time.Minute)
+	other.get(chunkPath(b, 0), "X-Vault-Intent", "download")
+	w.clock.Set(2 * time.Minute)
+	m.get(chunkPath(b, 0), "X-Vault-Intent", "download")
+	got := m.recentDownloads("")
+	if len(got) != 3 {
+		t.Fatalf("three entries expected: %v", got)
+	}
+	// newest first, each with its file id, and "this device" as seen from the asking session
+	wantFile := []string{b.id, b.id, a.id}
+	wantThis := []bool{true, false, true}
+	for i, r := range got {
+		if r["file"] != wantFile[i] || r["this_device"] != wantThis[i] || r["complete"] != true || r["how"] != "single" {
+			t.Fatalf("entry %d: %v", i, r)
+		}
+	}
+	// the other device sees the same entries, with its own "this device"
+	if theirs := other.recentDownloads(""); len(theirs) != 3 || theirs[0]["this_device"] != false || theirs[1]["this_device"] != true {
+		t.Fatalf("from the other device: %v", theirs)
+	}
+	// limit: 1 to 50, brought into range
+	if n := len(m.recentDownloads("?limit=2")); n != 2 {
+		t.Fatalf("limit 2: %d", n)
+	}
+	for q, want := range map[string]int{"?limit=0": 1, "?limit=-5": 1, "?limit=500": 3, "?limit=abc": 3} { // under 1 -> 1, over 50 -> 50, not a number -> 20
+		if n := len(m.recentDownloads(q)); n != want {
+			t.Fatalf("%s: %d, want %d", q, n, want)
+		}
+	}
+	for i := 0; i < 14; i++ {
+		m.get(chunkPath(a, 0), "X-Vault-Intent", "download")
+	}
+	if n := len(m.recentDownloads("?limit=500")); n != 12 { // each file keeps only its newest 10: a has 10, b has 2
+		t.Fatalf("history is capped per file: %d", n)
+	}
+	// a purged file takes its entries with it
+	m.do("POST", "/api/trash", obj{"files": []string{b.id}, "folders": []string{}})
+	m.do("POST", "/api/bin/purge", obj{"all": true})
+	for _, r := range m.recentDownloads("?limit=50") {
+		if r["file"] == b.id {
+			t.Fatalf("entry of a purged file: %v", r)
+		}
+	}
+}
+
+func TestRecentDownloadsAreOwnerOnly(t *testing.T) {
+	w := newWorld(t, 0)
+	m := w.marie
+	paul := w.e.register("paul", w.e.memberInvite(1<<30))
+	f := m.addFile("", 100)
+	m.get(chunkPath(f, 0), "X-Vault-Intent", "download")
+	if got := paul.recentDownloads("?limit=50"); len(got) != 0 {
+		t.Fatalf("paul sees marie's downloads: %v", got)
+	}
+	if code, _, _ := w.e.do(w.e.newClient(), "GET", "/api/downloads", nil); code != 401 {
+		t.Fatalf("signed out: %d", code)
+	}
+}

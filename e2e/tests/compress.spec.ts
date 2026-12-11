@@ -69,7 +69,7 @@ test('the dialog shows before/after sizes and a comparison; the High result is s
   await page.getByRole('button', { name: 'Open big.jpg' }).click()
   // the download is a JPEG without location or camera details (no EXIF block at all)
   const dl = page.waitForEvent('download')
-  await page.getByRole('dialog').first().getByRole('button', { name: 'Download' }).click()
+  await page.getByRole('dialog').first().getByRole('button', { name: 'Download', exact: true }).click()
   const file = readFileSync((await (await dl).path())!)
   expect(file.subarray(0, 2).toString('hex')).toBe('ffd8')
   expect(file.includes(Buffer.from('Exif\0\0', 'latin1'))).toBe(false)

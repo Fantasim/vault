@@ -4,7 +4,7 @@ import { Banner, Button, Help, Segmented, Skeleton } from '@/components/ui'
 import { Page, PageHeader } from '@/components/page'
 import { useAdminCache, useAdminInvites, useAdminOverview, useAdminUsers } from '@/lib/api'
 import type { AdminInvite, AdminUser } from '@/lib/api'
-import { useIsPhone, useMinWidth } from '@/lib/viewport'
+import { useIsPhone } from '@/lib/viewport'
 import { CostCard, FullBanner, InvitesCard, StoredCard, VaultSpaceCard, VaultSpaceStrip } from './cards'
 import { CacheSizeDialog, CancelInviteDialog, ClearCacheDialog, FullDialog, InviteDialog, PauseDialog, RaiseDialog, copyText } from './dialogs'
 import { Members, type MemberAction } from './Members'
@@ -23,11 +23,12 @@ type Open =
   | { kind: 'full' }
   | null
 
-/** The grids keep their cells one size: on a wide screen they fill the page; below that the overview's cards share one height and the server's cards each keep their own. */
-const OVERVIEW_GRID =
-  'flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4 md:[grid-auto-rows:22rem] xl:min-h-0 xl:flex-1 xl:grid-cols-3 xl:[grid-auto-rows:minmax(372px,1fr)] max-md:[&>section]:h-80 max-md:[&>section]:flex-none'
-const SERVER_GRID =
-  'grid grid-cols-1 gap-3 md:gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:[grid-auto-rows:minmax(300px,1fr)]'
+/**
+ * The cards of a row share the row's height, but a row is as tall as its tallest card, never stretched to fill the
+ * screen: a card is as tall as what it holds. A long list scrolls (fading) inside its card above 26 rem.
+ */
+const OVERVIEW_GRID = 'flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-4 xl:grid-cols-3 [&>section]:max-h-[26rem] [&>section]:flex-none'
+const SERVER_GRID = 'flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 [&_section]:max-h-[26rem]'
 
 /** The admin page (docs/mockup D-Admin, D-AdminServer, M-Admin): the Vault's space, members, cost and invites, and the server. Only the admin reaches it. `back` is the phone's way up to More (the route supplies it). */
 export default function AdminPage({ back }: { back?: ReactNode }) {
@@ -37,8 +38,6 @@ export default function AdminPage({ back }: { back?: ReactNode }) {
   const cache = useAdminCache()
   const phone = useIsPhone()
   const [view, setView] = useState<View>('overview')
-  // On a wide screen the cards share the page's height and scroll inside; below that the page scrolls
-  const fills = useMinWidth(view === 'overview' ? 1280 : 1024)
   const [open, setOpen] = useState<Open>(null)
 
   const failed = overview.isError || users.isError
@@ -62,7 +61,7 @@ export default function AdminPage({ back }: { back?: ReactNode }) {
   )
 
   return (
-    <Page fill={fills}>
+    <Page>
       <PageHeader
         title="Admin"
         back={back ? <span className="md:hidden">{back}</span> : undefined}
@@ -128,16 +127,29 @@ export default function AdminPage({ back }: { back?: ReactNode }) {
         </div>
       ) : (
         <div className={SERVER_GRID}>
-          {o ? <StorageCard o={o} /> : failed ? null : <Skeleton className="h-full min-h-48 rounded-panel" />}
-          {cache.data ? (
-            <CacheCard c={cache.data} phone={phone} onChangeSize={() => setOpen({ kind: 'cache-size' })} onClear={() => setOpen({ kind: 'cache-clear' })} />
-          ) : cache.isError ? (
-            <Banner tone="warn">Couldn&apos;t read the cache. It will show here when the server answers.</Banner>
-          ) : (
-            <Skeleton className="h-full min-h-48 rounded-panel" />
-          )}
-          {o ? <ServerCard o={o} /> : failed ? null : <Skeleton className="h-full min-h-48 rounded-panel" />}
-          {users.data ? <FileTypesCard users={list} /> : failed ? null : <Skeleton className="h-full min-h-48 rounded-panel" />}
+          {/* two columns on a computer, each card as tall as its content; on a phone the columns dissolve and `order` keeps the mockup's order */}
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+            <div className="max-lg:order-1 lg:contents">
+              {o ? <StorageCard o={o} /> : failed ? null : <Skeleton className="h-48 rounded-panel" />}
+            </div>
+            <div className="max-lg:order-3 lg:contents">
+              {o ? <ServerCard o={o} /> : failed ? null : <Skeleton className="h-48 rounded-panel" />}
+            </div>
+          </div>
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+            <div className="max-lg:order-2 lg:contents">
+              {cache.data ? (
+                <CacheCard c={cache.data} phone={phone} onChangeSize={() => setOpen({ kind: 'cache-size' })} onClear={() => setOpen({ kind: 'cache-clear' })} />
+              ) : cache.isError ? (
+                <Banner tone="warn">Couldn&apos;t read the cache. It will show here when the server answers.</Banner>
+              ) : (
+                <Skeleton className="h-48 rounded-panel" />
+              )}
+            </div>
+            <div className="max-lg:order-4 lg:contents">
+              {users.data ? <FileTypesCard users={list} /> : failed ? null : <Skeleton className="h-48 rounded-panel" />}
+            </div>
+          </div>
         </div>
       )}
 

@@ -3,6 +3,7 @@ import { zipSegment } from '@/lib/names'
 import { create } from 'zustand'
 import { toast } from '@/components/ui/feedback'
 import { messageFor } from '@/lib/api'
+import { refreshDownloads } from './live'
 import { holdLeavePrompt } from '@/features/upload/leave'
 import { uniqueName } from './derive'
 import { openStream } from './stream'
@@ -20,6 +21,7 @@ export async function downloadFile(file: LibFile): Promise<void> {
     // skips the service worker (the address would answer 404). The worker's answer is an attachment, so the page stays.
     holdLeavePrompt()
     window.location.assign(stream.downloadUrl('single'))
+    refreshDownloads()
     // The worker forgets a registration after 10 idle minutes; keep it for slow, long downloads.
     setTimeout(() => stream.forget(), 6 * 60 * 60 * 1000)
   } catch (e) {
@@ -194,6 +196,7 @@ export async function downloadMany(
     await zw.close()
     await sink.finish()
     useDownloadJobs.getState().patch(id, { state: 'done', done: total })
+    refreshDownloads()
   } catch (e) {
     const cancelled = ctl.signal.aborted
     try {

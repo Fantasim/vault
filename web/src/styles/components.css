@@ -755,9 +755,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    /* the box is clipped for the ellipsis: room for the descenders, taken back from the margin */
-    padding-block: 3px;
-    margin-block: -3px;
     font: 500 30px/1.1 var(--font-display);
     letter-spacing: -0.02em;
   }
@@ -1249,16 +1246,42 @@
     gap: var(--space-2);
     height: 56px;
   }
-  .v-bars span {
+  /* One bar = a focusable column (it explains itself in a tooltip): an optional gold dot over its fill. */
+  .v-bar {
     flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 4px;
+    border-radius: 6px;
+    outline-offset: 3px;
+  }
+  .v-bar > span {
     height: 4px;
     border-radius: 4px;
     background: var(--track);
   }
-  .v-bars span.on {
+  .v-bar > span.on {
     height: var(--h, 24px);
     border-radius: 6px;
     background: var(--chart-2);
+  }
+  .v-bar:hover > span.on,
+  .v-bar:focus-visible > span.on {
+    filter: brightness(1.12);
+  }
+  /* The gold dot: something to look at (a download from another device). */
+  .v-flag {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 8px var(--gold-line);
+    align-self: center;
+    flex: none;
   }
   .v-axis {
     display: flex;
@@ -1751,6 +1774,24 @@
     height: 100%;
   }
 
+  /*
+   * Text that is clipped to its own box (one line with an ellipsis, a clamp of a few lines) must not cut what hangs
+   * below the baseline or rises above the capitals (g j p q y, É): a title at a line-height of 1 or 1.1 has no room
+   * for them. The box gets padding and takes it back from its margin, so nothing moves.
+   */
+  .v-page-title,
+  .v-dialog h2,
+  .v-dialog-head--mark h2,
+  .v-card-head .t-heading,
+  .v-folder-name,
+  .v-tile-name,
+  .v-row-name,
+  .v-clip,
+  .truncate,
+  .vw-name {
+    padding-block: 0.16em;
+    margin-block: -0.16em;
+  }
   /* One line that never grows its container. */
   .v-clip {
     min-width: 0;

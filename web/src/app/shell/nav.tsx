@@ -2,7 +2,7 @@ import { useRouterState } from '@tanstack/react-router'
 import { useCounts } from '@/lib/state'
 import { Ellipsis, Folder, Image, Music, Settings, Trash2, Users, type LucideIcon } from 'lucide-react'
 
-export type Section = 'files' | 'photos' | 'music' | 'bin' | 'admin' | 'settings' | 'more'
+export type Section = 'files' | 'photos' | 'music' | 'bin' | 'downloads' | 'admin' | 'settings' | 'more'
 
 export interface NavItem {
   section: Section
@@ -35,6 +35,7 @@ export function sectionOf(pathname: string): Section {
   if (pathname.startsWith('/photos')) return 'photos'
   if (pathname.startsWith('/music')) return 'music'
   if (pathname.startsWith('/bin')) return 'bin'
+  if (pathname.startsWith('/downloads')) return 'downloads'
   if (pathname.startsWith('/admin')) return 'admin'
   if (pathname.startsWith('/settings') || pathname.startsWith('/how-it-works')) return 'settings'
   if (pathname.startsWith('/more')) return 'more'
@@ -47,7 +48,7 @@ export function useSection(): Section {
 
 /** On the phone, the tab that owns a section. */
 export function tabFor(section: Section): Section {
-  return section === 'bin' || section === 'admin' || section === 'settings' ? 'more' : section
+  return section === 'bin' || section === 'downloads' || section === 'admin' || section === 'settings' ? 'more' : section
 }
 
 /**

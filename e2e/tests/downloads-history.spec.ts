@@ -61,8 +61,7 @@ test('a single download gives the same bytes and is listed in Details as Complet
   await waitAdded(admin, /^All 1 file added/)
   await closeUploadPanel(admin)
   const dialog0 = await openDetails(admin, phone, 'itinerary.txt')
-  await expect(dialog0).toContainText('Never downloaded.')
-  await expect(dialog0).toContainText("Opening it in the page doesn't count.")
+  await expect(dialog0).toContainText('Never downloaded')
   await dialog0.getByRole('button', { name: 'Close' }).click()
 
   const [download] = await Promise.all([admin.waitForEvent('download'), itemAction(admin, phone, 'itinerary.txt', 'Download')])
@@ -161,7 +160,7 @@ test('a folder arrives as one .zip with every file in it, and each file notes "I
   expect(sha256(by['Trip/day2.csv']!)).toBe(sha256(b.buffer))
   expect(sha256(by['Trip/Photos/big.bin']!)).toBe(sha256(c.buffer))
   // the downloads panel says it is ready and that nothing is kept on the server
-  const downloads = admin.getByRole('complementary', { name: 'Downloads' })
+  const downloads = admin.getByRole('complementary', { name: 'Downloads', exact: true })
   await expect(downloads).toContainText('Trip.zip is ready')
   await downloads.getByRole('button', { name: 'Close' }).click() // on a phone it sits over the header
   // each file in the folder has the entry
@@ -252,4 +251,56 @@ test('only the last 10 downloads of a file are kept', async ({ admin, phone }) =
   expect(h[0]!.at).toBeGreaterThanOrEqual(h[9]!.at) // newest first
   const dialog = await openDetails(admin, phone, 'often.txt')
   await expect(dialog.locator('ul li')).toHaveCount(10)
+})
+
+test('the newest downloads of all files are listed on the folder screen (a page in More on a phone), with the other device marked', async ({ admin, newPage, phone }) => {
+  await goHome(admin)
+  const a = unique('recent-a.txt')
+  await addFiles(admin, [a])
+  await waitAdded(admin, /^All 1 file added/)
+  await closeUploadPanel(admin)
+  const open = async (page: import('@playwright/test').Page) => {
+    if (phone) {
+      await page.goto('/more')
+      await page.getByRole('navigation', { name: 'More' }).getByRole('link', { name: /^Downloads/ }).click()
+      await expect(page.getByRole('heading', { name: 'Downloads', level: 1 })).toBeVisible()
+    } else {
+      await expect(page.getByRole('region', { name: 'Recent downloads' }).getByRole('heading', { name: 'Downloads' })).toBeVisible()
+    }
+    return page.getByRole('list', { name: 'Recent downloads' })
+  }
+  const [d] = await Promise.all([admin.waitForEvent('download'), itemAction(admin, phone, 'recent-a.txt', 'Download')])
+  await downloadBytes(d)
+  if (phone) await goHome(admin)
+  // the list refreshes when the download ends: this device, no mark
+  const list = await open(admin)
+  const mine = list.getByRole('button', { name: /^recent-a\.txt, .*, this device$/ })
+  await expect(mine).toHaveCount(1)
+
+  // a second device: the same download is listed there with the gold mark ("from another device")
+  const { page: other, context } = await newPage()
+  await other.goto('/')
+  await signIn(other, ADMIN)
+  await waitForFiles(other)
+  const theirs = (await open(other)).getByRole('button', { name: /^recent-a\.txt, .*, from another device$/ })
+  await expect(theirs).toHaveCount(1)
+  // a row opens the file's Details
+  await theirs.click()
+  const details = phone ? other.getByRole('dialog', { name: 'Details' }) : other.getByRole('region', { name: 'Details' })
+  await expect(details.getByRole('heading', { name: 'Last downloads' })).toBeVisible()
+  await context.close()
+})
+
+test('every bar of the downloads chart explains itself on hover', async ({ admin, phone }) => {
+  await goHome(admin)
+  await addFiles(admin, [unique('chart.txt')])
+  await waitAdded(admin, /^All 1 file added/)
+  await closeUploadPanel(admin)
+  const [d] = await Promise.all([admin.waitForEvent('download'), itemAction(admin, phone, 'chart.txt', 'Download')])
+  await downloadBytes(d)
+  const dialog = await openDetails(admin, phone, 'chart.txt')
+  const bars = dialog.getByRole('group', { name: /^Downloaded 1 time in the last 6 months$/ }).getByRole('img')
+  await bars.last().hover()
+  // the tooltip carries the entry: when, device, "This device", outcome
+  await expect(admin.getByText(/· This device · Complete/)).toBeVisible()
 })

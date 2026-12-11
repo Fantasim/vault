@@ -1,12 +1,13 @@
 import { useRouter } from '@tanstack/react-router'
 import { Download, FolderInput, Info, Trash2, X } from 'lucide-react'
 import { forwardRef, useEffect, useMemo, useRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react'
-import { Bars, Button, Fact, IconButton, ScrollArea, Sheet, Tip, toast } from '@/components/ui'
+import { Button, Fact, IconButton, ScrollArea, Sheet, Tip, toast } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import type { LibFile } from '@/features/library/types'
 import type { BarAction } from './extras'
 import { fileFacts, type Extra } from './facts'
 import * as lib from './lib'
+import { DownloadsSection } from '@/features/details/Downloads'
 import { useUi } from '@/lib/state'
 import { useIsPhone } from '@/lib/viewport'
 import { useViewer } from './store'
@@ -180,47 +181,9 @@ export function Filmstrip({ files, index, onPick, reach }: { files: LibFile[]; i
 
 // ---------------------------------------------------------------- details
 
-const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'short' })
-
-/** How many times the file was downloaded in each of the last six months (from the list of its last downloads). */
-export function downloadsByMonth(times: number[], now = Date.now()): { values: number[]; first: string; last: string; total: number } {
-  const end = new Date(now)
-  const starts: number[] = []
-  for (let k = 5; k >= 0; k--) starts.push(new Date(end.getFullYear(), end.getMonth() - k, 1).getTime())
-  const values = starts.map(() => 0)
-  for (const t of times) {
-    for (let i = starts.length - 1; i >= 0; i--) {
-      if (t >= starts[i]!) {
-        values[i] = (values[i] ?? 0) + 1
-        break
-      }
-    }
-  }
-  return {
-    values,
-    first: MONTH.format(starts[0]),
-    last: MONTH.format(starts[starts.length - 1]),
-    total: values.reduce((a, b) => a + b, 0),
-  }
-}
-
-function DownloadsChart({ file }: { file: LibFile }) {
+function Downloads({ file }: { file: LibFile }) {
   const q = lib.useDownloads(file.id)
-  const chart = useMemo(() => downloadsByMonth((q.data ?? []).map((e) => e.at)), [q.data])
-  if (q.isLoading) return null
-  // No downloads: no empty axis, one quiet line in the same place
-  if (q.isError || chart.total === 0) return <p className="v-hint">{q.isError ? 'Downloads are not available right now' : 'Never downloaded'}</p>
-  const label = `Downloaded ${chart.total} ${chart.total === 1 ? 'time' : 'times'} in the last 6 months`
-  return (
-    <div className="flex flex-col gap-2.5">
-      <span className="v-hint">Downloads</span>
-      <Tip label={label} side="top">
-        <div tabIndex={0} className="rounded-tip outline-offset-4">
-          <Bars values={chart.values} label={label} axis={[chart.first, chart.last]} height={56} />
-        </div>
-      </Tip>
-    </div>
-  )
+  return <DownloadsSection rows={q.data ?? []} loading={q.isLoading} error={q.isError ? q.error : null} listClassName="max-h-64" />
 }
 
 /** Closes the viewer and opens the file's folder with the file highlighted. */
@@ -266,7 +229,7 @@ function Body({ file, extra }: { file: LibFile; extra: Extra | null }) {
   return (
     <>
       <FactList file={file} extra={extra} />
-      <DownloadsChart file={file} />
+      <Downloads file={file} />
     </>
   )
 }

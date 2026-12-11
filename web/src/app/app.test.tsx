@@ -130,6 +130,7 @@ describe('shell and routes', () => {
     const rows = [...within(more).getAllByRole('link'), ...within(more).getAllByRole('button')]
     expect(rows.map((e) => e.textContent)).toEqual([
       'Recently deleted',
+      'Downloads' + 'What was downloaded, and from where',
       'Settings',
       'Admin',
       'How it works',
@@ -218,6 +219,20 @@ describe('Settings', () => {
     const ring = screen.getByRole('img', { name: 'Your space: 312 GB used of 500 GB' })
     expect(ring.textContent).toBe('62%')
     expect(screen.getByText('188 GB')).toBeTruthy()
+  })
+
+  it('groups its rows by what they are, each group one card with a small label', async () => {
+    renderAt('/settings', meFixture({ admin: true }))
+    await screen.findByRole('heading', { name: 'Settings' })
+    const groups = ['Your space', 'Adding files', 'About', 'Account', 'This device']
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(groups)
+    const inGroup = (name: string) => within(screen.getByRole('region', { name }))
+    expect(inGroup('Account').getByText('Change password')).toBeTruthy()
+    expect(inGroup('Account').getByText('Sign in on another device')).toBeTruthy()
+    expect(inGroup('Account').getByText('Sign out of this device')).toBeTruthy()
+    expect(inGroup('This device').getByRole('radiogroup', { name: 'Appearance' })).toBeTruthy()
+    expect(inGroup('Adding files').getByRole('radiogroup', { name: 'When adding photos and videos' })).toBeTruthy()
+    expect(inGroup('About').getByRole('link', { name: 'Open How it works' })).toBeTruthy()
   })
 
   it('says who is signed in', async () => {

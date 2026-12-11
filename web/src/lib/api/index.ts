@@ -8,6 +8,7 @@ export {
   useMe,
   useUsage,
   useDownloads,
+  useRecentDownloads,
   useAdminOverview,
   useAdminUsers,
   useAdminInvites,

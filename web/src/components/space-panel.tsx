@@ -57,7 +57,14 @@ export function SpacePanel({ me, size = 236, children }: { me: Me; size?: number
   )
   return (
     <>
-      {children ? <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 pb-6">{ring}{children}</div> : ring}
+      {children ? (
+        <div className="flex items-center gap-6 self-stretch">
+          {ring}
+          <div className="min-w-0 flex-1">{children}</div>
+        </div>
+      ) : (
+        ring
+      )}
       {kinds ? (
         <div className="v-legend">
           {legend.map(({ label, icon: Icon, tone, bytes }) => (

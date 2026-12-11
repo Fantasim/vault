@@ -426,6 +426,28 @@ func (s *Store) Downloads(ctx context.Context, userID int64, fileID string) ([]D
 	return out, rows.Err()
 }
 
+// RecentDownloads lists the member's newest history entries across all their files (the same rows as Downloads, a
+// file's own history is never longer than 10), newest first. Entries of purged files are gone with the file.
+func (s *Store) RecentDownloads(ctx context.Context, userID int64, limit int) ([]Download, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, file_id, session_id, at, last_at, ip, device, how, sent, size, complete FROM downloads
+		WHERE user_id = ? ORDER BY at DESC, id DESC LIMIT ?`, userID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list recent downloads: %w", err)
+	}
+	defer rows.Close()
+	out := []Download{}
+	for rows.Next() {
+		d := Download{UserID: userID}
+		var c int
+		if err := rows.Scan(&d.ID, &d.FileID, &d.SessionID, &d.At, &d.LastAt, &d.IP, &d.Device, &d.How, &d.Sent, &d.Size, &c); err != nil {
+			return nil, fmt.Errorf("scan recent download: %w", err)
+		}
+		d.Complete = c != 0
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
 // ---- deletion of backend objects ----
 
 // PendingDelete is a backend object waiting to be deleted.

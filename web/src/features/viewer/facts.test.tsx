@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { downloadsByMonth } from './chrome'
 import { clock, fileFacts, formatCount, kindLine } from './facts'
 import { makeFile } from './fixtures'
 
@@ -33,16 +32,5 @@ describe('the facts of the details panel', () => {
     expect(formatCount(1482)).toBe('1 482')
     expect(clock(348)).toBe('5:48')
     expect(clock(3723)).toBe('1:02:03')
-  })
-})
-
-describe('downloads per month', () => {
-  it('counts the last six months, oldest first, and ignores older downloads', () => {
-    const now = new Date(2026, 11, 11).getTime()
-    const d = (y: number, m: number, day = 5) => new Date(y, m, day).getTime()
-    const r = downloadsByMonth([d(2026, 11), d(2026, 11, 2), d(2026, 7), d(2026, 0)], now)
-    expect(r.values).toEqual([0, 1, 0, 0, 0, 2])
-    expect(r.total).toBe(3)
-    expect([r.first, r.last]).toEqual(['Jul', 'Dec'])
   })
 })

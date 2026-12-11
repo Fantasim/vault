@@ -30,8 +30,7 @@ const names = ['notes.txt', 'budget.csv', 'route.json', 'packing.md', 'main.go']
 
 test('a new account sees an invitation to add files, and the bin is empty', async ({ admin }) => {
   await goHome(admin)
-  await expect(admin.getByText('Add your first files')).toBeVisible()
-  await expect(admin.getByText('Locked on this device before it leaves it.')).toBeVisible()
+  await expect(admin.getByText('Add your first files')).toBeVisible() // (no trust sentence here: the Sealed badge in the header is the one reminder)
   await expect(admin.getByRole('button', { name: 'About adding files' })).toBeVisible()
   await expect(admin.getByTestId('counts')).toHaveText('0 folders · 0 files · 0 B')
   await admin.goto('/bin')

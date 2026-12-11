@@ -30,7 +30,7 @@ export function StorageCard({ o }: { o: AdminOverview }) {
   const pct = Math.round(b.usedShare * 100)
   const tip = `${pct} % of ${formatBytes(b.total)}`
   return (
-    <Card className="max-lg:h-72">
+    <Card>
       <CardHead icon={<Server {...ICON} />} title={box ? 'Storage Box' : 'Storage'} />
       <CardBody scroll className="flex flex-col gap-4">
         <div className="flex items-center gap-6">
@@ -69,7 +69,7 @@ export function CacheCard({ c, phone, onChangeSize, onClear }: { c: AdminCache; 
   const pct = Math.min(100, (c.used / Math.max(1, c.limit)) * 100)
   const found = rate === null ? null : Math.round(rate * 100)
   return (
-    <Card className="max-lg:h-[25rem]">
+    <Card>
       <CardHead icon={<HardDrive {...ICON} />} title="Cache" />
       <CardBody scroll className="grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-4 gap-y-3 sm:gap-x-7">
         <Ring
@@ -133,7 +133,7 @@ export function ServerCard({ o, now = Date.now() }: { o: AdminOverview; now?: nu
     { key: 'free', icon: <HardDrive {...ICON} />, label: 'Free space', value: formatBytes(o.vps.free_disk) },
   ]
   return (
-    <Card className="max-lg:h-auto">
+    <Card>
       <CardHead icon={<Laptop {...ICON} />} title="This server" />
       <CardBody scroll>
         <dl className="m-0 flex flex-col gap-3">
@@ -166,7 +166,7 @@ export function FileTypesCard({ users }: { users: AdminUser[] }) {
     highlight: i === 0,
   }))
   return (
-    <Card className="max-lg:h-80">
+    <Card>
       <CardHead icon={<FileText {...ICON} />} title="Top file types" />
       {rows.length === 0 ? (
         <CardBody className="flex flex-col">

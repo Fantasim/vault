@@ -233,7 +233,7 @@ test('a HEIC photo is converted for display and still downloads as the original'
   const gallery = page.getByRole('dialog').first()
   await expect(page.getByText('Converted to show')).toBeVisible({ timeout: 60_000 }) // its badge (the title says: Shown as a converted picture. Download gives the original.)
   const dl = page.waitForEvent('download')
-  await gallery.getByRole('button', { name: 'Download' }).click()
+  await gallery.getByRole('button', { name: 'Download', exact: true }).click()
   const d = await dl
   expect(d.suggestedFilename()).toBe('IMG_0001.heic')
   const bytes = readFileSync((await d.path())!)

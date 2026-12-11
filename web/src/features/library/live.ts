@@ -25,6 +25,13 @@ export function refreshAccount(): void {
   void queryClient.invalidateQueries({ queryKey: qk.usage })
 }
 
+/** A download was started or finished here: the lists of downloads are asked again now and once more when the file has been sent. */
+export function refreshDownloads(): void {
+  const ask = () => void queryClient.invalidateQueries({ queryKey: qk.allDownloads })
+  ask()
+  setTimeout(ask, 4000)
+}
+
 /** Something changed here: refresh the figures and tell the member's other tabs. */
 export function afterChange(): void {
   refreshAccount()

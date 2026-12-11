@@ -58,6 +58,11 @@ const binRoute = createRoute({
   path: '/bin',
   component: lazyRouteComponent(() => import('@/routes/bin')),
 })
+const downloadsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/downloads',
+  component: lazyRouteComponent(() => import('@/routes/downloads')),
+})
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
@@ -101,6 +106,7 @@ const routeTree = rootRoute.addChildren([
   photosRoute,
   musicRoute,
   binRoute,
+  downloadsRoute,
   settingsRoute,
   howItWorksRoute,
   moreRoute,

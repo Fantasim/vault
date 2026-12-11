@@ -227,13 +227,32 @@ describe('StackBar', () => {
 })
 
 describe('Bars', () => {
+  const three = [
+    { value: 0, label: 'July: no downloads' },
+    { value: 2, label: 'August: 2 downloads', tip: 'Aug 14, Chrome on Windows', flag: true },
+    { value: 4, label: 'September: 4 downloads' },
+  ]
+
   it('scales the lit bars to the tallest and draws an empty period as a dash', () => {
-    render(<Bars label="Downloads per month" values={[0, 2, 4]} axis={['Jul', 'Dec']} height={56} />)
-    const bars = [...screen.getByRole('img', { name: 'Downloads per month' }).querySelectorAll('span')]
-    expect(bars.map((b) => b.className)).toEqual(['', 'on', 'on'])
-    expect(bars[2]!.style.getPropertyValue('--h')).toBe('56px')
-    expect(bars[1]!.style.getPropertyValue('--h')).toBe('28px')
+    render(<Bars label="Downloads per month" bars={three} axis={['Jul', 'Dec']} height={56} />)
+    const fills = [...screen.getByRole('group', { name: 'Downloads per month' }).querySelectorAll('.v-bar > span')]
+    expect(fills.map((b) => b.className)).toEqual(['', 'on', 'on'])
+    expect((fills[2] as HTMLElement).style.getPropertyValue('--h')).toBe('56px')
+    expect((fills[1] as HTMLElement).style.getPropertyValue('--h')).toBe('28px')
     expect(screen.getByText('Jul').isConnected).toBe(true)
+  })
+
+  it('every bar is focusable in order, says what it holds, and floats its details on focus; a flagged one has the gold dot', async () => {
+    const user = userEvent.setup()
+    render(<Bars label="Downloads per month" bars={three} />)
+    const bars = screen.getAllByRole('img')
+    expect(bars.map((b) => b.getAttribute('aria-label'))).toEqual(three.map((b) => b.label))
+    expect(document.querySelectorAll('.v-flag')).toHaveLength(1)
+    await user.tab()
+    expect(document.activeElement).toBe(bars[0])
+    await user.tab()
+    expect(document.activeElement).toBe(bars[1])
+    expect((await screen.findByText('Aug 14, Chrome on Windows')).isConnected).toBe(true)
   })
 })
 

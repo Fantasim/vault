@@ -6,7 +6,7 @@ import { setFetch, type DownloadEntry } from '@/lib/api'
 import { __resetLibraryForTests, useLibraryStore } from '@/features/library/store'
 import type { LibFile } from '@/features/library/types'
 import { DetailsHost } from './DetailsHost'
-import { howText, outcome, sixMonths } from './lib'
+import { ago, entryText, howText, monthBuckets, outcome } from './lib'
 import { openDetails, useDetails } from './store'
 
 const file: LibFile = {
@@ -79,7 +79,9 @@ describe('Details: the last downloads of a file', () => {
     expect(within(dialog).getByText('Partial, 38 %').isConnected).toBe(true)
     expect(within(dialog).getByText('This device').isConnected).toBe(true)
     expect(within(dialog).getByText('In a folder download').isConnected).toBe(true)
-    expect(within(dialog).getByRole('img', { name: /Downloaded 2 times in the last 6 months/ }).isConnected).toBe(true)
+    expect(within(dialog).getByRole('group', { name: /Downloaded 2 times in the last 6 months/ }).isConnected).toBe(true)
+    // the download from another device has the gold dot, this device's does not
+    expect(within(dialog).getAllByRole('img', { name: 'From another device' })).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'About the download list' })).toBeTruthy()
   })
 
@@ -87,8 +89,8 @@ describe('Details: the last downloads of a file', () => {
     mockFetch((c) => (c.url === '/api/files/f1/downloads' ? { body: [] } : undefined))
     renderApp(<DetailsHost />)
     act(() => openDetails(file))
-    expect((await screen.findByText('Never downloaded.')).isConnected).toBe(true)
-    expect(screen.getByText("Opening it in the page doesn't count.").isConnected).toBe(true)
+    expect((await screen.findByText('Never downloaded')).isConnected).toBe(true)
+    expect(screen.queryByRole('group', { name: /Downloaded/ })).toBeNull()
   })
 
   it('outcome and how-words follow the protocol', () => {
@@ -99,12 +101,40 @@ describe('Details: the last downloads of a file', () => {
     expect(howText('single')).toBe('Single file')
   })
 
-  it('counts the downloads of the last six months, month by month', () => {
+  it('counts the downloads of the last six months, month by month, with their entries', () => {
     const now = Date.UTC(2026, 11, 11, 12)
     const rows = [entry({ at: Date.UTC(2026, 11, 9) }), entry({ at: Date.UTC(2026, 11, 2) }), entry({ at: Date.UTC(2026, 6, 20) }), entry({ at: Date.UTC(2026, 0, 3) })]
-    const m = sixMonths(rows, now)
-    expect(m.values).toEqual([1, 0, 0, 0, 0, 2])
+    const m = monthBuckets(rows, now)
+    expect(m.buckets.map((b) => b.entries.length)).toEqual([1, 0, 0, 0, 0, 2])
+    expect(m.buckets[5]!.name).toBe('December 2026')
     expect(m.total).toBe(3)
     expect(m.axis).toEqual(['Jul', 'Dec'])
+  })
+
+  it('every bar says its month, its count and its entries, and a month with a download from another device is flagged', async () => {
+    mockFetch((c) =>
+      c.url === '/api/files/f1/downloads'
+        ? { body: [entry({ at: Date.now() - 3600_000, this_device: true }), entry({ at: Date.now() - 7200_000, device: 'Firefox on Linux', sent: 38, complete: false })] }
+        : undefined,
+    )
+    renderApp(<DetailsHost />)
+    act(() => openDetails(file))
+    const dialog = await screen.findByRole('dialog')
+    const bars = await within(dialog).findAllByRole('img', { name: /downloads?(\.|$)|no downloads/ })
+    expect(bars).toHaveLength(6)
+    const last = bars[5]!
+    expect(last.getAttribute('aria-label')).toMatch(/2 downloads\. .*Chrome on Windows, this device, Complete\. .*Firefox on Linux, Partial, 38 %/)
+    expect(bars[4]!.getAttribute('aria-label')).toMatch(/no downloads/)
+    last.focus()
+    expect((await screen.findByText(/Firefox on Linux · Partial, 38 %/)).isConnected).toBe(true)
+  })
+
+  it('writes an entry as one plain line and the time as "2 h ago"', () => {
+    const now = Date.UTC(2026, 6, 20, 16, 0)
+    expect(entryText(entry({ this_device: true }), now)).toMatch(/^20 Jul, \d\d:\d\d, Chrome on Windows, this device, Complete$/)
+    expect(ago(now - 30_000, now)).toBe('just now')
+    expect(ago(now - 12 * 60_000, now)).toBe('12 min ago')
+    expect(ago(now - 2 * 3600_000, now)).toBe('2 h ago')
+    expect(ago(now - 3 * 24 * 3600_000, now)).toBe('3 days ago')
   })
 })

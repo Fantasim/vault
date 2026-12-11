@@ -11,8 +11,38 @@ test('settings has every row of the mockup', async ({ page, server }) => {
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
   // the space is one ring (a card on a computer, a strip on a phone); everything else is a row with its control
   await expect(page.getByRole('img', { name: /^Your space:/ })).toBeVisible()
-  for (const row of ['Change password', 'Appearance', 'Make photos and videos smaller', 'Sign out of this device', 'How it works']) {
-    await expect(page.getByText(row, { exact: true }).first()).toBeVisible()
+  // grouped cards: each group is a labelled region holding its own rows
+  const groups: Record<string, string[]> = {
+    'Your space': [],
+    Account: ['Change password', 'Sign in on another device', 'Sign out of this device'],
+    'This device': ['Appearance'],
+    'Adding files': ['Make photos and videos smaller'],
+    About: ['How it works'],
+  }
+  for (const [group, rows] of Object.entries(groups)) {
+    const card = page.getByRole('region', { name: group, exact: true })
+    await expect(card).toBeVisible()
+    for (const row of rows) await expect(card.getByText(row, { exact: true }).first()).toBeVisible()
+  }
+  await expect(page.getByRole('region', { name: 'Account' })).toContainText('Admin since')
+})
+
+test('on a computer the groups sit in two columns with their tops aligned; on a phone in one', async ({ page }) => {
+  await page.goto('/')
+  await signIn(page, admin)
+  await expectShell(page)
+  await page.goto('/settings')
+  const box = async (name: string) => (await page.getByRole('region', { name, exact: true }).boundingBox())!
+  const space = await box('Your space')
+  const account = await box('Account')
+  const phone = (page.viewportSize()?.width ?? 1280) < 768
+  if (phone) {
+    expect(Math.abs(space.x - account.x)).toBeLessThan(2) // one column
+    expect(account.y).toBeGreaterThan(space.y)
+  } else {
+    expect(account.x).toBeGreaterThan(space.x + space.width - 2) // two columns
+    expect(Math.abs(account.y - space.y)).toBeLessThan(4) // tops aligned
+    expect(space.height).toBeLessThan(260) // Your space is compact, not stretched to its neighbour
   }
 })
 

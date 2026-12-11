@@ -10,6 +10,7 @@ import type {
   DeviceLinkBody,
   DeviceLinkState,
   DownloadEntry,
+  RecentDownload,
   FileRow,
   Folder,
   IdsBody,
@@ -82,6 +83,7 @@ export const api = {
   putThumb: (fileId: string, bytes: BodyInit) =>
     request<void>('PUT', `/api/files/${enc(fileId)}/thumb`, { raw: bytes, as: 'none' }),
   downloads: (fileId: string) => get<DownloadEntry[]>(`/api/files/${enc(fileId)}/downloads`),
+  recentDownloads: (limit = 20) => get<RecentDownload[]>(`/api/downloads?limit=${limit}`),
 
   // 6.3 Uploads
   startUpload: (body: UploadStartBody) => post<UploadStartResponse>('/api/uploads', body),

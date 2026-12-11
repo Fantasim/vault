@@ -9,6 +9,8 @@ export const qk = {
   usage: ['usage'] as const,
   index: ['index'] as const,
   downloads: (fileId: string) => ['downloads', fileId] as const,
+  allDownloads: ['downloads'] as const,
+  recentDownloads: ['downloads', 'recent'] as const,
   admin: {
     all: ['admin'] as const,
     overview: ['admin', 'overview'] as const,
@@ -38,6 +40,13 @@ export const useUsage = (enabled = true) => useQuery({ queryKey: qk.usage, query
 export const useDownloads = (fileId: string, enabled = true) =>
   // The list changes whenever the file is downloaded (also from another device): always ask when Details opens.
   useQuery({ queryKey: qk.downloads(fileId), queryFn: () => api.downloads(fileId), enabled, staleTime: 0, refetchOnMount: 'always' })
+
+/**
+ * The member's newest downloads across all their files. A download can finish on another device or in another tab, so
+ * it is asked again on focus, every 20 s while the tab is visible, and right after a download here (refreshDownloads).
+ */
+export const useRecentDownloads = (limit = 20) =>
+  useQuery({ queryKey: [...qk.recentDownloads, limit], queryFn: () => api.recentDownloads(limit), staleTime: 0, refetchInterval: 20_000 })
 
 /** The admin page refetches its numbers this often while the tab is visible (the timer pauses in a hidden tab). */
 export const ADMIN_REFRESH_MS = 30_000

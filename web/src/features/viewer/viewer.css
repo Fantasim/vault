@@ -213,7 +213,7 @@
   z-index: 3;
 }
 .vw-name {
-  margin: 0;
+  margin-inline: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
   display: -webkit-box;

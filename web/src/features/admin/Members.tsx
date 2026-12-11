@@ -207,7 +207,7 @@ export function Members({
   const rows = users.map((u) => (phone ? <PhoneRow key={u.id} u={u} onOpen={setOpen} /> : <Row key={u.id} u={u} showCost={showCost} currency={currency} now={now} onAction={onAction} />))
 
   return (
-    <Card className="md:col-span-2 max-md:h-auto! max-md:flex-none">
+    <Card className="md:col-span-2 max-md:h-auto! max-md:max-h-none! max-md:flex-none">
       <CardHead icon={<Users size={24} strokeWidth={1.75} aria-hidden="true" />} title="Members" aside={count} />
       <CardBody scroll={!phone}>
         <ul aria-label="Members" className="m-0 flex list-none flex-col p-0">

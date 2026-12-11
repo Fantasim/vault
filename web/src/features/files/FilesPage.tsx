@@ -304,8 +304,7 @@ export function FilesPage({ folderId }: { folderId: string }) {
           </>
         }
       >
-        Locked on this device before it leaves it.
-        <Help label="About adding files">Everything is locked on this device before it leaves. Folders keep their structure; files already here are skipped.</Help>
+        <Help label="About adding files">A dropped folder keeps its structure. Files that are already here are skipped.</Help>
       </EmptyState>
     )
   ) : (
@@ -384,7 +383,7 @@ export function FilesPage({ folderId }: { folderId: string }) {
             {searching ? null : <SelectionBar order={order} />}
           </main>
           {wide && !searching ? (
-            <aside aria-label={showDetailsHere ? 'Details' : 'Your space'} className="flex min-h-0 flex-col gap-4">
+            <aside aria-label={showDetailsHere ? 'Details' : 'Your space and downloads'} className="flex min-h-0 flex-col gap-4">
               {showDetailsHere ? <DetailsPanel fileId={detailsId} /> : me ? <SidePanels me={me} /> : null}
             </aside>
           ) : null}

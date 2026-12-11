@@ -64,6 +64,11 @@ func TestMembersAreIsolated(t *testing.T) {
 			t.Errorf("%s: status %d, want 404", c.name, code)
 		}
 	}
+	marie.get(fmt.Sprintf("/api/files/%s/chunks/0", file.id), "X-Vault-Intent", "download")
+	// the foreign member's recent downloads show none of marie's (the list is empty, not an error)
+	if got := paul.recentDownloads("?limit=50"); len(got) != 0 {
+		t.Fatalf("paul's recent downloads: %v", got)
+	}
 	// the foreign member's index, usage and unfinished list show none of it
 	_, folders, files, _, _ := paul.index(0)
 	if len(folders) != 1 || folders[0]["id"] != paulFolder || len(files) != 0 {

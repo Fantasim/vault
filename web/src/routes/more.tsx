@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, Download, Info, LogOut, QrCode, Settings, Trash2, Users, type LucideIcon } from 'lucide-react'
+import { ArrowDownToLine, ChevronRight, Download, Info, LogOut, QrCode, Settings, Trash2, Users, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Page, PageHeader } from '@/components/page'
 import { Glass } from '@/components/ui'
@@ -61,6 +61,9 @@ export default function MoreRoute() {
               <Body icon={Trash2} label="Recently deleted" count={bin} />
             </Link>
           )}
+          <Link to="/downloads" className={ROW}>
+            <Body icon={ArrowDownToLine} label="Downloads" sub="What was downloaded, and from where" />
+          </Link>
           <Link to="/settings" className={ROW}>
             <Body icon={Settings} label="Settings" />
           </Link>

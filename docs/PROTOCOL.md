@@ -300,6 +300,7 @@ Older entries beyond 10 are dropped; all go when the file is purged. A folder do
 | Call | Body | Result |
 |---|---|---|
 | `GET /api/files/{id}/downloads` | | `[{at, device, ip, how, sent, size, complete, this_device}]`, newest first, owner only (`404` otherwise) |
+| `GET /api/downloads?limit=` | | The member's newest download entries across all their files: `[{file, at, device, ip, how, sent, size, complete, this_device}]`, newest first, `limit` 1 to 50 (default 20). `file` is the file id; the page shows its name from its own index. Same entries as the per-file history (nothing new is recorded), owner only. Entries of purged files are gone with them |
 
 ### 6.5 Admin (`404` for anyone else)
 

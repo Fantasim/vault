@@ -93,8 +93,12 @@ Larger uses thin the stroke: 34px folder icon at 1.5, 44px kind icon in a file t
 
 - **Continuous shapes.** A share bar is one pill with its parts touching, never separate blocks. Rings have round caps and a soft glow of their own colour.
 - **One figure per chart.** A ring shows only its percentage. The exact amount ("64.2 of 100 GB") appears in a tooltip on hover or focus. If a shape already tells a number, do not also write a sentence about it. On a phone, keep the one figure and leave the rest to Details.
-- **Containers keep their size.** Cards in a grid are the same size whatever they hold; dialogs on a screen share one size with their buttons in the same place.
+- **Panels are as tall as their content.** A card never grows to match its neighbour and never carries an empty band. Equal size is only for things that are really comparable (the tiles of a file grid, the dialogs of one flow, which share one size with their buttons in the same place). Cards side by side keep their tops aligned and their bottoms free (two columns, not a stretched grid); small data gives small cards.
+- **Only scrolling lists and media fill the space.** A list (recent downloads, members, the downloads of one file) takes the height that is left and scrolls; a viewer takes the screen. A long list inside a card gets a maximum height (about 26rem) and scrolls rather than pushing the page.
 - **No hard cuts.** Content longer than its container scrolls inside it and fades out at the edges, under whatever is pinned above or below. The scrollbar is a slim pill. A long name clips on one line with an ellipsis.
+- **Clipped text keeps its letters.** A one-line clip (`overflow: hidden`) cuts the tails of g j p q y and the accents of capitals unless the line box is taller than the font: every clipped class (`.v-clip`, titles, names, hints) carries `padding-block: .16em; margin-block: -.16em`. Fix it in the class, never by a one-off `leading-*` on a screen.
+- **Every bar explains itself.** Each bar of a chart is focusable and opens a tooltip on hover and on focus (the month and the count, then the entries with date and time, device, "This device", complete or partial); the same text is its accessible name. The rows are listed under the chart, in a scrolling list; a gold dot marks a download from a device that is not this one.
+- **One reminder per screen.** The trust reassurance is the Sealed badge in the header (and "Sealed, only you" on a file's own facts). A screen that shows Sealed does not also carry a trust panel or a repeated sentence; the diagram lives on "How it works" and on sign-in.
 
 ## Showing trust
 
@@ -113,7 +117,7 @@ The "How it works" page explains with the same diagram, one step per screenful, 
 **Computer.** A 72px icon-only glass rail on the left (mark, My files, Photos, Music, Recently deleted, then
 Settings and the avatar at the bottom). Header row: back button, `display` title, then search, Sealed and the one
 primary button on the right. Content: folders as a row of tiles, files as a grid of square tiles; a 336px right
-column for the space ring and the trust panel.
+column for the space ring and the newest downloads.
 
 **Phone.** Header: back, `title`, search and Sealed as icon buttons. A compact space strip. Folders in a row that
 scrolls sideways; files in a three-column grid. One floating dock at the bottom: Files, Photos, the Add button in

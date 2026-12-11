@@ -14,6 +14,7 @@ import (
 func (s *Server) registerReadRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/files/{id}/chunks/{i}", s.authed(s.handleChunk))
 	mux.HandleFunc("GET /api/files/{id}/downloads", s.authed(s.handleDownloads))
+	mux.HandleFunc("GET /api/downloads", s.authed(s.handleRecentDownloads))
 }
 
 // handleChunk serves one locked chunk (PROTOCOL.md 6.4).
@@ -161,6 +162,7 @@ func (s *Server) backendReadFailed(w http.ResponseWriter, r *http.Request, err e
 }
 
 type downloadJSON struct {
+	File       string `json:"file,omitempty"` // only in the member's recent list (GET /api/downloads)
 	At         int64  `json:"at"`
 	Device     string `json:"device"`
 	IP         string `json:"ip"`
@@ -190,6 +192,34 @@ func (s *Server) handleDownloads(w http.ResponseWriter, r *http.Request) {
 	out := make([]downloadJSON, 0, len(list))
 	for _, d := range list {
 		out = append(out, downloadJSON{At: d.At, Device: d.Device, IP: d.IP, How: d.How, Sent: d.Sent, Size: d.Size,
+			Complete: d.Complete, ThisDevice: d.SessionID == sess.ID})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+const (
+	recentDownloadsDefault = 20
+	recentDownloadsMax     = 50
+)
+
+// handleRecentDownloads lists the member's newest download entries across all their files (PROTOCOL.md 6.4).
+// `limit` is 1 to 50 (default 20): anything else is brought into that range.
+func (s *Server) handleRecentDownloads(w http.ResponseWriter, r *http.Request) {
+	sess := sessionOf(r)
+	limit := recentDownloadsDefault
+	if v := r.URL.Query().Get("limit"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			limit = min(max(n, 1), recentDownloadsMax)
+		}
+	}
+	list, err := s.st.RecentDownloads(r.Context(), sess.UserID, limit)
+	if err != nil {
+		s.internal(w, r, "list recent downloads", err)
+		return
+	}
+	out := make([]downloadJSON, 0, len(list))
+	for _, d := range list {
+		out = append(out, downloadJSON{File: d.FileID, At: d.At, Device: d.Device, IP: d.IP, How: d.How, Sent: d.Sent, Size: d.Size,
 			Complete: d.Complete, ThisDevice: d.SessionID == sess.ID})
 	}
 	writeJSON(w, http.StatusOK, out)

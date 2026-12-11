@@ -180,6 +180,11 @@ export interface DownloadEntry {
   this_device: boolean
 }
 
+/** An entry of the member's newest downloads across all their files (GET /api/downloads): `file` is the file's id. */
+export interface RecentDownload extends DownloadEntry {
+  file: string
+}
+
 // 6.5 Admin
 export interface AdminOverview {
   members: number
