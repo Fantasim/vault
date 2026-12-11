@@ -1,11 +1,10 @@
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import { ArrowDownUp, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { EmptyState } from '@/components/ui'
-import { cn } from '@/components/ui/cn'
+import { EmptyState, Help, IconButton, Menu, ScrollArea, Segmented } from '@/components/ui'
 import { pathLabel } from '@/features/library/derive'
 import { useLibrary } from '@/features/library/hooks'
 import type { LibFile, LibFolder } from '@/features/library/types'
-import { FileRow, FolderRow, type ItemCtx } from './ItemViews'
+import { FileRow, FolderCard, type ItemCtx } from './ItemViews'
 import { ItemGrid } from './Virtual'
 
 type Filter = 'all' | 'photos' | 'videos' | 'music' | 'documents' | 'code' | 'archives'
@@ -20,6 +19,12 @@ const FILTERS: { id: Filter; label: string; kinds: string[] }[] = [
 ]
 
 type Col = 'name' | 'folder' | 'size' | 'added'
+const COLS: { id: Col; label: string }[] = [
+  { id: 'name', label: 'Name' },
+  { id: 'folder', label: 'Folder' },
+  { id: 'size', label: 'Size' },
+  { id: 'added', label: 'Date added' },
+]
 
 export interface SearchHit {
   files: LibFile[]
@@ -40,11 +45,13 @@ export function searchLibrary(files: Iterable<LibFile>, folders: Iterable<LibFol
   }
 }
 
-export function SearchView({ query, ctxBase }: { query: string; ctxBase: Omit<ItemCtx, 'siblings' | 'query'> }) {
+/** The results of a search (docs/mockup/obsidian D-Search, D-SearchStates): matching folders as tiles, then the files as rows. */
+export function SearchView({ query, ctxBase, phone }: { query: string; ctxBase: Omit<ItemCtx, 'siblings' | 'query'>; phone: boolean }) {
   const lib = useLibrary()
   const [filter, setFilter] = useState<Filter>('all')
   const [col, setCol] = useState<Col>('name')
   const [desc, setDesc] = useState(false)
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const hits = useMemo(() => searchLibrary(lib.files.values(), lib.folders.values(), query), [lib.files, lib.folders, query])
 
   const counts = useMemo(() => {
@@ -68,63 +75,87 @@ export function SearchView({ query, ctxBase }: { query: string; ctxBase: Omit<It
     return { files: sortedFiles, folders: sortedFolders }
   }, [hits, filter, col, desc, lib.folders])
 
-  const siblings = rows.files
-  const ctx: ItemCtx = { ...ctxBase, siblings, query }
+  const ctx: ItemCtx = { ...ctxBase, siblings: rows.files, query }
   const total = rows.files.length + rows.folders.length
-
-  const head = (id: Col, label: string, cls: string) => (
-    <button type="button" onClick={() => (col === id ? setDesc(!desc) : (setCol(id), setDesc(false)))} className={cn('inline-flex items-center gap-1 text-left font-semibold hover:text-text', col === id ? 'text-text' : 'text-muted', cls)} aria-label={`Sort by ${label}`}>
-      {label}
-      {col === id ? desc ? <ArrowDown className="size-4" aria-hidden="true" /> : <ArrowUp className="size-4" aria-hidden="true" /> : null}
-    </button>
-  )
+  const shown = FILTERS.filter((f) => f.id === 'all' || counts[f.id] > 0 || f.id === filter)
+  const found = [
+    hits.folders.length ? `${hits.folders.length} ${hits.folders.length === 1 ? 'folder' : 'folders'}` : '',
+    hits.files.length ? `${hits.files.length} ${hits.files.length === 1 ? 'file' : 'files'}` : '',
+  ]
+    .filter(Boolean)
+    .join(', ')
 
   return (
-    <section aria-label="Search results" className="flex flex-col gap-4">
-      <div role="radiogroup" aria-label="Kinds of files" className="flex flex-wrap gap-2">
-        {FILTERS.filter((f) => f.id === 'all' || counts[f.id] > 0 || f.id === filter).map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            role="radio"
-            aria-checked={filter === f.id}
-            onClick={() => setFilter(f.id)}
-            className={cn('inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-[0.9375rem] font-semibold', filter === f.id ? 'border-mint-line bg-mint-deep text-text' : 'border-border-strong text-text-2 hover:bg-white/5')}
-          >
-            {f.label}
-            <span className="text-small text-muted tabular-nums">{counts[f.id]}</span>
-          </button>
-        ))}
-      </div>
+    <section aria-label="Search results" className="flex min-h-0 flex-1 flex-col">
       {total === 0 ? (
-        <EmptyState title={`Nothing called "${query.trim()}"`}>Check the spelling, or try fewer letters.</EmptyState>
+        <EmptyState icon={<Search size={44} strokeWidth={1.25} />} title="Nothing found" className="flex-1">
+          Nothing called “{query.trim()}”. Check the spelling, or try part of the name.
+        </EmptyState>
       ) : (
-        <div className="flex flex-col gap-2">
-          <div className="hidden items-center gap-3 px-3 text-small md:flex">
-            <span className="w-7" />
-            <span className="w-9" />
-            {head('name', 'Name', 'min-w-0 flex-1')}
-            {head('folder', 'Folder', 'w-[14rem]')}
-            {head('size', 'Size', 'w-24 justify-end')}
-            {head('added', 'Date added', 'w-24 justify-end')}
-            <span className="w-9" />
-          </div>
-          <ItemGrid
-            label="Results"
-            minWidth={0}
-            items={[...rows.folders.map((f) => ({ k: 'd' as const, f })), ...rows.files.map((f) => ({ k: 'f' as const, f }))]}
-            keyOf={(r) => r.f.id}
-            render={(r) =>
-              r.k === 'd' ? (
-                <FolderRow folder={r.f} ctx={ctx} pathText={pathLabel(lib.folders, r.f.parent)} />
+        <ScrollArea ref={setScroller} className="-mt-2 -mr-3 -ml-2 min-h-0 flex-1 pt-2 pr-3 pb-6 pl-2 md:-mt-4 md:-mr-6 md:-ml-6 md:pt-4 md:pr-6 md:pl-6 max-md:pb-[calc(var(--dock-clear)+1rem)]">
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-wrap items-baseline gap-x-4">
+              <h2 className="t-heading">Results for “{query.trim()}”</h2>
+              <span className="flex items-center gap-1 text-text-muted">
+                {found}
+                <Help label="About searching">Searching happens on this device: Vault&apos;s server can&apos;t read your file names.</Help>
+              </span>
+            </div>
+            {rows.folders.length ? (
+              phone ? (
+                <div role="list" aria-label="Folders" className="-mx-4 -my-16 flex gap-3 overflow-x-auto px-4 py-16 [scrollbar-width:none]">
+                  {rows.folders.map((f) => (
+                    <div role="listitem" key={f.id} className="shrink-0">
+                      <FolderCard folder={f} ctx={ctx} />
+                    </div>
+                  ))}
+                </div>
               ) : (
-                <FileRow file={r.f} ctx={ctx} pathText={pathLabel(lib.folders, r.f.folder)} />
+                <ItemGrid label="Folders" items={rows.folders} keyOf={(f) => f.id} minWidth={180} rowHeight={124} scroller={scroller} render={(f) => <FolderCard folder={f} ctx={ctx} />} />
               )
-            }
-          />
-        </div>
+            ) : null}
+            {rows.files.length || filter !== 'all' ? (
+              <div className="flex items-center gap-3">
+                <h2 className="t-heading flex-1">Files</h2>
+                <div className="-mr-4 min-w-0 overflow-x-auto pr-4 [scrollbar-width:none] md:mr-0 md:pr-0">
+                  <Segmented
+                    aria-label="Kinds of files"
+                    value={filter}
+                    onValueChange={setFilter}
+                    options={shown.map((f) => ({ value: f.id, label: f.label, 'aria-label': `${f.label} ${counts[f.id]}` }))}
+                  />
+                </div>
+                <Menu
+                  trigger={
+                    <IconButton aria-label={`Sort results: ${COLS.find((c) => c.id === col)!.label}`} size="auto" tip="Sort">
+                      <ArrowDownUp className="size-6" aria-hidden="true" />
+                    </IconButton>
+                  }
+                  items={COLS.map((c) => ({
+                    label: c.label + (col === c.id ? (desc ? ' (high to low)' : ' (low to high)') : ''),
+                    onSelect: () => (col === c.id ? setDesc(!desc) : (setCol(c.id), setDesc(false))),
+                  }))}
+                  label="Sort results by"
+                />
+              </div>
+            ) : null}
+            {rows.files.length ? (
+              <div className="v-glass rounded-panel p-3">
+                <ItemGrid
+                  label="Results"
+                  minWidth={0}
+                  gap={2}
+                  rowHeight={64}
+                  scroller={scroller}
+                  items={rows.files}
+                  keyOf={(f) => f.id}
+                  render={(f) => <FileRow file={f} ctx={ctx} pathText={pathLabel(lib.folders, f.folder)} />}
+                />
+              </div>
+            ) : null}
+          </div>
+        </ScrollArea>
       )}
-      <p className="text-small text-muted">Searching happens on this device: Vault&apos;s server can&apos;t read your file names.</p>
     </section>
   )
 }

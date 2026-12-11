@@ -125,7 +125,8 @@ describe('shell and routes', () => {
       'Settings',
       'Admin',
       'Install Vault',
-      'Sign out of this device',
+      'How it works',
+      'Sign out of this deviceYou’ll need your password to come back.',
     ])
   })
 

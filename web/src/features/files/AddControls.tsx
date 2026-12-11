@@ -1,6 +1,6 @@
 import { Camera, FilePlus2, FolderPlus, Image as ImageIcon } from 'lucide-react'
 import { useRef, type ChangeEvent } from 'react'
-import { Sheet } from '@/components/ui'
+import { Button, Sheet } from '@/components/ui'
 import { addFiles } from '@/features/upload/engine'
 import { entriesFromFiles } from '@/features/upload/entries'
 import { closeDialog, openDialog, useDialogs } from './dialogs-store'
@@ -36,36 +36,35 @@ export function useAddPickers(folderId: string) {
   }
 }
 
-/** The phone's Add sheet (docs/mockup M-Adding), opened by the Add button of the dock (app/shell/TabBar.tsx) with `openDialog({ type: 'add' })`. */
+/** The phone's Add sheet (docs/mockup/obsidian M-Adding), opened by the Add button of the dock (app/shell/TabBar.tsx) with `openDialog({ type: 'add' })`. */
 export function AddSheet({ folderId, openPickers }: { folderId: string; openPickers: ReturnType<typeof useAddPickers>['open'] }) {
   const main = useDialogs((s) => s.main)
   if (main?.type !== 'add') return null
-  const row = (label: string, icon: React.ReactNode, onClick: () => void, note?: string) => (
+  const tile = (label: string, icon: React.ReactNode, onClick: () => void) => (
     <button
       key={label}
       type="button"
-      className="flex min-h-14 items-center gap-4 rounded-control px-2 text-left text-base hover:bg-white/5"
+      className="v-glass t-label flex h-28 flex-col items-center justify-center gap-3 rounded-tile text-text"
       onClick={() => {
         closeDialog()
         onClick()
       }}
     >
       {icon}
-      <span className="flex flex-col">
-        {label}
-        {note ? <span className="text-small text-muted">{note}</span> : null}
-      </span>
+      {label}
     </button>
   )
   return (
     <Sheet open onOpenChange={(o) => !o && closeDialog()} title="Add to this folder">
-      <div className="flex flex-col">
-        {row('Photos and videos', <ImageIcon className="size-6 text-mint" aria-hidden="true" />, openPickers.photos)}
-        {row('Take a photo or video', <Camera className="size-6 text-mint" aria-hidden="true" />, openPickers.camera)}
-        {row('Files', <FilePlus2 className="size-6 text-mint" aria-hidden="true" />, openPickers.files)}
-        {row('New folder', <FolderPlus className="size-6 text-mint" aria-hidden="true" />, () => openDialog({ type: 'new-folder', parent: folderId }))}
+      <div className="grid grid-cols-2 gap-3">
+        {tile('Photos and videos', <ImageIcon size={28} strokeWidth={1.5} aria-hidden="true" />, openPickers.photos)}
+        {tile('Files', <FilePlus2 size={28} strokeWidth={1.5} aria-hidden="true" />, openPickers.files)}
+        {tile('Take a photo', <Camera size={28} strokeWidth={1.5} aria-hidden="true" />, openPickers.camera)}
+        {tile('New folder', <FolderPlus size={28} strokeWidth={1.5} aria-hidden="true" />, () => openDialog({ type: 'new-folder', parent: folderId }))}
       </div>
-      <p className="text-small text-muted">Whole folders can be added from a computer.</p>
+      <Button variant="quiet" block onClick={closeDialog}>
+        Cancel
+      </Button>
     </Sheet>
   )
 }

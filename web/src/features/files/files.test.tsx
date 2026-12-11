@@ -18,6 +18,11 @@ vi.mock('@/components/ui/feedback', async (orig) => {
   return { ...actual, toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }
 })
 
+vi.mock('@/features/library/access', async (orig) => {
+  const actual = await orig<typeof import('@/features/library/access')>()
+  return { ...actual, loadThumbUrl: vi.fn(() => Promise.resolve('blob:thumb')) }
+})
+
 const folder = (id: string, name: string, parent = '', over: Partial<LibFolder> = {}): LibFolder => ({ id, name, parent, rev: 1, ...over })
 const file = (id: string, name: string, folderId = '', over: Partial<LibFile> = {}): LibFile => {
   const ext = name.includes('.') ? name.split('.').pop()! : ''
@@ -95,23 +100,59 @@ describe('a folder', () => {
     expect((await screen.findByRole('link', { name: 'Open folder Beach day' })).isConnected).toBe(true)
     expect(screen.getByRole('button', { name: 'Open IMG_4821.jpg' }).isConnected).toBe(true)
     expect(screen.getByTestId('counts').textContent).toBe('1 folder · 2 files · 312 KB')
-    const crumbs = screen.getByRole('navigation', { name: 'Where you are' })
-    expect(crumbs.textContent).toContain('My files')
-    expect(crumbs.textContent).toContain('Family')
-    expect(within(crumbs).getByText('Summer 2026').closest('strong')).not.toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Summer 2026' }).isConnected).toBe(true)
+    expect(screen.getByRole('link', { name: 'Back to Family' }).getAttribute('href')).toBe('/f/fam')
+  })
+
+  it('a folder tile carries its name and count and its tick; a picture tile carries no name on screen', async () => {
+    seed([folder('sum', 'Summer 2026'), folder('beach', 'Beach day', 'sum')], [file('a', 'IMG_4821.jpg', 'sum', { thumb: true }), file('b', 'Itinerary.pdf', 'sum'), file('c', 'Budget.csv', 'sum')])
+    renderPage('/f/sum')
+    const tileOf = async (name: string) => (await screen.findByRole('button', { name })).closest('[data-item]') as HTMLElement
+    const pic = await tileOf('Open IMG_4821.jpg')
+    expect(pic.textContent).toBe('')
+    expect(pic.querySelector('img')?.getAttribute('src')).toBe('blob:thumb')
+    const doc = await tileOf('Open Itinerary.pdf')
+    expect(within(doc).getByText('Itinerary').isConnected).toBe(true) // the ending is not drawn
+    const dir = screen.getByRole('link', { name: 'Open folder Beach day' }).closest('[data-item]') as HTMLElement
+    expect(dir.textContent).toContain('Beach day')
+    expect(dir.textContent).toContain('0')
+    expect(within(doc).getByRole('checkbox', { name: 'Select Itinerary.pdf' }).isConnected).toBe(true)
+  })
+
+  it('a document with a preview is still its icon and its name; only pictures and videos are drawn as pictures', async () => {
+    seed([], [file('p', 'Itinerary.pdf', '', { thumb: true }), file('v', 'clip.mp4', '', { thumb: true, dur: 252 })])
+    renderPage('/')
+    const doc = (await screen.findByRole('button', { name: 'Open Itinerary.pdf' })).closest('[data-item]') as HTMLElement
+    expect(doc.querySelector('img')).toBeNull()
+    expect(within(doc).getByText('Itinerary').isConnected).toBe(true)
+    const video = screen.getByRole('button', { name: 'Open clip.mp4' }).closest('[data-item]') as HTMLElement
+    expect(video.textContent).toBe('4:12') // a picture carries no name, only the length
+  })
+
+  it('list mode shows the size and the date, and every row keeps its menu', async () => {
+    const user = userEvent.setup()
+    seed([], [file('a', 'one.pdf'), file('b', 'two.pdf', '', { size: 310 * 1000 })])
+    renderPage('/')
+    await user.click(await screen.findByRole('radio', { name: 'List' }))
+    const list = await screen.findByRole('list', { name: 'Folders and files' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+    expect(list.textContent).toContain('310 KB')
+    expect(list.textContent).toContain('14 Jul')
+    await user.click(within(list).getByRole('button', { name: 'More for one.pdf' }))
+    for (const name of ['Details', 'Download', 'Move to…', 'Rename', 'Delete']) expect((await screen.findByRole('menuitem', { name })).isConnected).toBe(true)
   })
 
   it('has the right words when there is nothing yet', async () => {
     seed([], [])
     const r = renderPage('/')
     expect((await screen.findByText('Add your first files')).isConnected).toBe(true)
-    expect(screen.getByText(/Drag files here, or use Add files/).isConnected).toBe(true)
     expect(screen.getByRole('button', { name: 'About adding files' }).isConnected).toBe(true)
+    expect(screen.getAllByRole('button', { name: 'Add files' }).length).toBeGreaterThan(0)
     seed([folder('w', 'Work')], [])
     await act(async () => {
       await r.navigate({ to: '/f/$folderId', params: { folderId: 'w' } })
     })
-    expect((await screen.findByText('This folder is empty')).isConnected).toBe(true)
+    expect((await screen.findByText('Nothing here yet')).isConnected).toBe(true)
   })
 
   it('says so when the folder is gone', async () => {
@@ -145,7 +186,7 @@ describe('selecting, deleting, moving', () => {
     await user.click(await screen.findByRole('checkbox', { name: 'Select one.pdf' }))
     const bar = screen.getByRole('toolbar', { name: 'Selected items' })
     expect(bar.textContent).toContain('1 selected')
-    for (const name of ['Move to…', 'Download', 'Delete', 'Clear']) expect(within(bar).getByRole('button', { name }).isConnected).toBe(true)
+    for (const name of ['Move to…', 'Download', 'Delete', 'Select all', 'Clear selection']) expect(within(bar).getByRole('button', { name }).isConnected).toBe(true)
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('toolbar', { name: 'Selected items' })).toBeNull()
   })
@@ -214,18 +255,21 @@ describe('searching', () => {
       expect.arrayContaining([expect.stringContaining('Family › Summer 2026'), expect.stringContaining('Beach day')]),
     )
     expect(within(results).queryByText(/unrelated/)).toBeNull()
-    expect(within(results).getByRole('radio', { name: /All/ }).textContent).toContain('4') // 3 files + the folder
-    await user.click(within(results).getByRole('radio', { name: /Photos/ }))
+    expect(within(results).getByRole('radio', { name: 'All 4' }).isConnected).toBe(true) // 3 files + the folder
+    expect(results.textContent).toContain('1 folder, 3 files')
+    await user.click(within(results).getByRole('radio', { name: 'Photos 1' }))
     expect(within(results).getAllByRole('listitem')).toHaveLength(1)
     expect(within(results).getByRole('button', { name: 'Open beach-sunset.jpg' }).isConnected).toBe(true)
-    expect(results.textContent).toContain("Vault's server can't read your file names")
+    await user.click(within(results).getByRole('button', { name: 'About searching' }))
+    expect(document.body.textContent).toContain("Vault's server can't read your file names")
   })
 
   it('says nothing was found, in plain words', async () => {
     const user = userEvent.setup()
     renderPage('/')
     await user.type(await screen.findByRole('textbox', { name: 'Search your files' }), 'beahc')
-    expect((await screen.findByText('Nothing called "beahc"')).isConnected).toBe(true)
+    expect((await screen.findByText('Nothing found')).isConnected).toBe(true)
+    expect(screen.getByText(/Nothing called “beahc”/).isConnected).toBe(true)
   })
 })
 
@@ -242,9 +286,9 @@ describe('Recently deleted', () => {
     const user = userEvent.setup()
     renderPage('/bin')
     expect((await screen.findByText(/Old scans/)).isConnected).toBe(true)
-    expect(screen.getByText(/\(1 file\)/).isConnected).toBe(true)
-    expect(screen.getByText(/Gone in 4 h/).className).not.toContain('amber')
-    expect(screen.getByText(/Gone in 18 min/).className).toContain('text-amber')
+    expect(screen.getByText(/1 file · My files · /).isConnected).toBe(true)
+    expect(screen.getByText(/Gone in 4 h/).className).not.toContain('text-warn')
+    expect(screen.getByText(/Gone in 18 min/).className).toContain('text-warn')
     await user.click(screen.getByRole('button', { name: 'Delete Draft notes.md now' }))
     const dialog = await screen.findByRole('dialog')
     expect(dialog.textContent).toContain('Delete for good?')
