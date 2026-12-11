@@ -16,6 +16,11 @@ knows: usernames, how many files and folders each member has, their encrypted si
 their names), each file's **extension** and **kind** (sent in clear on purpose, for the admin's usage view, 4.5), and
 when and from where files are read. It never receives a password, a key, a file name or file content.
 
+A member can **share a file or a folder with a link** (4.6). The link carries its own key after the `#`, which never
+reaches the server, so the server still cannot read anything; but whoever holds the link can read what it shares,
+without an account, until the member stops it or it runs out. Sharing is the only way anyone but the member reads a
+file, and the only part of the server that answers people who are not signed in with file data.
+
 Accounts are a name and a password. There is **no recovery**: a forgotten password cannot be reset by anyone, and the
 files of that account stay locked for good.
 
@@ -159,6 +164,67 @@ The browser sends `ext` (the lower-case extension of the name, `^[a-z0-9]{1,10}$
 `photo video music pdf text data code archive other`) in clear, so the admin page can show what kinds of files use the
 space. This is the only thing about a file's content the server learns.
 
+### 4.6 Sharing by link
+
+The member's browser makes, per share:
+
+```
+share_id = 16 random bytes as b64u (22 characters), made by the browser (like every id)
+sk       = 32 random bytes: the share secret. It only ever travels inside the link, after the #
+link     = https://<host>/s/<share_id>#<b64u(sk)>
+pw       = "" , or PBKDF2-HMAC-SHA-256(NFKC(password), salt_s, 600 000 iterations, 256 bit) when the member asks for a password
+           (salt_s = 16 random bytes, stored by the server and given to whoever asks for the share)
+ikm      = sk || pw
+shareKey = HKDF(ikm, info="vault/v1/share")       -> AES-GCM key: wraps what the receiver needs
+s_auth   = HKDF(ikm, info="vault/v1/share-auth")  -> 32 bytes: proves to the server that the visitor has the link (and the password)
+```
+
+and, for the shared file, or for **every file under the shared folder** (at any depth, not in the bin):
+
+```
+key_wrap_s = b64u(iv || AES-GCM(shareKey, iv, fileKey, aad = "vault/v1/share-fkey|" + share_id + "|" + fileId))
+meta_s     = b64u(iv || AES-GCM(shareKey, iv, pad64(JSON), aad = "vault/v1/share-meta|" + share_id + "|" + fileId))
+             JSON = the file's meta (4.2) plus, in a shared folder, path: [names of the folders between the shared folder and the file]
+title_s    = b64u(iv || AES-GCM(shareKey, iv, pad64(utf8(name of the shared file or folder)), aad = "vault/v1/share-title|" + share_id))
+owner_wrap = b64u(iv || AES-GCM(metaKey, iv, ikm, aad = "vault/v1/share-owner|" + share_id))
+```
+
+Nothing is re-encrypted: chunks and thumbnails stay sealed under `fileKey` with their own AAD (4.2), and the receiver
+unwraps `fileKey` with `shareKey`. `owner_wrap` lets any of the member's devices show the link again (its first 32
+bytes are `sk`) and wrap files added later; the password itself is stored nowhere, so the member has to pass it on
+personally and cannot be shown it again.
+
+**What the server keeps:** `share_id`, the member, `kind` (`file` or `folder`), the id of the shared file or folder,
+`SHA-256(auth_salt || s_auth)` with its own random salt (as for the sign-in proof), `salt_s` when there is a password,
+`title_s`, `owner_wrap`, `expires_at` or none, when it was made and stopped, and one row per shared file
+(`key_wrap_s`, `meta_s`). It never receives `sk`, `pw`, `shareKey` or a name. It learns which files are shared, and
+when and from where a link is opened.
+
+**What the server enforces on every read through a share**, whatever rows exist: the share is not stopped and not
+expired; the file has a row in the share; the file is not in the bin and not purged; and for a folder share the file
+still lies under the shared folder (the server knows how folders nest), with no folder in between in the bin. So
+moving a file out of a shared folder, or deleting it, ends its sharing at once, even before the member's browser has
+tidied the rows. Trashing or purging the shared file or folder itself ends the share (restoring from the bin brings it back
+while the share still stands).
+
+**Keeping a folder share up to date:** only the member's browser can wrap a `fileKey`. Whenever it is open and its
+index changes, it compares each of its folder shares with what is under the folder and sends the missing rows (new
+files, renamed files and files moved in get a fresh `key_wrap_s` / `meta_s`) and removes the rows that no longer belong.
+A file added from another device appears in the share the next time one of the member's browsers runs. Renaming the
+shared file or folder itself refreshes `title_s` the same way.
+
+**The visitor:** opens the link; the page reads `sk` from the fragment (and keeps the fragment: the link is meant to
+be kept and passed on), asks the server about the share (`kind`, `has_password`, `salt_s`), asks for the password when
+there is one, derives `shareKey` and `s_auth`, and opens the share with `s_auth`. The server answers with a **grant**
+(below) and the rows; the page unwraps them and shows the file, or the folder's files by `path`, with the same
+viewers and the same service-worker reader as a member (section 7), read-only: open and save, nothing else. A wrong
+password or a damaged link fails the proof at the server and would fail the unwrap locally.
+
+**Limits a member should know (the UI says so):** the link is the key: anyone who gets it (and the password, when
+there is one) can read what it shares, and can pass it on. Stopping a share stops every later read at once, but cannot
+take back what was already saved. A share with no end date lasts until it is stopped. Reads through a share use the
+server's bandwidth and are counted in the file's download history (6.4, `how = "link"`).
+
 ## 5. Storage, cache, backups (server side)
 
 **Storage** is one interface, `Backend { Put(key, reader, size), Get(key, offset, length), Delete(key), Stat(key),
@@ -292,7 +358,7 @@ Response headers: `Content-Length`, `Cache-Control: private, max-age=31536000, i
 **Download history** (last 10 per file, owner only): for each (session, file) the server counts the distinct chunks it
 served in the last 24 h. An entry is written, and updated while the download continues, when the request carried the
 download intent, **or** (files of 2 chunks or more only) when the session has been served at least 90 % of the file's chunks (then `how = "page"`,
-shown as "Whole file read in the page"). An entry = `{at, device, ip, how: "single"|"folder"|"page", sent (bytes),
+shown as "Whole file read in the page"). An entry = `{at, device, ip, how: "single"|"folder"|"page"|"link", sent (bytes),
 size (size_ct), complete (all chunks served), session_id}`. `device` is a short label from the User-Agent
 ("Chrome on Windows", "Safari on iPhone"). The browser marks the row of its own `session_id` as "This device".
 Older entries beyond 10 are dropped; all go when the file is purged. A folder download adds an entry to every file in it.
@@ -325,6 +391,42 @@ delete an account from the web: a stolen admin session cannot wipe the service. 
 Items in the bin stay readable (chunks and thumbnail) until purged. A thumbnail can be added to an unfinished upload.
 Ids of members are JSON numbers (`me.user.id`, admin routes); folder, file and upload ids are b64u strings.
 
+### 6.6 Sharing by link (4.6)
+
+For the member (session needed; `404` for a share that is not theirs):
+
+| Call | Body | Result |
+|---|---|---|
+| `POST /api/shares` | `{id, kind: "file"\|"folder", root, auth, salt?, title, owner_wrap, expires_at?, items:[{file,key_wrap,meta}]}` | `201 share`. `auth` = `s_auth`; `salt` only with a password; `expires_at` (ms) at most 365 days ahead, or absent for no end; at most 500 `items` per call (a larger folder sends the rest with `PUT ...items`). `400 bad_request` (a file that is not the member's, not under `root`, or in the bin), `409 exists`, `409 too_many` (more than 200 shares that still stand, or more than 20 000 files in one share) |
+| `GET /api/shares` | | `[share]`, newest first, the stopped and expired ones of the last 30 days included |
+| `GET /api/shares/{id}` | | `share` plus `items:[file ids]` (so the browser can tell what is missing) |
+| `PUT /api/shares/{id}/items` | `{add:[{file,key_wrap,meta}], remove:[file ids], title?}` | `204`. At most 500 of each per call. Same checks as at creation |
+| `DELETE /api/shares/{id}` | | `204`: stopped, at once and for good (a stopped share cannot be started again; make a new link) |
+
+`share` = `{id, kind, root, title, owner_wrap, has_password, salt?, created_at, expires_at?, stopped_at?, files (count), opens (count), last_open?: {at, device, ip}, sent (bytes served through it)}`.
+Changing the password of the account does not touch shares. A paused member can share (it is reading).
+
+For anyone with the link (**no session**; every answer for a share that is unknown, stopped or expired is the same `404 bad_share`):
+
+| Call | Body | Result |
+|---|---|---|
+| `GET /api/s/{id}` | | `{kind, has_password, salt?}` |
+| `POST /api/s/{id}/open` | `{auth}` | `200 {grant, grant_expires_at, kind, title, expires_at?, items:[{file, size (size_ct), chunks, ext, kind, thumb (bool), key_wrap, meta}]}`. `401 bad_share_proof` for a wrong `auth`, counted like a failed sign-in per IP **and** per share (5 free, then locks of 1, 2, 4... minutes, at most 1 h per share so a stranger cannot lock a link for long); `429 slow_down` |
+| `GET /api/s/{id}/files/{file}/chunks/{i}` | | the encrypted chunk, as 6.4 (`X-Vault-Intent: download` marks a save) |
+| `GET /api/s/{id}/files/{file}/thumb` | | the encrypted thumbnail, `404` if none |
+
+The two reads need the header `X-Vault-Share: <grant>`. A **grant** is `b64u(expires_at_ms(8 bytes) || HMAC-SHA-256(server key for grants, "vault/v1/grant|" + share_id + "|" + expires_at_ms))`,
+valid 60 minutes, for that share only; the page asks for a new one with `open` when it runs out. The server keeps no
+list of grants: every read checks the grant and then the share and the file as in 4.6, so stopping a share ends
+its grants too. The server key for grants is derived from `VAULT_SECRET` (HKDF, info `vault/v1/grants`).
+
+Each successful `open` adds to the share's `opens` and sets `last_open` (`device` from the User-Agent, `ip`), and the
+last 10 opens are kept for the member (`GET /api/shares/{id}` returns them as `opens_list:[{at, device, ip}]`). Reads
+through a share add to the file's download history with `how = "link"` (one entry per grant and file, same rules as
+6.4) and to the share's `sent`. Share reads go through the cache like a member's (opening fills it, saving does not).
+Rate limits: the public routes have their own buckets per IP (and the open route its locks, above); a share cannot be
+listed, searched or guessed: its id has 128 random bits.
+
 ## 7. The browser's file reader (service worker)
 
 Previews and downloads go through the service worker, so a file is never held whole in memory:
@@ -339,6 +441,9 @@ Previews and downloads go through the service worker, so a file is never held wh
   is never served as a page.
 - Folder and multi-file downloads are streamed by the page into one `.zip` (zip.js, ZIP64) served through the worker.
   Names inside the zip are cleaned (no `/`, `\\`, control characters, `.` or `..` as a segment; duplicates become `name (2).ext`).
+- For a visitor of a shared link (4.6) the page registers files the same way with `{share: share_id, grant}` added: the
+  worker then fetches `/api/s/<share_id>/files/<file>/chunks/<i>` with the `X-Vault-Share` header. The page renews the
+  grant in the worker before it runs out.
 - `{op:'clear-all'}` (no token): the worker forgets every registration and every unlocked chunk. The page sends it, and
   stops all renew timers, whenever the device is wiped: sign-out, a `401`, or a different member signing in.
 - File names put into addresses and headers are first repaired (`toWellFormed`), because a lone surrogate would make
@@ -346,7 +451,8 @@ Previews and downloads go through the service worker, so a file is never held wh
 
 ## 8. What the server enforces
 
-- Every route needs the session except `state`, `join`, `kdf`, `register`, `login`, `device-link/claim`. A member only ever sees their own
+- Every route needs the session except `state`, `join`, `kdf`, `register`, `login`, `device-link/claim` and the four
+  `/api/s/...` routes of 6.6 (which need the share's proof or a grant instead). A member only ever sees their own
   rows (`404` for anything else, never `403`).
 - Body size limits, per-IP and per-user rate limits, CSRF header on mutations, strict security headers
   (`Content-Security-Policy` without `unsafe-inline`, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`).
