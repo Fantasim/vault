@@ -179,7 +179,9 @@ func TestSlowIndexReadersCannotStarveASignIn(t *testing.T) {
 		if code != 200 {
 			t.Fatalf("sign-in: %d", code)
 		}
-	case <-time.After(5 * time.Second):
+	// The readers never read, so a sign-in that had to wait for them would wait for ever. The limit only has to be
+	// longer than the time the handlers need to load the index into memory (about 5 s under the race detector).
+	case <-time.After(5 * raceSlow * time.Second):
 		t.Fatal("a sign-in is stuck behind slow readers of the index")
 	}
 }
