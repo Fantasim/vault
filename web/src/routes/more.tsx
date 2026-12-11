@@ -1,64 +1,86 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, Download, LogOut, Settings, Shield, Trash2, type LucideIcon } from 'lucide-react'
-import { signOut } from '@/app/auth/actions'
+import { ChevronRight, Download, Info, LogOut, Settings, Trash2, Users, type LucideIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Page, PageHeader } from '@/components/page'
-import { formatBytes, percent } from '@/components/format'
-import { SpaceUsage } from '@/components/space-usage'
+import { Glass } from '@/components/ui'
+import { useInstallFlow } from '@/app/settings/InstallFlow'
+import { SignOutDialog } from '@/app/settings/SignOutDialog'
 import { useMe } from '@/lib/api'
-import { useCounts, useInstall } from '@/lib/state'
+import { useCounts } from '@/lib/state'
 
-function Row({ icon: Icon, children, aside }: { icon: LucideIcon; children: string; aside?: string }) {
+const ROW = 'v-row !h-auto min-h-16 w-full cursor-pointer !py-2 !pr-3 !pl-2 text-left'
+
+function Body({ icon: Icon, label, sub, count, arrow = true }: { icon: LucideIcon; label: string; sub?: string; count?: number; arrow?: boolean }) {
   return (
     <>
-      <Icon className="size-5 text-text-2" aria-hidden="true" />
-      <span className="flex-1 text-left">{children}</span>
-      {aside ? <span className="text-small text-muted">{aside}</span> : null}
-      <ChevronRight className="size-5 text-faint" aria-hidden="true" />
+      <span aria-hidden="true" className="v-chip">
+        <Icon size={24} />
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="v-row-name">{label}</span>
+        {sub ? <small className="text-[14px] leading-[1.3] font-normal text-text-muted">{sub}</small> : null}
+      </span>
+      {count ? (
+        <span aria-hidden="true" className="v-dot !static">
+          {count > 99 ? '99+' : count}
+        </span>
+      ) : (
+        <span />
+      )}
+      {arrow ? <ChevronRight size={22} className="text-text-muted" aria-hidden="true" /> : <span />}
     </>
   )
 }
 
-const ROW = 'flex min-h-14 w-full items-center gap-3 px-4 text-text no-underline hover:bg-white/5'
+function Group({ children }: { children: ReactNode }) {
+  return <Glass className="flex flex-col gap-0 rounded-panel p-1.5">{children}</Glass>
+}
 
-/** The phone's More tab: Recently deleted, Settings, Admin, Install, Sign out of this device (docs/mockup M-More). */
+/** The phone's More tab: Recently deleted, Settings, Admin, Install, How it works, Sign out of this device (docs/mockup/obsidian M-More). */
 export default function MoreRoute() {
   const me = useMe().data
   const bin = useCounts((s) => s.bin)
   const binKnownEmpty = useCounts((s) => s.known && s.bin === 0)
-  const install = useInstall()
+  const install = useInstallFlow()
+  const [signOut, setSignOut] = useState(false)
   if (!me) return null
   return (
     <Page className="md:max-w-xl">
       <PageHeader title="More" />
-      <section className="flex flex-col gap-2 rounded-panel border border-border bg-surface p-4" aria-label="Your space">
-        <div className="text-small text-text-2">Your space</div>
-        <SpaceUsage used={me.used} quota={me.quota} bin={me.bin} adding={me.adding ?? 0} />
-      </section>
-      <nav aria-label="More" className="flex flex-col divide-y divide-border overflow-hidden rounded-panel border border-border bg-surface">
-        {binKnownEmpty ? null : (
-          <Link to="/bin" className={ROW}>
-            <Row icon={Trash2} aside={bin > 0 ? String(bin) : undefined}>
-              Recently deleted
-            </Row>
+      <nav aria-label="More" className="flex flex-col gap-3">
+        <Group>
+          {binKnownEmpty ? null : (
+            <Link to="/bin" className={ROW}>
+              <Body icon={Trash2} label="Recently deleted" count={bin} />
+            </Link>
+          )}
+          <Link to="/settings" className={ROW}>
+            <Body icon={Settings} label="Settings" />
           </Link>
-        )}
-        <Link to="/settings" className={ROW}>
-          <Row icon={Settings}>Settings</Row>
-        </Link>
-        {me.user.admin ? (
-          <Link to="/admin" className={ROW}>
-            <Row icon={Shield}>Admin</Row>
+          {me.user.admin ? (
+            <Link to="/admin" className={ROW}>
+              <Body icon={Users} label="Admin" />
+            </Link>
+          ) : null}
+        </Group>
+        <Group>
+          {install.installed ? null : (
+            <button type="button" className={ROW} disabled={install.mode === 'unavailable'} onClick={install.start}>
+              <Body icon={Download} label="Install Vault" />
+            </button>
+          )}
+          <Link to="/how-it-works" className={ROW}>
+            <Body icon={Info} label="How it works" />
           </Link>
-        ) : null}
-        {!install.installed ? (
-          <Link to="/settings" hash="device" className={ROW}>
-            <Row icon={Download}>Install Vault</Row>
-          </Link>
-        ) : null}
-        <button type="button" className={ROW} onClick={() => void signOut()}>
-          <Row icon={LogOut}>Sign out of this device</Row>
-        </button>
+        </Group>
+        <Group>
+          <button type="button" className={ROW} onClick={() => setSignOut(true)}>
+            <Body icon={LogOut} label="Sign out of this device" sub="You'll need your password to come back." arrow={false} />
+          </button>
+        </Group>
       </nav>
+      <SignOutDialog open={signOut} onOpenChange={setSignOut} />
+      {install.dialogs}
     </Page>
   )
 }

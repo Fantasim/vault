@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-router'
 import { Link } from '@tanstack/react-router'
 import { Page, PageHeader } from '@/components/page'
+import { Button } from '@/components/ui'
 import { api, qk } from '@/lib/api'
 import { AuthGate } from './auth/AuthGate'
 import { queryClient } from './query'
@@ -28,9 +29,9 @@ function NotFound() {
   return (
     <Page>
       <PageHeader title="Not found" description="That page isn't here." />
-      <Link to="/" className="text-mint">
+      <Button variant="glass" render={<Link to="/" />} className="self-start">
         Go to My files
-      </Link>
+      </Button>
     </Page>
   )
 }
@@ -61,6 +62,11 @@ const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
   component: lazyRouteComponent(() => import('@/routes/settings')),
+})
+const howItWorksRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/how-it-works',
+  component: lazyRouteComponent(() => import('@/routes/how-it-works')),
 })
 const moreRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -96,6 +102,7 @@ const routeTree = rootRoute.addChildren([
   musicRoute,
   binRoute,
   settingsRoute,
+  howItWorksRoute,
   moreRoute,
   adminRoute,
   joinRoute,

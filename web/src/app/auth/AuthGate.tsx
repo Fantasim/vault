@@ -8,6 +8,7 @@ import { sessionEnded } from './actions'
 import { SignInForm } from './SignInForm'
 import { SignUpForm } from './SignUpForm'
 import { isUnreachable, rememberUser, seedFromDevice, watchMe } from './offline'
+import { HowItWorksPage } from '@/features/trust/HowItWorksPage'
 import { InviteInvalid, OpeningVault, ServerDown, SignedOutNotice, UnsupportedBrowser } from './screens'
 
 /**
@@ -20,6 +21,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const { keys, keysChecked, invite, signedOut, expired } = useSession()
   const [skipInvite, setSkipInvite] = useState(false)
   const [showSignIn, setShowSignIn] = useState(false)
+  const [showHow, setShowHow] = useState(false)
   const userId = state.data?.user?.id
 
   // A 401 on any normal call means the session ended: go back to the sign-in form.
@@ -64,16 +66,19 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (state.isPending) return <OpeningVault />
   if (state.isError && !state.data) return <ServerDown onRetry={() => void state.refetch()} />
 
+  // Reading how Vault keeps files safe, from the link under the sign-in form (no account needed).
+  if (showHow) return <HowItWorksPage onBack={() => setShowHow(false)} />
+
   const { user, first } = state.data
   if (user) {
     if (!keys) {
       if (!keysChecked) return <OpeningVault />
-      return <SignInForm lockedName={user.username} />
+      return <SignInForm lockedName={user.username} onHowItWorks={() => setShowHow(true)} />
     }
     return <>{children}</>
   }
 
-  if (signedOut && !showSignIn) return <SignedOutNotice onSignIn={() => setShowSignIn(true)} />
+  if ((signedOut || expired) && !showSignIn) return <SignedOutNotice expired={expired} onSignIn={() => setShowSignIn(true)} />
 
   if (inviteCode) {
     if (join.isPending) return <OpeningVault />
@@ -90,9 +95,5 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (first) return <SignUpForm mode="setup" invite={null} />
 
-  return (
-    <SignInForm
-      notice={expired ? 'You were signed out. Sign in again to continue.' : undefined}
-    />
-  )
+  return <SignInForm onHowItWorks={() => setShowHow(true)} />
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Info, User } from 'lucide-react'
 import { Banner, Button, PasswordField, TextField } from '@/components/ui'
 import { ApiError, loginMessage, retryClock } from '@/lib/api'
 import { VaultCryptoError } from '@/lib/crypto'
@@ -9,13 +10,12 @@ import { OpeningVault } from './screens'
 export interface SignInFormProps {
   /** Name prefilled and fixed (unlocking this device with a session that is still good) */
   lockedName?: string
-  /** Shown above the form: "you were signed out", etc. */
-  notice?: string
-  onHaveInvite?: () => void
+  /** Opens "How it works" for someone who has no account yet (a link under the form) */
+  onHowItWorks?: () => void
 }
 
 /** Sign in, and unlock on a new device: the same form for everyone, admin included. */
-export function SignInForm({ lockedName, notice, onHaveInvite }: SignInFormProps) {
+export function SignInForm({ lockedName, onHowItWorks }: SignInFormProps) {
   const [name, setName] = useState(lockedName ?? '')
   const [password, setPassword] = useState('')
   const [working, setWorking] = useState(false)
@@ -61,27 +61,43 @@ export function SignInForm({ lockedName, notice, onHaveInvite }: SignInFormProps
     }
   }
 
-  if (working) return <OpeningVault />
+  if (working) return <OpeningVault password />
 
   const until = lockedUntil ? retryClock((lockedUntil - Date.now()) / 1000) : ''
   return (
     <AuthCard
       title={lockedName ? 'Unlock Vault' : 'Sign in'}
       intro={lockedName ? 'Type your password to open your files on this device.' : undefined}
-      footer={
-        onHaveInvite ? undefined : (
-          <>Your password also unlocks your files on this device. You type it once per device.</>
-        )
+      actions={
+        <Button type="submit" form="sign-in-form" size="lg" block disabled={!canSubmit}>
+          {locked ? `Sign in at ${until}` : lockedName ? 'Unlock' : 'Sign in'}
+        </Button>
+      }
+      aside={
+        onHowItWorks ? (
+          <Button
+            variant="quiet"
+            block
+            render={<a href="/how-it-works" />}
+            icon={<Info className="size-5" aria-hidden="true" />}
+            onClick={(e) => {
+              e.preventDefault()
+              onHowItWorks()
+            }}
+          >
+            How it works
+          </Button>
+        ) : undefined
       }
     >
-      <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
-        {notice ? <Banner tone="info">{notice}</Banner> : null}
-        {error ? <Banner tone="error">{error}</Banner> : null}
+      <form id="sign-in-form" onSubmit={submit} className="flex flex-col gap-3" noValidate>
+        {error ? <Banner tone="danger">{error}</Banner> : null}
         <TextField
           label="Your name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           readOnly={Boolean(lockedName)}
+          icon={<User className="size-5" aria-hidden="true" />}
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
@@ -90,14 +106,11 @@ export function SignInForm({ lockedName, notice, onHaveInvite }: SignInFormProps
           label="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          aria-invalid={error ? true : undefined}
           autoComplete="current-password"
           autoFocus={Boolean(lockedName)}
         />
-        <Button type="submit" block disabled={!canSubmit}>
-          {locked ? `Sign in at ${until}` : lockedName ? 'Unlock' : 'Sign in'}
-        </Button>
       </form>
     </AuthCard>
   )
 }
-

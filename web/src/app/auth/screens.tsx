@@ -1,58 +1,91 @@
-import type { ReactNode } from 'react'
+import { Check, Clock, LogOut, TriangleAlert, WifiOff } from 'lucide-react'
 import { Button, Spinner } from '@/components/ui'
-import { AuthCard } from './AuthCard'
+import { AuthMessage, AuthWait } from './AuthCard'
 
-/** Right after the password: the keys are worked out on this device (about a second). */
-export function OpeningVault({ children }: { children?: ReactNode }) {
+const ICON = { size: 44, strokeWidth: 1.25, 'aria-hidden': true } as const
+
+/**
+ * Right after the password: the keys are worked out on this device (about a second). With a password in play the
+ * screen tells both steps; while the page just opens, only the second.
+ */
+export function OpeningVault({ password }: { password?: boolean }) {
   return (
-    <AuthCard title="Opening your vault…" intro="Unlocking your files on this device, about a second.">
-      <div className="flex justify-center py-2 text-mint" role="status" aria-label="Opening your vault">
-        <Spinner className="size-9" />
+    <AuthWait label="Opening your vault">
+      {password ? (
+        <div className="flex items-center gap-4">
+          <span aria-hidden="true" className="v-chip">
+            <Check size={24} strokeWidth={2.25} />
+          </span>
+          <span className="t-heading">Checking your password</span>
+        </div>
+      ) : null}
+      <div className="flex items-center gap-4">
+        <span aria-hidden="true" className="flex w-11 justify-center">
+          <Spinner className="size-10 text-gold" />
+        </span>
+        <span className="t-heading">Opening your files</span>
       </div>
-      {children}
-    </AuthCard>
+    </AuthWait>
   )
 }
 
 export function InviteInvalid({ onHaveAccount }: { onHaveAccount: () => void }) {
   return (
-    <AuthCard
+    <AuthMessage
+      icon={<Clock {...ICON} />}
+      tone="warn"
       title="This invite can't be used"
-      intro="This invite has expired or was already used. Ask Louis for a new one."
+      action={
+        <Button size="lg" block onClick={onHaveAccount}>
+          I already have an account
+        </Button>
+      }
     >
-      <Button variant="secondary" block onClick={onHaveAccount}>
-        I already have an account
-      </Button>
-    </AuthCard>
+      This invite has expired or was already used. Ask Louis for a new one.
+    </AuthMessage>
   )
 }
 
-export function SignedOutNotice({ onSignIn }: { onSignIn: () => void }) {
+/** After "Sign out of this device", or when the server ended the session (it does so after 30 days without use). */
+export function SignedOutNotice({ expired, onSignIn }: { expired: boolean; onSignIn: () => void }) {
   return (
-    <AuthCard title="You are signed out" intro="You are signed out of this device. Your files are safe.">
-      <Button block onClick={onSignIn}>
-        Sign in
-      </Button>
-    </AuthCard>
+    <AuthMessage
+      icon={<LogOut {...ICON} />}
+      title="You are signed out"
+      action={
+        <Button size="lg" block onClick={onSignIn}>
+          Sign in
+        </Button>
+      }
+    >
+      {expired
+        ? 'Vault signed you out of this device, usually after 30 days without use. Your files are safe.'
+        : 'You are signed out of this device. Your files are safe.'}
+    </AuthMessage>
   )
 }
 
 export function UnsupportedBrowser() {
   return (
-    <AuthCard
-      title="This browser can't run Vault"
-      intro="This browser can't keep Vault safely on this device. Open Vault in a normal window of an up-to-date browser."
-      footer="Works in recent Safari, Chrome, Edge and Firefox, on computers and phones."
-    />
+    <AuthMessage icon={<TriangleAlert {...ICON} />} tone="warn" title="This browser can't run Vault">
+      This browser can't keep Vault safely on this device. Open Vault in a normal window of an up-to-date browser.
+    </AuthMessage>
   )
 }
 
 export function ServerDown({ onRetry }: { onRetry: () => void }) {
   return (
-    <AuthCard title="Couldn't reach Vault" intro="Check your connection, then try again.">
-      <Button block onClick={onRetry}>
-        Try again
-      </Button>
-    </AuthCard>
+    <AuthMessage
+      icon={<WifiOff {...ICON} />}
+      tone="warn"
+      title="Couldn't reach Vault"
+      action={
+        <Button size="lg" block onClick={onRetry}>
+          Try again
+        </Button>
+      }
+    >
+      Check your connection, then try again.
+    </AuthMessage>
   )
 }
