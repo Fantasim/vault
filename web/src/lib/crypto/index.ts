@@ -45,10 +45,13 @@ export {
   encryptFolderName,
   decryptFolderName,
   encryptChunk,
+  encryptChunkParts,
   decryptChunk,
   encryptThumb,
   decryptThumb,
   pad64,
   type FileMeta,
+  type SealedParts,
 } from './format'
 export { fingerprint, fingerprintFromHashes, type FingerprintOptions } from './fingerprint'
+export { createSlots, hashConcurrency, type Slots } from './slots'

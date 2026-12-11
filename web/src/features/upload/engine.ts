@@ -3,7 +3,8 @@ import { cleanName } from '@/lib/names'
 import { queryClient } from '@/app/query'
 import { ApiError, api, messageFor, messageForCode, qk, type DupInfo, type Me } from '@/lib/api'
 import { MAX_FILE, chunkCount, encryptFileKey, encryptMeta, encryptThumb, fingerprint, sizeCt, type FileMeta } from '@/lib/crypto'
-import { encryptedChunks, newFileId, newFileKey } from '@/lib/files'
+import { createSlots } from '@/lib/crypto/slots'
+import { encryptedChunks, lockedBlob, newFileId, newFileKey, type LockedChunk } from '@/lib/files'
 import { useSession } from '@/lib/state/session'
 import { formatBytes } from '@/components/format'
 import { extOf, kindForExt } from '@/components/ui/kinds'
@@ -383,15 +384,36 @@ function dupMessage(info: DupInfo): string {
   return info.smaller ? `${base} (made smaller)` : base
 }
 
+/** Pieces being read and hashed at once, across every file being checked (each piece holds 4 MiB while it is hashed). */
+const hashSlots = createSlots()
+
 async function stageCheck(item: UploadItem): Promise<void> {
   const rt = runtimes.get(item.id)
   if (!rt) return
   try {
     ui().patch(item.id, { state: 'checking', checked: 0 })
     const signal = rt.abort.signal
-    const fp = await fingerprint(fpKey(), rt.entry.file, { signal, onProgress: (d, t) => patchProgress(item.id, { checked: t ? d / t : 1 }) })
+    // The file and (when it was made smaller) its original are read together, drawing on the one shared budget of pieces.
+    // If either fails the other one stops reading.
+    const both = new AbortController()
+    const onAbort = () => both.abort(signal.reason)
+    signal.addEventListener('abort', onAbort, { once: true })
+    let fp: string
+    try {
+      const mine = fingerprint(fpKey(), rt.entry.file, {
+        signal: both.signal,
+        slots: hashSlots,
+        onProgress: (d, t) => patchProgress(item.id, { checked: t ? d / t : 1 }),
+      })
+      const original = rt.entry.source ? fingerprint(fpKey(), rt.entry.source, { signal: both.signal, slots: hashSlots }) : undefined
+      ;[fp, rt.srcFp] = await Promise.all([mine, original]).catch((e) => {
+        both.abort()
+        throw e
+      })
+    } finally {
+      signal.removeEventListener('abort', onAbort)
+    }
     rt.fp = fp
-    if (rt.entry.source) rt.srcFp = await fingerprint(fpKey(), rt.entry.source, { signal })
     const dups = await checkFps([fp, ...(rt.srcFp ? [rt.srcFp] : [])])
     const info = dups[fp] ?? (rt.srcFp ? dups[rt.srcFp] : undefined)
     if (info) {
@@ -613,8 +635,10 @@ async function sendChunks(
   const inflight = new Set<Promise<void>>()
   let failure: unknown
   const small = laneOf(rt.entry) === 'small'
-  const sendOne = async (c: { i: number; bytes: Uint8Array<ArrayBuffer> }) => {
-    const plainLen = c.bytes.length - 28
+  const sendOne = async (c: LockedChunk) => {
+    const plainLen = c.length - 28
+    // One body of `iv || ct`, built once: every retry sends this same Blob (the parts are not joined in page memory).
+    const body = lockedBlob(c)
     let counted = 0 // plain bytes of this piece already reported
     const report = (to: number) => {
       const next = Math.max(0, Math.min(plainLen, to))
@@ -626,7 +650,7 @@ async function sendChunks(
       // Small files skip the shared cap (they are one or two pieces); big files share 4 pieces in flight.
       const release = small ? null : await pieceSlots.take(signal)
       try {
-        await api.putChunk(fileId, c.i, c.bytes, signal, {
+        await api.putChunk(fileId, c.i, body, signal, {
           timeoutMs: PIECE_TIMEOUT_MS,
           onProgress: (loaded, total) => report(Math.round((loaded / Math.max(1, total)) * plainLen)),
         })

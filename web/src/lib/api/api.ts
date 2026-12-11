@@ -87,7 +87,7 @@ export const api = {
 
   // 6.3 Uploads
   startUpload: (body: UploadStartBody) => post<UploadStartResponse>('/api/uploads', body),
-  putChunk: (uploadId: string, i: number, bytes: Uint8Array<ArrayBuffer>, signal?: AbortSignal, opts: Omit<PutRawOptions, 'signal'> = {}) =>
+  putChunk: (uploadId: string, i: number, bytes: Uint8Array<ArrayBuffer> | Blob, signal?: AbortSignal, opts: Omit<PutRawOptions, 'signal'> = {}) =>
     putRaw(`/api/uploads/${enc(uploadId)}/chunks/${i}`, bytes, { ...opts, signal }),
   finishUpload: (uploadId: string) => post<FileRow>(`/api/uploads/${enc(uploadId)}/finish`),
   uploads: () => get<UploadRow[]>('/api/uploads'),
