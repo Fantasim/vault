@@ -11,7 +11,7 @@ import { CS } from '@/lib/crypto/constants'
 import { fingerprint } from '@/lib/crypto'
 import { entriesFromFiles } from './entries'
 import type { AddEntry } from './pre-add'
-import { __resetUploadsForTests, __setSleep, addFiles, isBusy, restoreDuplicate } from './engine'
+import { __resetUploadsForTests, __setSleep, addFiles, cancelItem, isBusy, restoreDuplicate } from './engine'
 import { useUploads, type Ask } from './store'
 
 vi.mock('@/components/ui/feedback', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }))
@@ -130,6 +130,70 @@ describe('adding a file', () => {
     await restoreDuplicate(it.id)
     await syncNow()
     expect(lib().files.get(id)!.deletedAt).toBeUndefined()
+  })
+})
+
+describe('making smaller in the panel', () => {
+  test('the row shows "Making smaller", then sends the smaller copy under its new name', async () => {
+    const original = bytes(9000, 0.41)
+    const smaller = bytes(3000, 0.42)
+    let finish!: () => void
+    const gate = new Promise<void>((r) => (finish = r))
+    const prepare = vi.fn(async (_s: AbortSignal, onProgress: (f: number) => void) => {
+      onProgress(0.4)
+      await gate
+      return entry(file('clip.mp4', smaller), { source: file('clip.mov', original), smaller: true })
+    })
+    await addFiles([entry(file('clip.mov', original), { prepare, prepareKind: 'video' })], { folderId: '' })
+    await vi.waitFor(() => expect(items()[0]).toMatchObject({ state: 'smaller', name: 'clip.mov' }))
+    expect(isBusy()).toBe(true)
+    finish()
+    await idle()
+    expect(items()[0]).toMatchObject({ state: 'done', name: 'clip.mp4', size: 3000, smaller: true })
+    const stored = [...rig.server.files.values()][0]!
+    expect(stored.src_fp).toBeDefined()
+    expect(lib().files.get(stored.id)).toMatchObject({ name: 'clip.mp4', size: 3000 })
+  })
+
+  test('videos are made smaller one at a time; cancelling a row stops its work', async () => {
+    const started: string[] = []
+    const signals: AbortSignal[] = []
+    const slow = (name: string) => async (signal: AbortSignal) => {
+      started.push(name)
+      signals.push(signal)
+      await new Promise<void>((_r, rej) => signal.addEventListener('abort', () => rej(new Error('stopped'))))
+      return entry(file(name, 10))
+    }
+    await addFiles(
+      [entry(file('a.mov', bytes(500, 0.51)), { prepare: slow('a.mov'), prepareKind: 'video' }), entry(file('b.mov', bytes(500, 0.52)), { prepare: slow('b.mov'), prepareKind: 'video' })],
+      { folderId: '' },
+    )
+    await vi.waitFor(() => expect(started).toEqual(['a.mov']))
+    expect(items()[1]!.state).toBe('queued')
+    cancelItem(items()[0]!.id)
+    expect(signals[0]!.aborted).toBe(true)
+    await vi.waitFor(() => expect(started).toEqual(['a.mov', 'b.mov']))
+    cancelItem(items()[1]!.id)
+    await idle()
+    expect(items().map((i) => i.state)).toEqual(['skipped', 'skipped'])
+    expect(rig.server.files.size).toBe(0)
+  })
+
+  test('when it cannot be made smaller, the original is sent', async () => {
+    const original = bytes(4000, 0.61)
+    await addFiles(
+      [
+        entry(file('IMG_2.heic', original), {
+          prepare: async () => {
+            throw new Error('decoder')
+          },
+          prepareKind: 'photo',
+        }),
+      ],
+      { folderId: '' },
+    )
+    await idle()
+    expect(items()[0]).toMatchObject({ state: 'done', name: 'IMG_2.heic', size: 4000, smaller: false })
   })
 })
 

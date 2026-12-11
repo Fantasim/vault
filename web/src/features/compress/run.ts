@@ -46,6 +46,51 @@ export function announce(entries: AddEntry[], choice: Choice): void {
   for (const e of todo) set(progressKey(e.file), { name: e.file.name, stage: 'waiting', pct: 0, from: e.file.size })
 }
 
+type PhotoChoice = Exclude<Choice['photo'], 'original'>
+type VideoChoice = Exclude<Choice['video'], 'original'>
+interface OneResult {
+  entry: AddEntry
+  /** Set when the original is kept, with why */
+  note?: string
+}
+
+async function photoEntry(e: AddEntry, level: PhotoChoice, signal: AbortSignal, deps: RunDeps): Promise<OneResult> {
+  const r = await deps.shrinkPhoto(e.file, level, signal)
+  if (r.kind === 'smaller') return { entry: { ...e, file: r.file, source: e.file, smaller: true, w: r.w, h: r.h, taken: r.taken ?? e.taken } }
+  return { entry: { ...e, w: r.origW ?? e.w, h: r.origH ?? e.h, taken: r.taken ?? e.taken }, note: r.reason === 'no-gain' ? NOTE_NO_GAIN : NOTE_FAILED }
+}
+
+async function videoEntry(e: AddEntry, level: VideoChoice, signal: AbortSignal, onProgress: (f: number) => void, deps: RunDeps): Promise<OneResult> {
+  const r = await deps.shrinkVideo(e.file, level, signal, onProgress)
+  if (r.kind === 'smaller') return { entry: { ...e, file: r.file, source: e.file, smaller: true, w: r.w, h: r.h, dur: r.dur, taken: r.taken ?? e.taken } }
+  return { entry: { ...e, w: r.w ?? e.w, h: r.h ?? e.h, dur: r.dur ?? e.dur, taken: r.taken ?? e.taken }, note: r.reason === 'no-gain' ? NOTE_NO_GAIN : NOTE_FAILED }
+}
+
+/**
+ * The member's choice, handed to the adding panel: each photo and video to make smaller carries a `prepare` step the
+ * upload engine runs in its own row, so nothing waits in front of the screen. Other files go as they are.
+ */
+export function deferChoice(entries: AddEntry[], choice: Choice, deps: RunDeps = defaultDeps): AddEntry[] {
+  const plan = planBatch(entries)
+  const photos = new Set(choice.photo === 'original' ? [] : plan.photos)
+  const videos = new Set(choice.video === 'original' ? [] : plan.videos)
+  return entries.map((e): AddEntry => {
+    if (photos.has(e)) {
+      const level = choice.photo as PhotoChoice
+      return { ...e, prepareKind: 'photo', prepare: async (signal) => (await photoEntry(e, level, signal, deps)).entry }
+    }
+    if (videos.has(e)) {
+      const level = choice.video as VideoChoice
+      return {
+        ...e,
+        prepareKind: 'video',
+        prepare: async (signal, onProgress) => ((await deps.videoEncodingAvailable()) ? (await videoEntry(e, level, signal, onProgress, deps)).entry : e),
+      }
+    }
+    return e
+  })
+}
+
 export async function applyChoice(
   entries: AddEntry[],
   choice: Choice,
@@ -65,14 +110,9 @@ export async function applyChoice(
       async (e) => {
         const key = progressKey(e.file)
         set(key, { stage: 'making', pct: 5 })
-        const r = await deps.shrinkPhoto(e.file, level, signal)
-        if (r.kind === 'smaller') {
-          set(key, { stage: 'done', pct: 100, to: r.file.size })
-          result.set(e, { ...e, file: r.file, source: e.file, smaller: true, w: r.w, h: r.h, taken: r.taken ?? e.taken })
-        } else {
-          set(key, { stage: 'kept', pct: 100, note: r.reason === 'no-gain' ? NOTE_NO_GAIN : NOTE_FAILED })
-          result.set(e, { ...e, w: r.origW ?? e.w, h: r.origH ?? e.h, taken: r.taken ?? e.taken })
-        }
+        const r = await photoEntry(e, level, signal, deps)
+        set(key, r.note ? { stage: 'kept', pct: 100, note: r.note } : { stage: 'done', pct: 100, to: r.entry.file.size })
+        result.set(e, r.entry)
         return null
       },
       signal,
@@ -90,15 +130,9 @@ export async function applyChoice(
         continue
       }
       set(key, { stage: 'making', pct: 0 })
-      const r = await deps.shrinkVideo(e.file, level, signal, (f) => set(key, { stage: 'making', pct: Math.round(f * 100) }))
-      if (r.kind === 'smaller') {
-        set(key, { stage: 'done', pct: 100, to: r.file.size })
-        result.set(e, { ...e, file: r.file, source: e.file, smaller: true, w: r.w, h: r.h, dur: r.dur, taken: r.taken ?? e.taken })
-      } else {
-        const note = r.reason === 'no-gain' ? NOTE_NO_GAIN : r.reason === 'unsupported' ? NOTE_FAILED : NOTE_FAILED
-        set(key, { stage: 'kept', pct: 100, note })
-        result.set(e, { ...e, w: r.w ?? e.w, h: r.h ?? e.h, dur: r.dur ?? e.dur, taken: r.taken ?? e.taken })
-      }
+      const r = await videoEntry(e, level, signal, (f) => set(key, { stage: 'making', pct: Math.round(f * 100) }), deps)
+      set(key, r.note ? { stage: 'kept', pct: 100, note: r.note } : { stage: 'done', pct: 100, to: r.entry.file.size })
+      result.set(e, r.entry)
     }
   }
 

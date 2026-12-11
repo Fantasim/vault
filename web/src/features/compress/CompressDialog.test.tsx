@@ -5,7 +5,7 @@ import { usePrefs } from '@/lib/state'
 import type { AddEntry } from '@/features/upload/pre-add'
 
 const MB = 1e6
-const state = { encoding: true as boolean, applyChoice: vi.fn() }
+const state = { encoding: true as boolean, deferChoice: vi.fn() }
 
 vi.mock('./usePreviews', () => ({
   usePhotoTotals: () => ({ high: 41 * MB, medium: 27 * MB, small: 17 * MB }),
@@ -34,7 +34,7 @@ vi.mock('./compare', () => ({
 }))
 vi.mock('./run', async (orig) => {
   const real = await orig<typeof import('./run')>()
-  return { ...real, applyChoice: (...a: unknown[]) => state.applyChoice(...a) }
+  return { ...real, deferChoice: (...a: unknown[]) => state.deferChoice(...a) }
 })
 
 import { CompressDialog } from './CompressDialog'
@@ -54,7 +54,7 @@ const videos: AddEntry[] = [
 
 beforeEach(() => {
   state.encoding = true
-  state.applyChoice = vi.fn(async (entries: AddEntry[]) => entries.map((e) => ({ ...e, smaller: true })))
+  state.deferChoice = vi.fn((entries: AddEntry[]) => entries.map((e) => ({ ...e, prepareKind: 'photo' })))
   localStorage.clear()
   usePrefs.setState({ smaller: 'ask' })
 })
@@ -128,8 +128,10 @@ describe('CompressDialog: the question', () => {
     await user.click(await screen.findByRole('radio', { name: /Medium/ }))
     await user.click(screen.getByRole('button', { name: 'Make smaller' }))
     await waitFor(() => expect(onResult).toHaveBeenCalledTimes(1))
-    expect(state.applyChoice).toHaveBeenCalledWith(entries, { photo: 'medium', video: '1080', remember: false }, expect.any(AbortSignal))
-    expect(onResult.mock.calls[0]?.[0]).toEqual(entries.map((e) => ({ ...e, smaller: true })))
+    expect(state.deferChoice).toHaveBeenCalledWith(entries, { photo: 'medium', video: '1080', remember: false })
+    expect(onResult.mock.calls[0]?.[0]).toEqual(entries.map((e) => ({ ...e, prepareKind: 'photo' })))
+    // no progress in front of the screen: the work happens in the adding panel
+    expect(screen.queryByRole('heading', { name: 'Making smaller' })).toBeNull()
   })
 
   it('keeps the originals untouched', async () => {
@@ -139,7 +141,7 @@ describe('CompressDialog: the question', () => {
     render(<CompressDialog entries={entries} onResult={onResult} />)
     await user.click(await screen.findByRole('button', { name: 'Keep originals' }))
     expect(onResult).toHaveBeenCalledWith(entries)
-    expect(state.applyChoice).not.toHaveBeenCalled()
+    expect(state.deferChoice).not.toHaveBeenCalled()
     expect(usePrefs.getState().smaller).toBe('ask')
   })
 
@@ -167,7 +169,7 @@ describe('CompressDialog: the question', () => {
     await screen.findByRole('heading', { name: 'Make smaller?' })
     await user.keyboard('{Escape}')
     await waitFor(() => expect(onResult).toHaveBeenCalledWith(null))
-    expect(state.applyChoice).not.toHaveBeenCalled()
+    expect(state.deferChoice).not.toHaveBeenCalled()
   })
 
   it('states the saving for the whole batch', async () => {
@@ -205,44 +207,14 @@ describe('CompressDialog: videos', () => {
   })
 })
 
-describe('CompressDialog: working', () => {
-  it('shows progress and lets the member keep the originals instead', async () => {
-    const entries = photos(2)
-    const onResult = vi.fn()
-    let rejectRun!: (e: Error) => void
-    state.applyChoice = vi.fn(
-      (_e: AddEntry[], _c: unknown, signal: AbortSignal) =>
-        new Promise((_res, rej) => {
-          rejectRun = rej
-          signal.addEventListener('abort', () => rej(new Error('stopped')))
-        }),
-    )
-    const user = userEvent.setup()
-    render(<CompressDialog entries={entries} onResult={onResult} />)
-    await user.click(await screen.findByRole('button', { name: 'Make smaller' }))
-    expect(await screen.findByRole('heading', { name: 'Making smaller' })).toBeTruthy()
-    expect(screen.getByText(/0 of 2 done\. Nothing leaves this device yet\./)).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'Keep originals instead' }))
-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(entries))
-    void rejectRun
-  })
-
-  it('goes straight to work in auto mode (the "always make smaller" setting)', async () => {
+describe('CompressDialog: auto mode', () => {
+  it('asks nothing and hands the work to the adding panel (the "always make smaller" setting)', async () => {
     const entries = photos(1)
     const onResult = vi.fn()
     render(<CompressDialog entries={entries} auto onResult={onResult} />)
     await waitFor(() => expect(onResult).toHaveBeenCalledTimes(1))
-    expect(state.applyChoice).toHaveBeenCalledWith(entries, { photo: 'high', video: '1080', remember: false }, expect.any(AbortSignal))
+    expect(state.deferChoice).toHaveBeenCalledWith(entries, { photo: 'high', video: '1080', remember: false })
     expect(screen.queryByRole('heading', { name: 'Make smaller?' })).toBeNull()
-  })
-
-  it('falls back to the originals when something unexpected goes wrong', async () => {
-    const entries = photos(1)
-    const onResult = vi.fn()
-    state.applyChoice = vi.fn(async () => {
-      throw new Error('boom')
-    })
-    render(<CompressDialog entries={entries} auto onResult={onResult} />)
-    await waitFor(() => expect(onResult).toHaveBeenCalledWith(entries))
+    expect(screen.queryByRole('heading', { name: 'Making smaller' })).toBeNull()
   })
 })

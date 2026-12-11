@@ -23,8 +23,7 @@ import {
   type PhotoLevel,
   type VideoLevel,
 } from './levels'
-import { progressKey, useMakeSmaller } from './progress'
-import { applyChoice, announce } from './run'
+import { deferChoice } from './run'
 import { usePhotoPreview, usePhotoRows, usePhotoTotals, useVideoPreview } from './usePreviews'
 import { videoEncodingAvailable } from './video'
 import { realScale, type Zoom } from './zoom'
@@ -80,14 +79,12 @@ export function CompressDialog({ entries, auto, target, onResult }: CompressDial
   const plan = useMemo(() => planBatch(entries), [entries])
   const photos = plan.photos.map((e) => e.file)
   const videos = plan.videos.map((e) => e.file)
-  const [phase, setPhase] = useState<'choose' | 'working'>(auto ? 'working' : 'choose')
   const [choice, setChoice] = useState<Choice>({ photo: DEFAULT_PHOTO_LEVEL, video: DEFAULT_VIDEO_LEVEL, remember: false })
   const [tab, setTab] = useState<'photos' | 'videos'>(photos.length > 0 ? 'photos' : 'videos')
   const [selPhoto, setSelPhoto] = useState(0)
   const [selVideo, setSelVideo] = useState(0)
   const [zoom, setZoom] = useState<Zoom>(() => realScale())
   const [encoding, setEncoding] = useState<boolean | null>(null)
-  const ctl = useRef<AbortController | null>(null)
   const started = useRef(false)
 
   useEffect(() => {
@@ -96,25 +93,15 @@ export function CompressDialog({ entries, auto, target, onResult }: CompressDial
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videos.length])
 
-  const run = async (c: Choice) => {
+  // The dialog only asks: the work itself runs in the adding panel, one row per file, while the app stays usable.
+  const run = (c: Choice) => {
     if (started.current) return
     started.current = true
-    setPhase('working')
-    ctl.current = new AbortController()
-    announce(entries, c)
-    try {
-      onResult(await applyChoice(entries, c, ctl.current.signal))
-    } catch {
-      // Stopped, or something unexpected: nothing is lost, the originals are added as they are.
-      onResult(entries)
-    } finally {
-      useMakeSmaller.getState().clear()
-    }
+    onResult(deferChoice(entries, c))
   }
 
   useEffect(() => {
-    if (auto) void run(AUTO_CHOICE)
-    return () => ctl.current?.abort()
+    if (auto) run(AUTO_CHOICE)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -124,16 +111,16 @@ export function CompressDialog({ entries, auto, target, onResult }: CompressDial
   }
   const makeSmaller = () => {
     if (choice.remember) usePrefs.getState().setSmaller('smaller')
-    void run(choice)
+    run(choice)
   }
 
   const totals = usePhotoTotals(photos)
   const rows = usePhotoRows(photos.slice(0, 6), choice.photo)
   const previewLevel = choice.photo === 'original' ? 'high' : choice.photo
-  const photoPreview = usePhotoPreview(phase === 'choose' && tab === 'photos' ? photos[selPhoto] : undefined, previewLevel)
+  const photoPreview = usePhotoPreview(tab === 'photos' ? photos[selPhoto] : undefined, previewLevel)
   const videoLevel = choice.video === 'original' ? '1080' : choice.video
   const videoPreview = useVideoPreview(
-    phase === 'choose' && tab === 'videos' ? videos[selVideo] : undefined,
+    tab === 'videos' ? videos[selVideo] : undefined,
     videoLevel,
     encoding === true,
   )
@@ -161,7 +148,7 @@ export function CompressDialog({ entries, auto, target, onResult }: CompressDial
     .join(' · ')
   const savedText = saved > 0 ? `Saves about ${formatBytes(saved)}` : 'Nothing saved with the originals'
 
-  if (phase === 'working') return <WorkingView entries={entries} choice={auto ? AUTO_CHOICE : choice} onStop={() => ctl.current?.abort()} />
+  if (auto) return null
 
   const photosShown = tab === 'photos' && photos.length > 0
   const videosShown = tab === 'videos' && videos.length > 0
@@ -693,54 +680,4 @@ function formatClock(seconds: number): string {
   const m = Math.floor((s % 3600) / 60)
   const r = s % 60
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`
-}
-
-// ——— working ———
-
-/** The work in progress (D-CompressStates "Making smaller, in progress"): one ring, the file it is on, and a way to stop. */
-function WorkingView({ entries, choice, onStop }: { entries: AddEntry[]; choice: Choice; onStop: () => void }) {
-  const items = useMakeSmaller((s) => s.items)
-  const plan = planBatch(entries)
-  const photos = choice.photo === 'original' ? [] : plan.photos
-  const videos = choice.video === 'original' ? [] : plan.videos
-  const todo = [...photos, ...videos]
-  const stageOf = (e: AddEntry) => items[progressKey(e.file)]?.stage ?? 'waiting'
-  const finished = todo.filter((e) => stageOf(e) === 'done' || stageOf(e) === 'kept').length
-  const share = todo.reduce((n, e) => {
-    const st = stageOf(e)
-    return n + (st === 'done' || st === 'kept' ? 100 : st === 'making' ? (items[progressKey(e.file)]?.pct ?? 0) : 0)
-  }, 0)
-  const overall = todo.length > 0 ? Math.round(share / todo.length) : 0
-  const current = todo.find((e) => stageOf(e) === 'making') ?? todo.find((e) => stageOf(e) === 'waiting') ?? todo[todo.length - 1]
-  const noun = videos.length === 0 ? 'photos' : photos.length === 0 ? 'videos' : 'files'
-  return (
-    <Shell narrow>
-      <div className="flex items-center gap-6 max-sm:gap-4">
-        <Ring
-          value={overall}
-          size={120}
-          label={`Making smaller, ${overall} %`}
-          amount={
-            <span className="flex flex-col gap-0.5">
-              <span>
-                {finished} of {todo.length} {noun}
-              </span>
-              <span className="text-text-muted">Nothing leaves this device yet</span>
-            </span>
-          }
-          className="max-sm:!size-24"
-        />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <BaseDialog.Title className="!text-[22px]">Making smaller</BaseDialog.Title>
-          {current ? <span className="t-small truncate text-text-muted">{current.file.name}</span> : null}
-        </div>
-        <IconButton variant="quiet" size="phone" aria-label="Keep originals instead" tipSide="top" onClick={onStop}>
-          <X className="size-5" aria-hidden="true" />
-        </IconButton>
-      </div>
-      <p className="sr-only" role="status">
-        {finished} of {todo.length} done. Nothing leaves this device yet.
-      </p>
-    </Shell>
-  )
 }

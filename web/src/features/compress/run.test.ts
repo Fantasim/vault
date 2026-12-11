@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AddEntry } from '@/features/upload/pre-add'
 import { AbortedError } from './photo'
 import { progressKey, useMakeSmaller } from './progress'
-import { NOTE_FAILED, NOTE_NO_ENCODER, NOTE_NO_GAIN, applyChoice, mapPool, type RunDeps } from './run'
+import { NOTE_FAILED, NOTE_NO_ENCODER, NOTE_NO_GAIN, applyChoice, deferChoice, mapPool, type RunDeps } from './run'
 
 const file = (name: string, size: number) => new File([new Uint8Array(size)], name, { lastModified: 42 })
 const entry = (name: string, size: number): AddEntry => ({ file: file(name, size), path: ['Summer'] })
@@ -173,5 +173,31 @@ describe('applyChoice', () => {
       }),
     })
     await expect(applyChoice([entry('a.jpg', 300), entry('b.jpg', 300)], choice(), ctl.signal, d)).rejects.toBeInstanceOf(AbortedError)
+  })
+})
+
+describe('deferChoice', () => {
+  it('hands the work over as a prepare step per photo and video; other files and "original" go as they are', async () => {
+    const d = deps()
+    const [photo, video, pdf] = [entry('a.jpg', 3000), entry('b.mov', 5000), entry('c.pdf', 100)]
+    const out = deferChoice([photo, video, pdf], choice(), d)
+    expect(out.map((e) => e.prepareKind)).toEqual(['photo', 'video', undefined])
+    expect(d.shrinkPhoto).not.toHaveBeenCalled() // nothing runs until the panel asks
+    const progress: number[] = []
+    const v = await out[1]!.prepare!(new AbortController().signal, (f) => progress.push(f))
+    expect(v).toMatchObject({ smaller: true, source: video.file, dur: 348 })
+    expect(v.file.name).toBe('b.mp4')
+    expect(progress).toEqual([0.5])
+    const p = await out[0]!.prepare!(new AbortController().signal, () => undefined)
+    expect(p).toMatchObject({ smaller: true, source: photo.file, w: 3840 })
+    expect(deferChoice([photo, video], choice({ photo: 'original', video: 'original' }), d).every((e) => !e.prepare)).toBe(true)
+  })
+
+  it('keeps the original video when this browser cannot encode, or there is no gain', async () => {
+    const e = entry('b.mov', 5000)
+    const noEnc = deferChoice([e], choice(), deps({ videoEncodingAvailable: vi.fn(async () => false) }))[0]!
+    expect(await noEnc.prepare!(new AbortController().signal, () => undefined)).toBe(e)
+    const noGain = deferChoice([e], choice(), deps({ shrinkVideo: vi.fn(async () => ({ kind: 'kept' as const, reason: 'no-gain' as const })) }))[0]!
+    expect((await noGain.prepare!(new AbortController().signal, () => undefined)).file).toBe(e.file)
   })
 })
