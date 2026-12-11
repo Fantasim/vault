@@ -430,7 +430,7 @@ func (s *Store) Downloads(ctx context.Context, userID int64, fileID string) ([]D
 // file's own history is never longer than 10), newest first. Entries of purged files are gone with the file.
 func (s *Store) RecentDownloads(ctx context.Context, userID int64, limit int) ([]Download, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id, file_id, session_id, at, last_at, ip, device, how, sent, size, complete FROM downloads
-		WHERE user_id = ? ORDER BY at DESC, id DESC LIMIT ?`, userID, limit)
+		WHERE user_id = ? AND how <> 'page' ORDER BY at DESC, id DESC LIMIT ?`, userID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list recent downloads: %w", err)
 	}
