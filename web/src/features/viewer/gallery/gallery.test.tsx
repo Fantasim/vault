@@ -75,7 +75,7 @@ describe('Gallery', () => {
     expect(panel.textContent).toContain('4.2 MB')
     expect(panel.textContent).toContain('Summer 2026')
     expect(panel.textContent).toContain('Sealed, only you')
-    expect(screen.getByRole('img', { name: 'Downloaded 0 times in the last 6 months' })).toBeTruthy()
+    expect(screen.getByText('Never downloaded')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Details' }))
     expect(screen.queryByTestId('gallery-info')).toBeNull()
   })

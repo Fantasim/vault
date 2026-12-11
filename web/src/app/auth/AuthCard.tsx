@@ -7,17 +7,18 @@ import { useIsPhone } from '@/lib/viewport'
 /**
  * Every "getting in" screen (docs/mockup/obsidian D-GettingIn, M-GettingIn). On a computer it is one glass card of a
  * fixed size in the middle of the page: the content on top (it scrolls inside the card and fades at its edges when
- * it is long) and the one main button pinned at the bottom. On a phone there is no card: the content sits on the
- * ground and the button follows it.
+ * it is long) and the one main button right under the last field; only quiet links sit at the bottom of the card. On
+ * a phone there is no card: the content sits on the ground and the button follows it. `grows` lets the card be taller
+ * than 592 px when a long form needs it (up to the window).
  */
-function Frame({ children, label, busy, fill }: { children: ReactNode; label: string; busy?: boolean; fill?: boolean }) {
+function Frame({ children, label, busy, fill, grows }: { children: ReactNode; label: string; busy?: boolean; fill?: boolean; grows?: boolean }) {
   const phone = useIsPhone()
   return (
     <main className="flex h-full items-start justify-center overflow-y-auto px-5 pt-[calc(env(safe-area-inset-top)+4.5rem)] pb-8 md:items-center md:p-4" aria-label={label} aria-busy={busy || undefined}>
       <div
         className={cn(
           'flex w-full flex-col',
-          phone ? cn('max-w-md gap-4', fill && 'h-full') : 'v-card v-glass h-[min(592px,100%)] max-w-[392px] gap-3 p-5',
+          phone ? cn('max-w-md gap-4', fill && 'h-full') : cn('v-card v-glass max-w-[392px] gap-3 p-5', grows ? 'max-h-full min-h-[min(592px,100%)]' : 'h-[min(592px,100%)]'),
         )}
       >
         {children}
@@ -26,7 +27,7 @@ function Frame({ children, label, busy, fill }: { children: ReactNode; label: st
   )
 }
 
-/** Sign in, sign up: the mark and the title, the fields, then the main button. `aside` is a quiet link under the form. */
+/** Sign in, sign up: the mark and the title, the fields, then the main button. `aside` is a quiet link at the bottom of the card. */
 export function AuthCard({
   title,
   intro,
@@ -41,7 +42,7 @@ export function AuthCard({
   /** A few words at the end of the title row ("100 GB of space") */
   badge?: ReactNode
   children?: ReactNode
-  /** The main button: pinned at the bottom of the card on a computer, right under the fields on a phone */
+  /** The main button: right under the last field */
   actions?: ReactNode
   aside?: ReactNode
 }) {
@@ -67,13 +68,13 @@ export function AuthCard({
     )
   }
   return (
-    <Frame label={title}>
-      <ScrollArea className="v-card-body -mt-3 -mx-3 flex flex-col gap-3 px-3 pt-3">
+    <Frame label={title} grows>
+      <ScrollArea className="v-card-body -mt-3 -mx-3 flex flex-auto flex-col gap-3 px-3 pt-3">
         {head}
         {children}
-        {aside}
+        {actions}
       </ScrollArea>
-      {actions ? <div className="flex-none">{actions}</div> : null}
+      {aside ? <div className="mt-auto flex-none">{aside}</div> : null}
     </Frame>
   )
 }

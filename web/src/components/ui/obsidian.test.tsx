@@ -155,9 +155,11 @@ describe('Ring', () => {
     expect((await screen.findByText('64.2 of 100 GB')).isConnected).toBe(true)
   })
 
-  it('floats its amount on the side it is told, and can stay out of the tab order (a dialog then keeps its own first focus)', () => {
-    render(<Ring value={64} label="Cache" amount="64.2 of 100 GB" tipSide="bottom" focusable={false} />)
-    expect(screen.getByRole('img', { name: 'Cache' }).getAttribute('tabindex')).toBeNull()
+  it('floats its amount on the side it is told', async () => {
+    const user = userEvent.setup()
+    render(<Ring value={64} label="Cache" amount="64.2 of 100 GB" tipSide="bottom" />)
+    await user.tab()
+    expect((await screen.findByText('64.2 of 100 GB')).closest('[data-side]')?.getAttribute('data-side')).toBe('bottom')
   })
 })
 

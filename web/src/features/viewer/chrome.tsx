@@ -207,9 +207,10 @@ export function downloadsByMonth(times: number[], now = Date.now()): { values: n
 function DownloadsChart({ file }: { file: LibFile }) {
   const q = lib.useDownloads(file.id)
   const chart = useMemo(() => downloadsByMonth((q.data ?? []).map((e) => e.at)), [q.data])
-  const label = q.isError
-    ? 'Downloads are not available right now'
-    : `Downloaded ${chart.total} ${chart.total === 1 ? 'time' : 'times'} in the last 6 months`
+  if (q.isLoading) return null
+  // No downloads: no empty axis, one quiet line in the same place
+  if (q.isError || chart.total === 0) return <p className="v-hint">{q.isError ? 'Downloads are not available right now' : 'Never downloaded'}</p>
+  const label = `Downloaded ${chart.total} ${chart.total === 1 ? 'time' : 'times'} in the last 6 months`
   return (
     <div className="flex flex-col gap-2.5">
       <span className="v-hint">Downloads</span>
