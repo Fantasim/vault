@@ -1,0 +1,90 @@
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { makeFile } from '@/features/viewer/fixtures'
+import type { LibFile, LibFolder } from '@/features/library/types'
+
+const folder: LibFolder = { id: 'P'.repeat(22), parent: '', name: 'Piano', rev: 1 }
+const tracks: LibFile[] = [
+  makeFile({ id: '1'.repeat(22), name: 'Clair de lune.flac', folder: folder.id, dur: 320 }),
+  makeFile({ id: '2'.repeat(22), name: 'Gymnopédie No.1.flac', folder: folder.id, dur: 185 }),
+  makeFile({ id: '3'.repeat(22), name: 'Nocturne Op.9 No.2.flac', folder: folder.id, dur: 270 }),
+]
+
+const h = vi.hoisted(() => ({ downloads: [] as string[] }))
+vi.mock('@/features/viewer/lib', () => ({
+  useMusicFolders: () => [{ folder, tracks }],
+  useLibrary: () => ({ status: 'ready', folders: new Map([[folder.id, folder]]), files: new Map(tracks.map((t) => [t.id, t])) }),
+  useFolderPath: () => [],
+  openStream: () => Promise.resolve({ url: '/stream/t/x', forget: () => undefined }),
+  loadThumbUrl: () => Promise.resolve(undefined),
+  downloadFile: (f: { id: string }) => h.downloads.push(f.id),
+  getFile: () => undefined,
+}))
+vi.mock('@/features/viewer/audio/tags', async (orig) => ({
+  ...(await orig<typeof import('@/features/viewer/audio/tags')>()),
+  readAudioTags: () => Promise.resolve({}),
+}))
+
+// p-queue checks Node's EventTarget, which the jsdom test window replaces; in a browser it is fine.
+vi.mock('p-queue', () => ({
+  default: class {
+    add<T>(fn: () => Promise<T>) {
+      return fn()
+    }
+  },
+}))
+
+import { MusicView } from './MusicView'
+import { selectCurrentId, usePlayer } from './store'
+
+beforeEach(() => {
+  usePlayer.getState().stop()
+  h.downloads.length = 0
+})
+afterEach(cleanup)
+
+describe('Music view', () => {
+  it('shows each folder with music as a playlist, with its length', () => {
+    render(<MusicView />)
+    expect(screen.getByRole('heading', { name: 'Music' })).toBeTruthy()
+    const list = screen.getByRole('navigation', { name: 'Playlists' })
+    expect(within(list).getByText('Piano')).toBeTruthy()
+    expect(within(list).getByText('3 tracks · 13 min')).toBeTruthy()
+    expect(screen.getByText(/Every folder with music becomes a playlist/)).toBeTruthy()
+  })
+
+  it('lists the tracks with their lengths and plays one when asked', async () => {
+    render(<MusicView />)
+    const table = screen.getByRole('table', { name: 'Tracks in Piano' })
+    expect(within(table).getAllByRole('row')).toHaveLength(4) // header + 3
+    expect(within(table).getByText('5:20')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Play Gymnopédie No.1' }))
+    expect(selectCurrentId(usePlayer.getState())).toBe(tracks[1]!.id)
+    expect(usePlayer.getState().queue.items).toHaveLength(3)
+  })
+
+  it('Play starts from the top and Shuffle plays in random order from the first track', async () => {
+    render(<MusicView />)
+    await userEvent.click(screen.getByRole('button', { name: 'Play' }))
+    expect(selectCurrentId(usePlayer.getState())).toBe(tracks[0]!.id)
+    expect(usePlayer.getState().queue.shuffle).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Shuffle' }))
+    expect(usePlayer.getState().queue.shuffle).toBe(true)
+    expect(selectCurrentId(usePlayer.getState())).toBe(tracks[0]!.id)
+  })
+
+  it('"Add to queue" is in each track\'s menu', async () => {
+    render(<MusicView />)
+    await userEvent.click(screen.getByRole('button', { name: 'More for Nocturne Op.9 No.2' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Add to queue' }))
+    expect(usePlayer.getState().queue.items).toEqual([tracks[2]!.id])
+  })
+
+  it('marks the track that is playing', async () => {
+    render(<MusicView />)
+    await userEvent.click(screen.getByRole('button', { name: 'Play' }))
+    const row = screen.getByRole('button', { name: /Pause Clair de lune/ }).closest('tr')!
+    expect(row.getAttribute('aria-current')).toBe('true')
+  })
+})

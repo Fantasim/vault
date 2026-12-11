@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vault – Design system: file types</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0B110E}
+a{color:#7FE0B2}a:hover{color:#A6F0CB}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 4200px; box-sizing: border-box; padding: 48px; background: #0B110E; color: #E9F0EB; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; gap: 24px">
+
+<header style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.25; text-wrap: balance">Design system · File types Vault opens</h1>
+<p style="margin: 0; font-size: 18px; color: #B4C3BA">Every file kind, how it looks in a folder, and what happens when it is opened.</p>
+</header>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+
+<!-- PHOTO -->
+<section aria-labelledby="dft-photo" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #8EC5FF"></span><h2 id="dft-photo" style="margin: 0; font-size: 24px; line-height: 1.25">Photos</h2><span style="font: 13px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #9AAAA1">#8EC5FF · tint #15212D</span></div>
+<dl style="margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 16px; font-size: 15px">
+<dt style="color: #9AAAA1">Opens with</dt><dd style="margin: 0">yet-another-react-lightbox (gallery); heic-to for HEIC in Chrome and Firefox</dd>
+<dt style="color: #9AAAA1">When opened</dt><dd style="margin: 0">The real photo, unlocked piece by piece from the Storage Box. Its small thumbnail shows blurred until it arrives. Swipe, arrow keys, pinch or scroll to zoom.</dd>
+<dt style="color: #9AAAA1">Limits</dt><dd style="margin: 0">Shown up to 50 MB; bigger ones download. SVG is shown as a picture only: nothing inside it runs.</dd>
+</dl>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{photoExt}}" as="t" hint-placeholder-count="11"><span style="min-width: 64px; height: 64px; padding: 0 8px; box-sizing: border-box; border-radius: 14px; background: #15212D; color: #8EC5FF; display: inline-flex; align-items: center; justify-content: center; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; font-size: {{t.fs}}">{{t.ext}}</span></sc-for>
+</div>
+</section>
+
+<!-- VIDEO -->
+<section aria-labelledby="dft-video" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #C9A2FF"></span><h2 id="dft-video" style="margin: 0; font-size: 24px; line-height: 1.25">Videos</h2><span style="font: 13px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #9AAAA1">#C9A2FF · tint #201A2D</span></div>
+<dl style="margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 16px; font-size: 15px">
+<dt style="color: #9AAAA1">Opens with</dt><dd style="margin: 0">Video.js 10</dd>
+<dt style="color: #9AAAA1">When opened</dt><dd style="margin: 0">Starts at once and can be scrubbed: only the pieces being watched are fetched and unlocked. Full screen and picture-in-picture.</dd>
+<dt style="color: #9AAAA1">Limits</dt><dd style="margin: 0">Any size up to 20 GB. If this browser lacks the codec (HEVC .mov in Firefox, some MKV), Vault says so and offers Download.</dd>
+</dl>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{videoExt}}" as="t" hint-placeholder-count="7"><span style="min-width: 64px; height: 64px; padding: 0 8px; box-sizing: border-box; border-radius: 14px; background: #201A2D; color: #C9A2FF; display: inline-flex; align-items: center; justify-content: center; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; font-size: {{t.fs}}">{{t.ext}}</span></sc-for>
+</div>
+</section>
+
+<!-- MUSIC -->
+<section aria-labelledby="dft-music" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #F7A6C8"></span><h2 id="dft-music" style="margin: 0; font-size: 24px; line-height: 1.25">Music</h2><span style="font: 13px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #9AAAA1">#F7A6C8 · tint #2D1A24</span></div>
+<dl style="margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 16px; font-size: 15px">
+<dt style="color: #9AAAA1">Opens with</dt><dd style="margin: 0">Video.js 10 audio player; music-metadata for title, artist and cover</dd>
+<dt style="color: #9AAAA1">When opened</dt><dd style="margin: 0">Plays in the bar at the bottom and keeps going while you browse. A folder plays as a playlist. Lock-screen controls on phones.</dd>
+<dt style="color: #9AAAA1">Limits</dt><dd style="margin: 0">Any size, streamed. AIFF plays in Safari only; elsewhere, download.</dd>
+</dl>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{musicExt}}" as="t" hint-placeholder-count="10"><span style="min-width: 64px; height: 64px; padding: 0 8px; box-sizing: border-box; border-radius: 14px; background: #2D1A24; color: #F7A6C8; display: inline-flex; align-items: center; justify-content: center; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; font-size: {{t.fs}}">{{t.ext}}</span></sc-for>
+</div>
+</section>
+
+<!-- PDF -->
+<section aria-labelledby="dft-pdf" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #F4A58B"></span><h2 id="dft-pdf" style="margin: 0; font-size: 24px; line-height: 1.25">PDF</h2><span style="font: 13px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #9AAAA1">#F4A58B · tint #2D1D17</span></div>
+<dl style="margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 16px; font-size: 15px">
+<dt style="color: #9AAAA1">Opens with</dt><dd style="margin: 0">PDF.js 6 (Mozilla), the same on every browser, iPhone included</dd>
+<dt style="color: #9AAAA1">When opened</dt><dd style="margin: 0">Pages appear as you scroll, fetched by range: a 300-page scan opens on page 1 at once. Search, zoom, page thumbnails.</dd>
+<dt style="color: #9AAAA1">Limits</dt><dd style="margin: 0">Any size. A PDF with its own password asks for it in the page; Vault never keeps that password.</dd>
+</dl>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{pdfExt}}" as="t" hint-placeholder-count="1"><span style="min-width: 64px; height: 64px; padding: 0 8px; box-sizing: border-box; border-radius: 14px; background: #2D1D17; color: #F4A58B; display: inline-flex; align-items: center; justify-content: center; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; font-size: {{t.fs}}">{{t.ext}}</span></sc-for>
+</div>
+</section>
+
+<!-- TEXT -->
+<section aria-labelledby="dft-text" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #C8D3CC"></span><h2 id="dft-text" style="margin: 0; font-size: 24px; line-height: 1.25">Text and markdown</h2><span style="font: 13px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #9AAAA1">#C8D3CC · tint #1C2420</span></div>
+<dl style="margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 16px; font-size: 15px">
+<dt style="color: #9AAAA1">Opens with</dt><dd style="margin: 0">CodeMirror 6 for txt and log; markdown-it 15 + DOMPurify 3.5 for markdown</dd>
+<dt style="color: #9AAAA1">When opened</dt><dd style="margin: 0">Text opens in a reader with search and a wrap switch. Markdown shows formatted, with a Source switch.</dd>
+<dt style="color: #9AAAA1">Limits</dt><dd style="margin: 0">Up to 50 MB shown. Markdown: no raw HTML, no pictures from the internet.</dd>
+</dl>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{textExt}}" as="t" hint-placeholder-count="4"><span style="min-width: 64px; height: 64px; padding: 0 8px; box-sizing: border-box; border-radius: 14px; background: #1C2420; color: #C8D3CC; display: inline-flex; align-items: center; justify-content: center; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; font-size: {{t.fs}}">{{t.ext}}</span></sc-for>
+</div>
+</section>
+
+<!-- DATA -->
+<section aria-labelledby="dft-data" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #E8D98B"></span><h2 id="dft-data" style="margin: 0; font-size: 24px; line-height: 1.25">Data</h2><span style="font: 13px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #9AAAA1">#E8D98B · tint #2A2717</span></div>
+<dl style="margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 16px; font-size: 15px">
+<dt style="color: #9AAAA1">Opens with</dt><dd style="margin: 0">CodeMirror 6 (JSON, YAML, TOML, XML, INI); Papa Parse 5.7 for CSV and TSV</dd>
+<dt style="color: #9AAAA1">When opened</dt><dd style="margin: 0">JSON opens as a foldable tree with a Format button. CSV and TSV open as a table with a fixed header row.</dd>
+<dt style="color: #9AAAA1">Limits</dt><dd style="margin: 0">Up to 50 MB shown; tables up to 100 000 rows.</dd>
+</dl>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{dataExt}}" as="t" hint-placeholder-count="13"><span style="min-width: 64px; height: 64px; padding: 0 8px; box-sizing: border-box; border-radius: 14px; background: #2A2717; color: #E8D98B; display: inline-flex; align-items: center; justify-content: center; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; font-size: {{t.fs}}">{{t.ext}}</span></sc-for>
+</div>
+</section>
+
+<!-- CODE (full width) -->
+<section aria-labelledby="dft-code" style="grid-column: span 2; background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-wrap: wrap; gap: 32px; min-width: 0">
+<div style="flex: 1 1 380px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #8FE3E0"></span><h2 id="dft-code" style="margin: 0; font-size: 24px; line-height: 1.25">Code</h2><span style="font: 13px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #9AAAA1">#8FE3E0 · tint #15292A</span></div>
+<dl style="margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 16px; font-size: 15px">
+<dt style="color: #9AAAA1">Opens with</dt><dd style="margin: 0">CodeMirror 6, read-only</dd>
+<dt style="color: #9AAAA1">When opened</dt><dd style="margin: 0">Coloured by language, with line numbers, search, a wrap switch and Copy. HTML is shown as code, never run.</dd>
+<dt style="color: #9AAAA1">Limits</dt><dd style="margin: 0">Up to 50 MB shown; bigger files: Download.</dd>
+</dl>
+</div>
+<div style="flex: 999 1 600px; min-width: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px">
+<sc-for list="{{codeExt}}" as="t" hint-placeholder-count="46"><span style="min-width: 64px; height: 64px; padding: 0 8px; box-sizing: border-box; border-radius: 14px; background: #15292A; color: #8FE3E0; display: inline-flex; align-items: center; justify-content: center; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; font-size: {{t.fs}}">{{t.ext}}</span></sc-for>
+</div>
+</section>
+
+<!-- ARCHIVE -->
+<section aria-labelledby="dft-zip" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #D9B48A"></span><h2 id="dft-zip" style="margin: 0; font-size: 24px; line-height: 1.25">Archives</h2><span style="font: 13px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #9AAAA1">#D9B48A · tint #2A2116</span></div>
+<dl style="margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 16px; font-size: 15px">
+<dt style="color: #9AAAA1">Opens with</dt><dd style="margin: 0">zip.js 2.25</dd>
+<dt style="color: #9AAAA1">When opened</dt><dd style="margin: 0">Lists what is inside without downloading the whole archive. Open an entry in the matching viewer, or download it alone.</dd>
+<dt style="color: #9AAAA1">Limits</dt><dd style="margin: 0">ZIP of any size (ZIP64 too). Entries up to 50 MB open here; entries with their own password: download only. 7z, rar and tar: see Other.</dd>
+</dl>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{zipExt}}" as="t" hint-placeholder-count="1"><span style="min-width: 64px; height: 64px; padding: 0 8px; box-sizing: border-box; border-radius: 14px; background: #2A2116; color: #D9B48A; display: inline-flex; align-items: center; justify-content: center; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; font-size: {{t.fs}}">{{t.ext}}</span></sc-for>
+</div>
+</section>
+
+<!-- OTHER -->
+<section aria-labelledby="dft-other" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 8px; background: #9AAAA1"></span><h2 id="dft-other" style="margin: 0; font-size: 24px; line-height: 1.25">Other: download only</h2><span style="font: 13px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #9AAAA1">#9AAAA1 · tint #1A241F</span></div>
+<dl style="margin: 0; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 16px; font-size: 15px">
+<dt style="color: #9AAAA1">Opens with</dt><dd style="margin: 0">No viewer yet</dd>
+<dt style="color: #9AAAA1">When opened</dt><dd style="margin: 0">Name, size and date, with a Download button: "Vault can't show this kind of file yet."</dd>
+<dt style="color: #9AAAA1">Limits</dt><dd style="margin: 0">Any size up to 20 GB. Office files may get a viewer later.</dd>
+</dl>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{otherExt}}" as="t" hint-placeholder-count="28"><span style="min-width: 64px; height: 64px; padding: 0 8px; box-sizing: border-box; border-radius: 14px; background: #1A241F; border: 1px solid #1F2A25; color: #B4C3BA; display: inline-flex; align-items: center; justify-content: center; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 700; font-size: {{t.fs}}">{{t.ext}}</span></sc-for>
+</div>
+<span style="font-size: 14px; color: #9AAAA1">…and any other extension.</span>
+</section>
+
+</div>
+
+<!-- HOW A FILE APPEARS -->
+<section aria-labelledby="dft-appear" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dft-appear" style="margin: 0; font-size: 24px; line-height: 1.25">How a file appears</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Photos and videos show their 320 px thumbnail (kept on the VPS, about 12 KB). Everything else shows its kind tile. Real size.</p></div>
+<h3 style="margin: 0; font-size: 16px; color: #B4C3BA">In a folder</h3>
+<div style="padding: 16px; border-radius: 14px; background: #0B110E; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px">
+
+<div style="border-radius: 14px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="aspect-ratio: 4 / 3; position: relative; background: radial-gradient(circle at 30% 35%, rgba(240,184,102,.4), transparent 42%), radial-gradient(circle at 75% 70%, rgba(142,197,255,.25), transparent 45%), #2B3A32"><span style="position: absolute; left: 8px; bottom: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(6,20,13,.8); color: #E9F0EB; font: 600 13px system-ui">JPG</span></div>
+<div style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">IMG_4821.jpg</span><span style="font-size: 13px; color: #9AAAA1">4.2 MB · 14 Jul</span></div>
+</div>
+
+<div style="border-radius: 14px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="aspect-ratio: 4 / 3; position: relative; background: radial-gradient(circle at 60% 30%, rgba(127,224,178,.3), transparent 45%), radial-gradient(circle at 25% 80%, rgba(240,184,102,.25), transparent 40%), #33402F"><span style="position: absolute; left: 8px; bottom: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(6,20,13,.8); color: #E9F0EB; font: 600 13px system-ui">HEIC</span></div>
+<div style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">IMG_4822.heic</span><span style="font-size: 13px; color: #9AAAA1">2.9 MB · 14 Jul</span></div>
+</div>
+
+<div style="border-radius: 14px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="aspect-ratio: 4 / 3; position: relative; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 30%, rgba(240,184,102,.45), transparent 40%), linear-gradient(180deg, #2E3640, #3A3330)"><span style="width: 44px; height: 44px; border-radius: 50%; background: rgba(6,20,13,.6); color: #E9F0EB; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"></path></svg></span><span style="position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px; background: rgba(6,20,13,.8); color: #E9F0EB; font: 600 13px system-ui"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"></path></svg>4:12</span></div>
+<div style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Sunset dance.mp4</span><span style="font-size: 13px; color: #9AAAA1">1.8 GB · 15 Jul</span></div>
+</div>
+
+<div style="border-radius: 14px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="aspect-ratio: 4 / 3; position: relative; background: #2D1A24; color: #F7A6C8; display: flex; align-items: center; justify-content: center"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg><span style="position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px; background: rgba(6,20,13,.8); color: #E9F0EB; font: 600 13px system-ui"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg>3:05</span></div>
+<div style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Campfire song.m4a</span><span style="font-size: 13px; color: #9AAAA1">6.1 MB · 15 Jul</span></div>
+</div>
+
+<div style="border-radius: 14px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="aspect-ratio: 4 / 3; background: #2D1D17; color: #F4A58B; display: flex; align-items: center; justify-content: center; font: 700 22px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 1px">PDF</div>
+<div style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Itinerary.pdf</span><span style="font-size: 13px; color: #9AAAA1">310 KB · 2 Jul</span></div>
+</div>
+
+<div style="border-radius: 14px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="aspect-ratio: 4 / 3; background: #15292A; color: #8FE3E0; display: flex; align-items: center; justify-content: center; font: 700 22px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 1px">PY</div>
+<div style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">tidy-photos.py</span><span style="font-size: 13px; color: #9AAAA1">6 KB · 3 Jul</span></div>
+</div>
+
+<div style="border-radius: 14px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="aspect-ratio: 4 / 3; background: #2A2116; color: #D9B48A; display: flex; align-items: center; justify-content: center; font: 700 22px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 1px">ZIP</div>
+<div style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">photos-export.zip</span><span style="font-size: 13px; color: #9AAAA1">640 MB · 20 Jul</span></div>
+</div>
+
+<div style="border-radius: 14px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="aspect-ratio: 4 / 3; background: #1A241F; color: #B4C3BA; display: flex; align-items: center; justify-content: center; font: 700 22px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 1px">DOCX</div>
+<div style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Holiday plan.docx</span><span style="font-size: 13px; color: #9AAAA1">48 KB · Download only</span></div>
+</div>
+
+<a href="#" style="grid-column: span 2; align-self: start; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: #121A16; border: 1px solid #1F2A25; color: #E9F0EB; text-decoration: none; min-width: 0"><svg width="26" height="26" viewBox="0 0 24 24" fill="#16382A" stroke="#7FE0B2" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Beach day</span><span style="font-size: 13px; color: #9AAAA1">86 files · folder</span></span></a>
+
+</div>
+
+<h3 style="margin: 0; font-size: 16px; color: #B4C3BA">In a list</h3>
+<div style="padding: 16px; border-radius: 14px; background: #0B110E; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: #121A16; border: 1px solid #1F2A25; min-width: 0">
+<span style="width: 32px; height: 32px; flex: none; border-radius: 8px; background: {{r.tint}}; color: {{r.color}}; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
+<span style="font-size: 14px; color: #9AAAA1; white-space: nowrap; font-variant-numeric: tabular-nums">{{r.meta}}</span>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; color: #9AAAA1">In lists, photos and videos show their own thumbnail in place of the tile when one exists.</p>
+</section>
+
+<!-- LIMITS -->
+<section aria-labelledby="dft-limits" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dft-limits" style="margin: 0; font-size: 24px; line-height: 1.25">Limits</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Any file up to 20 GB can be added and downloaded. These are only the limits for showing it in the page. Pieces opened in the page are kept in a disk cache on the server (still locked); downloads never are.</p></div>
+<div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 15px">
+<thead><tr style="color: #9AAAA1; font-size: 13px; text-align: left"><th scope="col" style="padding: 8px 16px 8px 0; font-weight: 600; width: 160px">Kind</th><th scope="col" style="padding: 8px 16px; font-weight: 600">Shown in the page</th><th scope="col" style="padding: 8px 0 8px 16px; font-weight: 600">Bigger, or not playable here</th></tr></thead>
+<tbody>
+<sc-for list="{{limits}}" as="l" hint-placeholder-count="9">
+<tr style="border-top: 1px solid #1F2A25"><th scope="row" style="padding: 11px 16px 11px 0; text-align: left; font-weight: 600"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 4px; background: {{l.color}}"></span>{{l.kind}}</span></th><td style="padding: 11px 16px">{{l.shown}}</td><td style="padding: 11px 0 11px 16px; color: #B4C3BA">{{l.bigger}}</td></tr>
+</sc-for>
+</tbody>
+</table></div>
+<div role="note" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #16382A; border: 1px solid #1F5A43"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7FE0B2" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path></svg><span style="font-size: 15px">Vault never runs anything from a file: SVG shown as a picture, HTML shown as code, markdown without raw HTML, no pictures loaded from the internet.</span></div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mk = (s) => s.split(' ').map((e) => ({
+      ext: e.toUpperCase(),
+      fs: e.length <= 4 ? '14px' : (e.length <= 6 ? '12px' : '11px')
+    }));
+    const icon = {
+      photo: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM21 16l-5-5-9 9M9 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
+      video: 'M5 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM17 10l4-3v10l-4-3',
+      music: 'M9 18V5l11-2v13M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+      pdf: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',
+      text: 'M4 6h16M4 10h10M4 14h16M4 18h10',
+      data: 'M8 4H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1',
+      code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',
+      zip: 'M4 4h16a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4',
+      other: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5'
+    };
+    return {
+      photoExt: mk('jpg jpeg png gif webp avif heic heif bmp svg ico'),
+      videoExt: mk('mp4 m4v mov webm mkv ogv 3gp'),
+      musicExt: mk('mp3 m4a aac flac wav ogg oga opus weba aiff'),
+      pdfExt: mk('pdf'),
+      textExt: mk('txt log md markdown'),
+      dataExt: mk('json jsonl ndjson csv tsv yaml yml toml xml ini env conf'),
+      codeExt: mk('js mjs cjs ts tsx jsx py go rs java kt swift c h cpp hpp cs php rb sh bash zsh ps1 sql html css scss vue svelte lua dart r pl hs ex exs scala clj graphql proto diff patch tex dockerfile makefile gradle'),
+      zipExt: mk('zip'),
+      otherExt: mk('docx xlsx pptx odt ods odp pages numbers key 7z rar tar gz tgz bz2 xz dmg iso exe apk epub psd ai sketch fig tif tiff rtf'),
+      rows: [
+        { name: 'IMG_4821.jpg', meta: '4.2 MB · 14 Jul', tint: '#15212D', color: '#8EC5FF', icon: icon.photo },
+        { name: 'Sunset dance.mp4', meta: '1.8 GB · 15 Jul', tint: '#201A2D', color: '#C9A2FF', icon: icon.video },
+        { name: 'Clair de lune.flac', meta: '38 MB · 3 May', tint: '#2D1A24', color: '#F7A6C8', icon: icon.music },
+        { name: 'Itinerary.pdf', meta: '310 KB · 2 Jul', tint: '#2D1D17', color: '#F4A58B', icon: icon.pdf },
+        { name: 'Packing list.md', meta: '2 KB · 1 Jul', tint: '#1C2420', color: '#C8D3CC', icon: icon.text },
+        { name: 'Budget.csv', meta: '18 KB · 3 Jul', tint: '#2A2717', color: '#E8D98B', icon: icon.data },
+        { name: 'tidy-photos.py', meta: '6 KB · 3 Jul', tint: '#15292A', color: '#8FE3E0', icon: icon.code },
+        { name: 'photos-export.zip', meta: '640 MB · 20 Jul', tint: '#2A2116', color: '#D9B48A', icon: icon.zip },
+        { name: 'Holiday plan.docx', meta: '48 KB · 8 Jul', tint: '#1A241F', color: '#B4C3BA', icon: icon.other }
+      ],
+      limits: [
+        { kind: 'Photos', color: '#8EC5FF', shown: 'Up to 50 MB; HEIC converted on the fly in Chrome and Firefox', bigger: '"Too large to show here" and Download' },
+        { kind: 'Videos', color: '#C9A2FF', shown: 'Any size, streamed; jumping ahead fetches only what is needed', bigger: 'Codec missing in this browser: a message and Download' },
+        { kind: 'Music', color: '#F7A6C8', shown: 'Any size, streamed', bigger: 'AIFF outside Safari: Download' },
+        { kind: 'PDF', color: '#F4A58B', shown: 'Any size; pages fetched as you scroll', bigger: 'Its own password is asked on the device' },
+        { kind: 'Text and markdown', color: '#C8D3CC', shown: 'Up to 50 MB', bigger: '"Too large to show here" and Download' },
+        { kind: 'Data', color: '#E8D98B', shown: 'Up to 50 MB and 100 000 rows (CSV, TSV); JSON, YAML, XML up to 50 MB', bigger: '"Too large to scroll through here" and Download. No partial view' },
+        { kind: 'Code', color: '#8FE3E0', shown: 'Up to 50 MB', bigger: '"Too large to show here" and Download' },
+        { kind: 'Archives', color: '#D9B48A', shown: 'Listing of any size; entries up to 50 MB open here', bigger: 'Bigger entries, or with their own password: Download' },
+        { kind: 'Other', color: '#9AAAA1', shown: 'Not shown', bigger: 'Download, up to 20 GB' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

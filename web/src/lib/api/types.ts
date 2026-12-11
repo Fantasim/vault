@@ -1,0 +1,219 @@
+// Shapes of docs/PROTOCOL.md section 6. If the server and this file disagree, the protocol wins: change it first.
+// Binary values are base64url strings ("b64u"); times are Unix milliseconds; sizes are bytes.
+
+export type Kind = 'photo' | 'video' | 'music' | 'pdf' | 'text' | 'data' | 'code' | 'archive' | 'other'
+
+export interface Kdf {
+  salt: string
+  iter: number
+}
+
+export interface UserBrief {
+  id: number
+  username: string
+  admin: boolean
+  created_at?: number
+}
+
+// 6.1 Door and session
+export interface StateResponse {
+  user: UserBrief | null
+  version: string
+  /** No account exists yet: the first one becomes the admin */
+  first: boolean
+}
+export interface JoinResponse {
+  /** null = no quota (the first account) */
+  quota: number | null
+  first: boolean
+  /** the admin's username; "" for the first account */
+  inviter?: string
+}
+export interface RegisterBody {
+  invite: string
+  username: string
+  kdf: Kdf
+  auth: string
+  wrap_master: string
+}
+export interface Me {
+  user: UserBrief
+  wrap_master: string
+  kdf: Kdf
+  disabled: boolean
+  quota: number | null
+  /** Finished files, the bin included */
+  used: number
+  bin: number
+  /** Bytes reserved by uploads that are not finished (not shown as "used") */
+  adding?: number
+  session_id: string
+}
+export interface ChangePasswordBody {
+  old_auth: string
+  kdf: Kdf
+  auth: string
+  wrap_master: string
+}
+
+// 6.2 Folders, files, index
+export interface Folder {
+  id: string
+  /** "" = top level */
+  parent: string
+  /** encrypted name (b64u) */
+  name: string
+  rev: number
+  deleted_at?: number
+}
+export interface FileRow {
+  id: string
+  folder: string
+  /** size_ct: stored (encrypted) bytes */
+  size: number
+  chunks: number
+  meta: string
+  key_wrap: string
+  ext: string
+  kind: Kind
+  thumb: boolean
+  created_at: number
+  rev: number
+  deleted_at?: number
+}
+export interface IndexResponse {
+  rev: number
+  folders: Folder[]
+  files: FileRow[]
+  removed: { folders: string[]; files: string[] }
+}
+export interface MoveBody {
+  files: string[]
+  folders: string[]
+  to: string
+}
+export interface IdsBody {
+  files: string[]
+  folders: string[]
+}
+export type PurgeBody = IdsBody | { all: true }
+export interface DupInfo {
+  file: string
+  deleted: boolean
+  smaller: boolean
+}
+export interface CheckResponse {
+  dups: Record<string, DupInfo>
+}
+export interface Usage {
+  used: number
+  quota: number | null
+  bin: number
+  adding?: number
+  files: number
+  folders: number
+}
+
+// 6.3 Uploads
+export interface UploadStartBody {
+  id: string
+  folder: string
+  /** plain bytes */
+  size: number
+  chunks: number
+  fp: string
+  src_fp?: string
+  key_wrap: string
+  meta: string
+  ext: string
+  kind: Kind
+}
+export interface UploadStartResponse {
+  id: string
+  have: number[]
+  /** present when an unfinished upload with the same fp is continued */
+  key_wrap?: string
+  /** present on resume: bound to the id of the first attempt, keep using that id */
+  meta?: string
+  resume?: boolean
+}
+export interface UploadRow {
+  id: string
+  folder: string
+  size: number
+  chunks: number
+  have: number[]
+  fp: string
+  key_wrap: string
+  meta: string
+  created_at: number
+}
+
+// 6.4 Download history
+export type DownloadHow = 'single' | 'folder' | 'page'
+export interface DownloadEntry {
+  at: number
+  device: string
+  ip: string
+  how: DownloadHow
+  sent: number
+  size: number
+  complete: boolean
+  this_device: boolean
+}
+
+// 6.5 Admin
+export interface AdminOverview {
+  members: number
+  paused: number
+  stored: number
+  service_cap: number
+  box: { kind: string; total: number; used: number; price_month: number; currency: string }
+  files: number
+  snapshots_note: string
+  vps: { thumbs: number; db: number; free_disk: number }
+  last_backup: number | null
+}
+export interface AdminUser {
+  id: number
+  username: string
+  admin: boolean
+  created_at: number
+  last_seen: number | null
+  quota: number | null
+  used: number
+  bin: number
+  files: number
+  disabled: boolean
+  cost_month: number
+  kinds: { kind: Kind; files: number; bytes: number }[]
+  exts: { ext: string; files: number; bytes: number }[]
+}
+export interface AdminInvite {
+  code: string
+  quota: number | null  // null for the first-account code made on the server
+  note: string
+  created_at: number
+  expires_at: number
+  used_by: string | null
+  used_at: number | null
+}
+export interface AdminCache {
+  limit: number
+  used: number
+  pieces: number
+  hits: number
+  misses: number
+  max_file: number
+  free_disk: number
+  max_limit: number
+}
+
+export interface ApiErrorBody {
+  error: string
+  message?: string
+  retry_after?: number
+  /** Optional: tries left before a lock, if the server says so */
+  tries_left?: number
+  [extra: string]: unknown
+}

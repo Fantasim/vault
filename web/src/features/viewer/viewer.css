@@ -1,0 +1,63 @@
+/* Viewer styles that Tailwind classes do not cover: formatted markdown, the PDF text layer, Video.js sizing. */
+
+.vault-markdown {
+  color: var(--color-text);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.vault-markdown h1,
+.vault-markdown h2,
+.vault-markdown h3,
+.vault-markdown h4 {
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 1.4em 0 0.5em;
+}
+.vault-markdown h1 { font-size: 1.875rem; }
+.vault-markdown h2 { font-size: 1.5rem; }
+.vault-markdown h3 { font-size: 1.25rem; }
+.vault-markdown p,
+.vault-markdown ul,
+.vault-markdown ol,
+.vault-markdown blockquote,
+.vault-markdown pre,
+.vault-markdown table { margin: 0.8em 0; }
+.vault-markdown ul,
+.vault-markdown ol { padding-left: 1.5em; }
+.vault-markdown ul { list-style: disc; }
+.vault-markdown ol { list-style: decimal; }
+.vault-markdown li.md-task { list-style: none; margin-left: -1.2em; }
+.vault-markdown li.md-task input { margin-right: 0.5em; accent-color: var(--color-mint); width: 1.1em; height: 1.1em; vertical-align: -0.15em; }
+.vault-markdown a { color: var(--color-mint); text-decoration: underline; text-underline-offset: 2px; }
+.vault-markdown code { font-family: var(--font-mono); font-size: 0.9em; background: var(--color-raise); border-radius: 6px; padding: 0.1em 0.4em; }
+.vault-markdown pre { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 0.9em 1em; overflow-x: auto; }
+.vault-markdown pre code { background: none; padding: 0; }
+.vault-markdown blockquote { border-left: 3px solid var(--color-mint-line); padding-left: 1em; color: var(--color-text-2); }
+.vault-markdown hr { border: 0; border-top: 1px solid var(--color-border); margin: 1.5em 0; }
+.vault-markdown table { border-collapse: collapse; display: block; overflow-x: auto; }
+.vault-markdown th,
+.vault-markdown td { border: 1px solid var(--color-border-strong); padding: 0.4em 0.8em; }
+.vault-markdown th { background: var(--color-raise); }
+.vault-markdown .md-picture {
+  display: inline-block;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.25em 0.7em;
+}
+
+/* PDF.js text layer: transparent, selectable text laid over the page canvas. */
+.pdf-text { line-height: 1; text-size-adjust: none; }
+.pdf-text :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0 0; }
+.pdf-text ::selection { background: rgb(127 224 178 / 0.35); }
+.pdf-text .pdf-hit { background: rgb(240 184 102 / 0.55); border-radius: 2px; }
+
+/* On a phone the gallery toolbar has no room for the zoom buttons (pinch and double tap do the job), and the name sits
+   under the toolbar instead of running beneath it. */
+@media (max-width: 47.99rem) {
+  .yarl__toolbar .yarl__button[aria-label="Zoom in"],
+  .yarl__toolbar .yarl__button[aria-label="Zoom out"] {
+    display: none;
+  }
+}

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vault – Make photos and videos smaller</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0B110E}
+a{color:#7FE0B2}a:hover{color:#A6F0CB}
+</style>
+</helmet>
+<div style="width: 1440px; height: 2140px; box-sizing: border-box; padding: 48px; background: #0B110E; color: #E9F0EB; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.2">Make photos and videos smaller</h1>
+<p style="margin: 0; color: #9AAAA1">Optional, on this device, before anything is locked and sent. The member compares before and after, then decides. Nothing is made smaller without asking (unless chosen in Settings).</p>
+</div>
+
+<!-- A The dialog -->
+<section aria-label="The choice after adding photos and videos" style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">Shown after adding 24 photos and 2 videos (Settings: Ask each time)</span>
+<div role="dialog" aria-labelledby="cmp-t" style="box-sizing: border-box; background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 id="cmp-t" style="margin: 0; font-size: 24px">Make them smaller before adding?</h2><span style="color: #B4C3BA">24 photos and 2 videos · 2.6 GB · going to Family › Summer 2026</span></div>
+<button type="button" aria-label="Close" style="width: 44px; height: 44px; border-radius: 12px; border: 0; background: transparent; color: #B4C3BA; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+
+<div style="display: flex; gap: 24px; align-items: stretch">
+
+<!-- left list -->
+<div style="flex: 0 0 280px; display: flex; flex-direction: column; gap: 10px">
+<div role="tablist" aria-label="Kind" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: #121A16; border: 1px solid #1F2A25">
+<button type="button" role="tab" aria-selected="true" style="min-height: 40px; border-radius: 10px; border: 0; background: #16382A; color: #E9F0EB; font: 600 15px system-ui">Photos 24</button>
+<button type="button" role="tab" aria-selected="false" style="min-height: 40px; border-radius: 10px; border: 0; background: transparent; color: #B4C3BA; font: 15px system-ui">Videos 2</button>
+</div>
+<ul aria-label="Photos" style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{photos}}" as="p" hint-placeholder-count="7">
+<li style="display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: {{p.bg}}; border: {{p.border}}">
+<span style="flex: 0 0 44px; height: 44px; border-radius: 8px; background: {{p.tone}}"></span>
+<span style="display: flex; flex-direction: column; min-width: 0"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span><span style="font-size: 13px; color: {{p.noteColor}}; font-variant-numeric: tabular-nums">{{p.sizes}}</span></span>
+</li>
+</sc-for>
+</ul>
+<span style="padding-left: 8px; font-size: 14px; color: #9AAAA1">and 18 more</span>
+</div>
+
+<!-- centre compare -->
+<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div role="group" aria-label="Before and after: IMG_4821.jpg at 100 %" style="position: relative; height: 440px; border-radius: 16px; overflow: hidden; border: 1px solid #3E4F46">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(circle at 72% 28%, #F6D9A0 0 34px, rgba(246,217,160,.35) 35px, rgba(246,217,160,0) 110px), repeating-linear-gradient(176deg, rgba(255,255,255,.07) 0 2px, rgba(0,0,0,0) 2px 9px), linear-gradient(180deg, #5E7C8E 0%, #8FA9B4 42%, #2F5260 43%, #1F3D49 70%, #C8B48A 71%, #A8936B 100%)"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; clip-path: inset(0 0 0 52%); filter: blur(0.8px) saturate(.96); background: radial-gradient(circle at 72% 28%, #F6D9A0 0 34px, rgba(246,217,160,.35) 35px, rgba(246,217,160,0) 110px), repeating-linear-gradient(176deg, rgba(255,255,255,.07) 0 2px, rgba(0,0,0,0) 2px 9px), linear-gradient(180deg, #5E7C8E 0%, #8FA9B4 42%, #2F5260 43%, #1F3D49 70%, #C8B48A 71%, #A8936B 100%)"></div>
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 52%; width: 2px; margin-left: -1px; background: #E9F0EB"></div>
+<button type="button" role="slider" aria-label="Drag to compare" aria-valuemin="0" aria-valuemax="100" aria-valuenow="52" style="position: absolute; left: 52%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; border: 2px solid #E9F0EB; background: rgba(6,20,13,.8); color: #E9F0EB; display: inline-flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"></path></svg></button>
+<span style="position: absolute; left: 12px; top: 12px; padding: 6px 10px; border-radius: 10px; background: rgba(6,20,13,.8); font-size: 14px; display: flex; flex-direction: column; line-height: 1.35"><strong>Original</strong><span style="color: #B4C3BA; font-variant-numeric: tabular-nums">4.2 MB · 4032×3024</span></span>
+<span style="position: absolute; right: 12px; top: 12px; padding: 6px 10px; border-radius: 10px; background: rgba(6,20,13,.8); font-size: 14px; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.35"><strong style="color: #7FE0B2">High</strong><span style="color: #B4C3BA; font-variant-numeric: tabular-nums">1.6 MB · 3840×2880</span></span>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+<span style="font-size: 14px; color: #9AAAA1">IMG_4821.jpg · drag the line to compare. At 100 % you see real pixels.</span>
+<span role="group" aria-label="Zoom" style="display: inline-flex; padding: 4px; border-radius: 12px; background: #121A16; border: 1px solid #1F2A25"><button type="button" aria-pressed="true" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: #16382A; color: #E9F0EB; font: 600 14px system-ui">100 %</button><button type="button" aria-pressed="false" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; color: #B4C3BA; font: 14px system-ui">Fit</button></span>
+</div>
+</div>
+
+<!-- right levels -->
+<fieldset style="flex: 0 0 300px; margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="padding: 0 0 8px; font-size: 15px; font-weight: 600">Size for all 24 photos</legend>
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="4">
+<label style="display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: {{l.bg}}; border: {{l.border}}">
+<input type="radio" name="cmp-level" id="{{l.id}}" checked="{{l.checked}}" style="margin: 3px 0 0; width: 20px; height: 20px; accent-color: #7FE0B2">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">{{l.name}}<span style="font-weight: 400; color: #7FE0B2">{{l.tag}}</span></span><span style="font-size: 14px; color: #E9F0EB; font-variant-numeric: tabular-nums">{{l.total}}</span><span style="font-size: 13px; color: #9AAAA1">{{l.desc}}</span></span>
+</label>
+</sc-for>
+<span style="font-size: 13px; color: #9AAAA1">Videos: 1080p chosen on the Videos tab (2.5 GB → 0.45 GB).</span>
+</fieldset>
+</div>
+
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-top: 16px; border-top: 1px solid #3E4F46; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #B4C3BA">
+<span style="display: flex; gap: 8px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9AAAA1" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Smaller photos keep their date. Location and camera details are removed.</span>
+<span style="display: flex; gap: 8px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9AAAA1" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>Your originals stay on this device; only the smaller copies are added.</span>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+<label for="cmp-remember" style="display: inline-flex; align-items: center; gap: 8px; font-size: 15px"><input type="checkbox" id="cmp-remember" style="width: 20px; height: 20px; accent-color: #7FE0B2">Remember my choice</label>
+<span style="font-size: 15px; color: #7FE0B2; font-weight: 600">Saves about 2.1 GB</span>
+<button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Keep originals</button>
+<button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui">Make smaller and add</button>
+</div>
+</div>
+</div>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start">
+
+<!-- B Video -->
+<section aria-label="Videos" style="grid-column: span 2; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">Videos tab: a 5-second sample from the middle, played side by side</span>
+<div style="box-sizing: border-box; background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap"><strong style="font-size: 19px">Boat trip.mov</strong><span style="color: #9AAAA1; font-size: 14px; font-variant-numeric: tabular-nums">2.1 GB · 4K · 5:48</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 25% 30%, #E9D6A8 0 18px, rgba(233,214,168,0) 60px), repeating-linear-gradient(178deg, rgba(255,255,255,.08) 0 1px, rgba(0,0,0,0) 1px 6px), linear-gradient(180deg, #6F8FA3 0%, #9CB4BF 45%, #2C566A 46%, #173847 100%); position: relative"><span style="position: absolute; left: 40%; top: 52%; width: 22%; height: 14%; border-radius: 4px 4px 40% 40%; background: #E9F0EB; opacity: .85"></span></div>
+<figcaption style="font-size: 14px"><strong>Original</strong> <span style="color: #9AAAA1">· 4K · 2.1 GB</span></figcaption>
+</figure>
+<figure style="margin: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; filter: blur(0.5px); background: radial-gradient(circle at 25% 30%, #E9D6A8 0 18px, rgba(233,214,168,0) 60px), repeating-linear-gradient(178deg, rgba(255,255,255,.08) 0 1px, rgba(0,0,0,0) 1px 6px), linear-gradient(180deg, #6F8FA3 0%, #9CB4BF 45%, #2C566A 46%, #173847 100%); position: relative"><span style="position: absolute; left: 40%; top: 52%; width: 22%; height: 14%; border-radius: 4px 4px 40% 40%; background: #E9F0EB; opacity: .85"></span></div>
+<figcaption style="font-size: 14px"><strong style="color: #7FE0B2">1080p</strong> <span style="color: #9AAAA1">· about 380 MB</span></figcaption>
+</figure>
+</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<button type="button" aria-label="Play both samples" style="width: 48px; height: 48px; border-radius: 50%; border: 0; background: #7FE0B2; color: #06140D; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></button>
+<span style="flex: 1; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #9AAAA1; font-variant-numeric: tabular-nums">0:02<span style="flex: 1; height: 4px; border-radius: 4px; background: #22302A"><span style="display: block; width: 40%; height: 100%; border-radius: 4px; background: #7FE0B2"></span></span>0:05</span>
+<span style="font-size: 14px; color: #B4C3BA">Both play in step</span>
+</div>
+<fieldset style="margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<legend style="padding: 0 0 8px; font-size: 15px; font-weight: 600">Size for this video</legend>
+<label style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: #121A16; border: 1px solid #1F2A25"><input type="radio" name="cmp-video" id="cmp-v-orig" style="margin: 3px 0 0; width: 20px; height: 20px; accent-color: #7FE0B2"><span style="display: flex; flex-direction: column"><span style="font-weight: 600">Original</span><span style="font-size: 14px; color: #9AAAA1">2.1 GB</span></span></label>
+<label style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: #16382A; border: 2px solid #7FE0B2"><input type="radio" name="cmp-video" id="cmp-v-1080" checked="{{ true }}" style="margin: 3px 0 0; width: 20px; height: 20px; accent-color: #7FE0B2"><span style="display: flex; flex-direction: column"><span style="font-weight: 600">1080p <span style="font-weight: 400; color: #7FE0B2">recommended</span></span><span style="font-size: 14px; color: #E9F0EB">≈ 380 MB</span></span></label>
+<label style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: #121A16; border: 1px solid #1F2A25"><input type="radio" name="cmp-video" id="cmp-v-720" style="margin: 3px 0 0; width: 20px; height: 20px; accent-color: #7FE0B2"><span style="display: flex; flex-direction: column"><span style="font-weight: 600">720p</span><span style="font-size: 14px; color: #9AAAA1">≈ 190 MB</span></span></label>
+</fieldset>
+<div style="display: flex; gap: 24px; flex-wrap: wrap; font-size: 14px; color: #B4C3BA">
+<span style="display: flex; gap: 8px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9AAAA1" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>About 3 minutes on this computer</span>
+<span style="display: flex; gap: 8px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9AAAA1" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7"></path></svg>Sound and date are kept</span>
+<span style="display: flex; gap: 8px; align-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9AAAA1" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="M16 10l5-3v10l-5-3"></path></svg>Saved as MP4, plays everywhere</span>
+</div>
+</div>
+</section>
+
+<!-- C + D -->
+<div style="display: flex; flex-direction: column; gap: 24px">
+<section aria-label="Making smaller" style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">Making smaller, in the upload panel</span>
+<aside aria-label="Uploads" style="box-sizing: border-box; border-radius: 16px; background: #1A241F; border: 1px solid #3E4F46; box-shadow: 0 16px 40px rgba(0,0,0,.55); padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column"><strong>Adding 26 files</strong><span style="font-size: 13px; color: #9AAAA1">0.5 GB after making smaller</span></div>
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px"><span>Boat trip.mov</span><span style="font-variant-numeric: tabular-nums">63 %</span></div>
+<div style="height: 6px; border-radius: 6px; background: #22302A; overflow: hidden"><div style="width: 63%; height: 100%; background: #7FE0B2"></div></div>
+<span style="font-size: 13px; color: #B4C3BA">Making smaller · about 1 min left</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px"><span>Kids pool.mov</span><span style="font-variant-numeric: tabular-nums; color: #9AAAA1">0 %</span></div>
+<div style="height: 6px; border-radius: 6px; background: #22302A"></div>
+<span style="font-size: 13px; color: #9AAAA1">Waiting to be made smaller</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px"><span>IMG_4821.jpg</span><span style="font-variant-numeric: tabular-nums">80 %</span></div>
+<div style="height: 6px; border-radius: 6px; background: #22302A; overflow: hidden"><div style="width: 80%; height: 100%; background: #7FE0B2"></div></div>
+<span style="font-size: 13px; color: #B4C3BA">4.2 → 1.6 MB · Locking and sending</span>
+</div>
+</aside>
+</section>
+<section aria-label="Browser can't" style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">On a browser without video encoding</span>
+<div role="status" style="display: flex; gap: 10px; align-items: flex-start; background: #33280F; border: 1px solid #5A4618; color: #F7D9A6; border-radius: 14px; padding: 12px 16px; font-size: 15px"><svg style="flex: 0 0 auto; margin-top: 2px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F0B866" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg><span>This browser can't make videos smaller. They will be added as they are. Photos still can be.</span></div>
+</section>
+</div>
+
+<!-- E Settings -->
+<section aria-label="Setting" style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">The same choice in Settings</span>
+<fieldset style="margin: 0; box-sizing: border-box; padding: 20px; border-radius: 16px; background: #121A16; border: 1px solid #1F2A25; display: flex; flex-direction: column; gap: 8px">
+<legend style="padding: 0 6px; font-size: 15px; font-weight: 600">When adding photos and videos</legend>
+<label style="display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; background: #16382A; border: 1px solid #1F5A43"><input type="radio" name="cmp-set" id="cmp-set-ask" checked="{{ true }}" style="width: 20px; height: 20px; accent-color: #7FE0B2">Ask each time</label>
+<label style="display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px"><input type="radio" name="cmp-set" id="cmp-set-keep" style="width: 20px; height: 20px; accent-color: #7FE0B2">Always keep originals</label>
+<label style="display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px"><input type="radio" name="cmp-set" id="cmp-set-small" style="width: 20px; height: 20px; accent-color: #7FE0B2">Always make smaller (High)</label>
+</fieldset>
+</section>
+
+<!-- F Which files -->
+<section aria-label="Which files can be made smaller" style="grid-column: span 2; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">Which files can be made smaller, and the rules</span>
+<div style="box-sizing: border-box; border-radius: 16px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden">
+<table style="width: 100%; border-collapse: collapse; font-size: 15px">
+<thead><tr style="text-align: left; color: #9AAAA1; font-size: 13px"><th style="padding: 10px 16px; font-weight: 600">Files</th><th style="padding: 10px 16px; font-weight: 600">What happens</th></tr></thead>
+<tbody>
+<tr style="border-top: 1px solid #1F2A25"><td style="padding: 10px 16px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #8EC5FF; white-space: nowrap">JPG JPEG HEIC HEIF WEBP</td><td style="padding: 10px 16px">Resized and saved as JPEG. iPhone HEIC photos become JPEG.</td></tr>
+<tr style="border-top: 1px solid #1F2A25"><td style="padding: 10px 16px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #8EC5FF; white-space: nowrap">PNG GIF SVG AVIF</td><td style="padding: 10px 16px; color: #B4C3BA">Kept as they are: screenshots and drawings would get blurry, and these are usually small.</td></tr>
+<tr style="border-top: 1px solid #1F2A25"><td style="padding: 10px 16px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #C9A2FF; white-space: nowrap">MOV MP4 M4V</td><td style="padding: 10px 16px">Saved as MP4 at 1080p or 720p, if this browser can.</td></tr>
+<tr style="border-top: 1px solid #1F2A25"><td style="padding: 10px 16px; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #C9A2FF; white-space: nowrap">WEBM MKV other</td><td style="padding: 10px 16px; color: #B4C3BA">Kept as they are.</td></tr>
+<tr style="border-top: 1px solid #1F2A25"><td style="padding: 10px 16px; color: #F0B866; white-space: nowrap">No real gain</td><td style="padding: 10px 16px">If the smaller copy is not at least 20 % smaller, the original is kept.</td></tr>
+<tr style="border-top: 1px solid #1F2A25"><td style="padding: 10px 16px; color: #F0B866; white-space: nowrap">Adding it again</td><td style="padding: 10px 16px">Vault remembers the original too: adding it again later says "Already in Summer 2026, made smaller".</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2140}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tones = ['#2B3A32', '#33402F', '#2E3640', '#3A3330', '#2F3B3B', '#2A3340', '#33402F'];
+    const p = (name, sizes, i, opts) => ({
+      name, sizes, tone: tones[i],
+      noteColor: opts && opts.warn ? '#F0B866' : '#9AAAA1',
+      bg: opts && opts.sel ? '#16382A' : 'transparent',
+      border: opts && opts.sel ? '1px solid #7FE0B2' : '1px solid transparent'
+    });
+    const l = (id, name, tag, total, desc, checked) => ({
+      id, name, tag, total, desc, checked,
+      bg: checked ? '#16382A' : '#121A16',
+      border: checked ? '2px solid #7FE0B2' : '1px solid #1F2A25'
+    });
+    return {
+      photos: [
+        p('IMG_4821.jpg', '4.2 MB → 1.6 MB', 0, { sel: true }),
+        p('IMG_4822.heic', '2.9 MB → 1.3 MB · becomes JPEG', 1),
+        p('IMG_4840.jpg', '3.7 MB → 1.4 MB', 2),
+        p('IMG_5012.heic', '2.1 → 2.3 MB · No real gain, keeping the original', 3, { warn: true }),
+        p('IMG_4855.jpg', '5.1 MB → 1.9 MB', 4),
+        p('IMG_4860.jpg', '3.9 MB → 1.5 MB', 5)
+      ],
+      levels: [
+        l('cmp-l-orig', 'Original', '', '96 MB', 'As taken', false),
+        l('cmp-l-high', 'High ', 'recommended', '96 MB → 41 MB', '3840 px · hard to tell apart', true),
+        l('cmp-l-med', 'Medium', '', '96 MB → 27 MB', '2560 px · sharp on any screen', false),
+        l('cmp-l-small', 'Small', '', '96 MB → 17 MB', '1920 px · fine on phones', false)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

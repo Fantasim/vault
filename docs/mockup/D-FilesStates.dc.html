@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vault – Folder situations</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0B110E}
+a{color:#7FE0B2}a:hover{color:#A6F0CB}
+</style>
+</helmet>
+<div style="width: 1440px; height: 2960px; box-sizing: border-box; padding: 48px; background: #0B110E; color: #E9F0EB; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.25">Folder situations</h1>
+<p style="margin: 0; color: #9AAAA1; max-width: 900px">The files area on a computer in its other states: empty, dropping, loading, offline, paused, almost full, a new version, signed out, full, and the empty Photos and Music views. The sidebar is left out.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px">
+
+<!-- 1 New account -->
+<section aria-label="New account, nothing yet" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #9AAAA1">New account, nothing yet</span>
+<div style="height: 400px; position: relative; overflow: hidden; box-sizing: border-box; border-radius: 16px; border: 1px solid #1F2A25; background: #0B110E; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px"><strong style="font-size: 18px; margin-right: auto">My files</strong></div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; border-radius: 14px; border: 2px dashed #3E4F46">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #16382A; color: #7FE0B2; display: inline-flex; align-items: center; justify-content: center"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg></span>
+<h2 style="margin: 0; font-size: 24px; line-height: 1.25">Add your first files</h2>
+<p style="margin: 0; color: #B4C3BA">Drag files or folders here, or use Add files.</p>
+<div style="display: flex; gap: 10px"><button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui">Add files</button><button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">New folder</button></div>
+<p style="margin: 0; font-size: 14px; color: #9AAAA1; display: inline-flex; align-items: center; gap: 6px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Everything is locked on this device before it leaves.</p>
+</div>
+</div>
+</section>
+
+<!-- 2 Empty folder -->
+<section aria-label="Empty folder" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #9AAAA1">An empty folder</span>
+<div style="height: 400px; position: relative; overflow: hidden; box-sizing: border-box; border-radius: 16px; border: 1px solid #1F2A25; background: #0B110E; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<nav aria-label="Folder path" style="display: flex; align-items: center; gap: 8px; font-size: 18px"><a href="#" style="text-decoration: none">My files</a><span aria-hidden="true" style="color: #5A7064">›</span><a href="#" style="text-decoration: none">Work</a><span aria-hidden="true" style="color: #5A7064">›</span><strong>2027 taxes</strong></nav>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center">
+<svg width="56" height="56" viewBox="0 0 24 24" fill="#16382A" stroke="#7FE0B2" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+<h2 style="margin: 0; font-size: 22px">This folder is empty</h2>
+<p style="margin: 0; color: #B4C3BA">Drag files here, or use Add files.</p>
+<button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Add files</button>
+</div>
+</div>
+</section>
+
+<!-- 3 Drag over -->
+<section aria-label="Dragging files over the window" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #9AAAA1">Dragging files over the window</span>
+<div style="height: 400px; position: relative; overflow: hidden; box-sizing: border-box; border-radius: 16px; border: 1px solid #1F2A25; background: #0B110E; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<nav aria-label="Folder path" style="display: flex; align-items: center; gap: 8px; font-size: 18px"><a href="#" style="text-decoration: none">Family</a><span aria-hidden="true" style="color: #5A7064">›</span><strong>Summer 2026</strong></nav>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{cardsA}}" as="c" hint-placeholder-count="8">
+<div style="border-radius: 12px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden"><div style="aspect-ratio: 4 / 3; background: {{c.tone}}"></div><div style="padding: 8px 10px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</div></div>
+</sc-for>
+</div>
+<div style="position: absolute; inset: 12px; border-radius: 16px; border: 3px dashed #7FE0B2; background: rgba(11,17,14,.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #7FE0B2; color: #06140D; display: inline-flex; align-items: center; justify-content: center"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"></path></svg></span>
+<strong style="font-size: 24px">Drop to add 14 files to Summer 2026</strong>
+<span style="color: #B4C3BA">Folders keep their structure. Files already here are skipped.</span>
+</div>
+</div>
+</section>
+
+<!-- 4 Loading -->
+<section aria-label="Loading a folder" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #9AAAA1">Loading a folder (first visit on this device)</span>
+<div aria-busy="true" style="height: 400px; position: relative; overflow: hidden; box-sizing: border-box; border-radius: 16px; border: 1px solid #1F2A25; background: #0B110E; padding: 20px 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 220px; height: 18px; border-radius: 8px; background: #1A241F"></span><span style="margin-left: auto; font-size: 14px; color: #9AAAA1">Opening your list of files…</span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{skeletons}}" as="s" hint-placeholder-count="8">
+<div style="border-radius: 12px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px"><div style="aspect-ratio: 16 / 10; background: #1A241F"></div><span style="margin: 0 10px; height: 10px; width: {{s.w}}; border-radius: 6px; background: #1F2A25"></span><span style="margin: 0 10px; height: 8px; width: 40%; border-radius: 6px; background: #1A241F"></span></div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<!-- 5 Offline -->
+<section aria-label="No connection" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #9AAAA1">No connection</span>
+<div style="height: 400px; position: relative; overflow: hidden; box-sizing: border-box; border-radius: 16px; border: 1px solid #1F2A25; background: #0B110E; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<div role="status" style="display: flex; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #33280F; border: 1px solid #5A4618; color: #F7D9A6"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M2 8.5a15 15 0 0 1 5-3M22 8.5A15 15 0 0 0 11 4.6M5 12.5a10 10 0 0 1 3-2M19 12.5a10 10 0 0 0-5.5-2.8M8.5 16a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"></path></svg><span>No connection. You can browse what was already loaded; uploads continue when you're back.</span></div>
+<nav aria-label="Folder path" style="display: flex; align-items: center; gap: 8px; font-size: 18px"><a href="#" style="text-decoration: none">Family</a><span aria-hidden="true" style="color: #5A7064">›</span><strong>Summer 2026</strong></nav>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{cardsB}}" as="c" hint-placeholder-count="4">
+<div style="border-radius: 12px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden"><div style="aspect-ratio: 4 / 3; background: {{c.tone}}"></div><div style="padding: 8px 10px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</div></div>
+</sc-for>
+</div>
+<div style="align-self: flex-end; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: #1A241F; border: 1px solid #3E4F46; font-size: 15px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #F0B866"></span><strong>Adding 3 files</strong><span style="color: #F0B866">Paused: no connection</span></div>
+</div>
+</section>
+
+<!-- 6 Paused account -->
+<section aria-label="Account paused" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #9AAAA1">Account paused by the admin</span>
+<div style="height: 400px; position: relative; overflow: hidden; box-sizing: border-box; border-radius: 16px; border: 1px solid #1F2A25; background: #0B110E; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<div role="status" style="display: flex; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #33280F; border: 1px solid #5A4618; color: #F7D9A6"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="M10 9v6M14 9v6"></path></svg><span>Louis paused your account. You can still open, download, rename, move and delete your files, but you can't add new ones.</span></div>
+<div style="display: flex; align-items: center; gap: 10px">
+<strong style="font-size: 18px; margin-right: auto">My files</strong>
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 15px system-ui">New folder</button>
+<button type="button" disabled title="Your account is paused" style="min-height: 44px; padding: 0 18px; border-radius: 14px; border: 0; background: #22302A; color: #9AAAA1; font: 700 15px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Add files</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{cardsC}}" as="c" hint-placeholder-count="4">
+<div style="border-radius: 12px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden"><div style="aspect-ratio: 4 / 3; background: {{c.tone}}"></div><div style="padding: 8px 10px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</div></div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<!-- 7 Almost full -->
+<section aria-label="Almost full" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #9AAAA1">Almost full (Paul, 94 %)</span>
+<div style="height: 400px; position: relative; overflow: hidden; box-sizing: border-box; border-radius: 16px; border: 1px solid #1F2A25; background: #0B110E; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<div role="status" style="display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-radius: 14px; background: #33280F; border: 1px solid #5A4618; color: #F7D9A6">
+<span style="display: flex; gap: 12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M12 4l9 16H3z"></path><path d="M12 10v4M12 17v.5"></path></svg><span>Your space is 94 % full (188 of 200 GB). Ask Louis for more.</span></span>
+<div style="height: 8px; border-radius: 8px; background: #22302A; overflow: hidden"><div style="width: 94%; height: 100%; background: #F0B866"></div></div>
+</div>
+<div style="display: flex; align-items: center; gap: 10px">
+<strong style="font-size: 18px; margin-right: auto">My files</strong>
+<button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 15px system-ui">Add files</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{cardsB}}" as="c" hint-placeholder-count="4">
+<div style="border-radius: 12px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden"><div style="aspect-ratio: 4 / 3; background: {{c.tone}}"></div><div style="padding: 8px 10px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</div></div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<!-- 8 New version -->
+<section aria-label="A new version is ready" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #9AAAA1">A new version of Vault is ready</span>
+<div style="height: 400px; position: relative; overflow: hidden; box-sizing: border-box; border-radius: 16px; border: 1px solid #1F2A25; background: #0B110E; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<nav aria-label="Folder path" style="display: flex; align-items: center; gap: 8px; font-size: 18px"><a href="#" style="text-decoration: none">Family</a><span aria-hidden="true" style="color: #5A7064">›</span><strong>Summer 2026</strong></nav>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{cardsA}}" as="c" hint-placeholder-count="8">
+<div style="border-radius: 12px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden"><div style="aspect-ratio: 4 / 3; background: {{c.tone}}"></div><div style="padding: 8px 10px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</div></div>
+</sc-for>
+</div>
+<div role="status" style="position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: 520px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 14px; background: #1A241F; border: 1px solid #3E4F46; box-shadow: 0 16px 40px rgba(0,0,0,.55)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7FE0B2" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"></path></svg>
+<span style="flex: 1">A new version of Vault is ready.</span>
+<button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 12px; border: 0; background: #7FE0B2; color: #06140D; font: 700 15px system-ui">Reload</button>
+<button type="button" aria-label="Later" style="width: 40px; height: 40px; border-radius: 10px; border: 0; background: transparent; color: #B4C3BA; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+</div>
+</section>
+
+<!-- 9 Signed out after 30 days -->
+<section aria-label="Asked to sign in again" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #9AAAA1">Signed out after 30 days without using Vault</span>
+<div style="height: 400px; position: relative; overflow: hidden; box-sizing: border-box; border-radius: 16px; border: 1px solid #1F2A25; background: #0B110E; padding: 20px 24px; display: flex; align-items: center; justify-content: center">
+<form style="width: 460px; box-sizing: border-box; padding: 20px 24px; border-radius: 20px; background: #121A16; border: 1px solid #1F2A25; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 22px; line-height: 1.25">Please sign in again</h2>
+<p style="margin: 0; color: #B4C3BA">You haven't used Vault on this device for 30 days, so it signed you out. Your files are safe. Name: <strong style="color: #E9F0EB">Marie</strong>.</p>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="dfs-pw" style="font-size: 15px; font-weight: 600">Password</label><input id="dfs-pw" type="password" value="" autocomplete="current-password" style="min-height: 48px; box-sizing: border-box; width: 100%; padding: 0 16px; border-radius: 14px; background: #0B110E; border: 2px solid #7FE0B2; color: #E9F0EB; font: inherit"></div>
+<button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui">Sign in</button>
+</form>
+</div>
+</section>
+
+<!-- 10 Space full -->
+<section aria-label="Your space is full" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #9AAAA1">Your space is full (Marie, 100 %)</span>
+<div style="height: 400px; position: relative; overflow: hidden; box-sizing: border-box; border-radius: 16px; border: 1px solid #1F2A25; background: #0B110E; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<div role="status" style="display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-radius: 14px; background: #2E1614; border: 1px solid #5A2A26; color: #FFC2BC">
+<span style="display: flex; gap: 12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M12 4l9 16H3z"></path><path d="M12 10v4M12 17v.5"></path></svg><span>Your space is full (500 GB of 500 GB). Delete files or ask Louis for more.</span></span>
+<div style="height: 8px; border-radius: 8px; background: #22302A; overflow: hidden"><div style="width: 100%; height: 100%; background: #FF8A80"></div></div>
+</div>
+<div style="display: flex; align-items: center; gap: 10px">
+<strong style="font-size: 18px; margin-right: auto">My files</strong>
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 15px system-ui">New folder</button>
+<button type="button" disabled title="Your space is full" style="min-height: 44px; padding: 0 18px; border-radius: 14px; border: 0; background: #22302A; color: #9AAAA1; font: 700 15px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Add files</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{cardsC}}" as="c" hint-placeholder-count="4">
+<div style="border-radius: 12px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden"><div style="aspect-ratio: 4 / 3; background: {{c.tone}}"></div><div style="padding: 8px 10px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</div></div>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; color: #9AAAA1">Files in Recently deleted still count until they are gone.</p>
+</div>
+</section>
+
+<!-- 11 No photos yet -->
+<section aria-label="No photos yet" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #9AAAA1">Photos view, nothing yet</span>
+<div style="height: 400px; position: relative; overflow: hidden; box-sizing: border-box; border-radius: 16px; border: 1px solid #1F2A25; background: #0B110E; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<strong style="font-size: 18px">Photos</strong>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #15212D; color: #8EC5FF; display: inline-flex; align-items: center; justify-content: center"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg></span>
+<h2 style="margin: 0; font-size: 22px">No photos yet</h2>
+<p style="margin: 0; max-width: 420px; color: #B4C3BA">Photos and videos from all your folders appear here, newest first.</p>
+<button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui">Add files</button>
+</div>
+</div>
+</section>
+
+<!-- 12 No music yet -->
+<section aria-label="No music yet" style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: #9AAAA1">Music view, nothing yet</span>
+<div style="height: 400px; position: relative; overflow: hidden; box-sizing: border-box; border-radius: 16px; border: 1px solid #1F2A25; background: #0B110E; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<strong style="font-size: 18px">Music</strong>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #2D1A24; color: #F7A6C8; display: inline-flex; align-items: center; justify-content: center"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg></span>
+<h2 style="margin: 0; font-size: 22px">No music yet</h2>
+<p style="margin: 0; max-width: 420px; color: #B4C3BA">Folders with music become playlists here.</p>
+<button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui">Add files</button>
+</div>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tones = ['#2B3A32', '#33402F', '#2E3640', '#3A3330', '#2F3B3B', '#2A3340'];
+    const glow = (i) => 'radial-gradient(circle at 30% 35%, rgba(255,255,255,.13), transparent 55%), ' + tones[i % tones.length];
+    const names = ['IMG_4821.jpg', 'IMG_4822.heic', 'Sunset dance.mp4', 'IMG_4840.jpg', 'Boat trip.mov', 'IMG_4877.heic', 'IMG_4880.jpg', 'IMG_4881.jpg'];
+    const cards = (n, start) => names.slice(0, n).map((name, i) => ({ name: name, tone: glow(i + start) }));
+    return {
+      cardsA: cards(8, 0),
+      cardsB: cards(4, 1),
+      cardsC: cards(4, 3),
+      skeletons: [{ w: '70%' }, { w: '55%' }, { w: '80%' }, { w: '60%' }, { w: '75%' }, { w: '50%' }, { w: '65%' }, { w: '72%' }]
+    };
+  }
+}
+</script>
+</body>
+</html>

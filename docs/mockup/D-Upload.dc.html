@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vault – Adding files</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0B110E}
+a{color:#7FE0B2}a:hover{color:#A6F0CB}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1900px; box-sizing: border-box; padding: 48px; background: #0B110E; color: #E9F0EB; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.2">Adding files</h1>
+<p style="margin: 0; color: #9AAAA1">The upload panel sits bottom right on every screen. Each file is checked, made smaller if chosen, locked on this device, then sent in 4 MB pieces.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start">
+
+<!-- a Busy -->
+<section aria-label="Busy" style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">While adding a folder of 340 files</span>
+<div style="height: 720px; box-sizing: border-box; padding: 16px; border-radius: 16px; background: #0E1512; border: 1px solid #1F2A25; display: flex; align-items: flex-start; justify-content: center; overflow: hidden">
+<aside aria-label="Uploads" style="width: 380px; box-sizing: border-box; border-radius: 16px; background: #1A241F; border: 1px solid #3E4F46; box-shadow: 0 16px 40px rgba(0,0,0,.55); padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; flex-direction: column"><strong>Adding 340 files</strong><span style="font-size: 13px; color: #9AAAA1">12.4 GB · 6 min left</span></span>
+<span style="display: flex; gap: 6px"><button type="button" style="min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid #3E4F46; background: transparent; color: #E9F0EB; font: 600 14px system-ui">Pause all</button><button type="button" style="min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid #3E4F46; background: transparent; color: #E9F0EB; font: 600 14px system-ui">Hide</button></span>
+</div>
+<sc-for list="{{busy}}" as="u" hint-placeholder-count="7">
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px"><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{u.name}}</span><span style="font-variant-numeric: tabular-nums; color: {{u.stateColor}}; white-space: nowrap">{{u.pctLabel}}</span></div>
+<div style="height: 6px; border-radius: 6px; background: #22302A; overflow: hidden"><div style="width: {{u.pct}}; height: 100%; background: {{u.bar}}"></div></div>
+<span style="font-size: 13px; color: {{u.stateColor}}">{{u.state}}</span>
+</div>
+</sc-for>
+<p style="margin: 0; font-size: 13px; color: #9AAAA1">Locked on this device before it leaves. Keep this tab open; if it closes, add the same files again to continue.</p>
+<p style="margin: 0; padding-top: 10px; border-top: 1px solid #3E4F46; font-size: 13px; color: #9AAAA1"><strong style="color: #B4C3BA">Checking:</strong> Vault reads each file once to see if you already have it.</p>
+</aside>
+</div>
+</section>
+
+<!-- b Offline -->
+<section aria-label="No connection" style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">When the connection drops</span>
+<div style="height: 720px; box-sizing: border-box; padding: 16px; border-radius: 16px; background: #0E1512; border: 1px solid #1F2A25; display: flex; align-items: flex-start; justify-content: center; overflow: hidden">
+<aside aria-label="Uploads" style="width: 380px; box-sizing: border-box; border-radius: 16px; background: #1A241F; border: 1px solid #3E4F46; box-shadow: 0 16px 40px rgba(0,0,0,.55); padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><strong>Adding 340 files · 12.4 GB</strong><span style="font-size: 13px; color: #9AAAA1">212 done</span></div>
+<div role="status" style="display: flex; gap: 10px; align-items: flex-start; background: #33280F; border: 1px solid #5A4618; color: #F7D9A6; border-radius: 14px; padding: 12px 14px; font-size: 15px"><svg style="flex: 0 0 auto; margin-top: 2px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F0B866" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01M3 3l18 18"></path></svg><span>Paused: no connection. Continues on its own.</span></div>
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px"><span>Sunset dance.mp4</span><span style="font-variant-numeric: tabular-nums; color: #F0B866">48 %</span></div>
+<div style="height: 6px; border-radius: 6px; background: #22302A; overflow: hidden"><div style="width: 48%; height: 100%; background: #F0B866"></div></div>
+<span style="font-size: 13px; color: #F0B866">Paused: no connection</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 5px">
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px"><span>IMG_4901.jpg</span><span style="font-variant-numeric: tabular-nums; color: #9AAAA1">0 %</span></div>
+<div style="height: 6px; border-radius: 6px; background: #22302A"></div>
+<span style="font-size: 13px; color: #9AAAA1">Waiting</span>
+</div>
+<p style="margin: 0; font-size: 13px; color: #9AAAA1">Pieces already sent are kept. Nothing starts over.</p>
+</aside>
+</div>
+</section>
+
+<!-- c Problems summary -->
+<section aria-label="Finished with problems" style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">Finished, with three files not added</span>
+<div style="height: 720px; box-sizing: border-box; padding: 16px; border-radius: 16px; background: #0E1512; border: 1px solid #1F2A25; display: flex; align-items: flex-start; justify-content: center; overflow: hidden">
+<aside aria-label="Uploads" style="width: 380px; box-sizing: border-box; border-radius: 16px; background: #1A241F; border: 1px solid #3E4F46; box-shadow: 0 16px 40px rgba(0,0,0,.55); padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column"><strong>Italy 2025 added</strong><span style="font-size: 14px; color: #B4C3BA">337 added · 2 already there · 1 too big</span></div>
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; background: #33280F; border: 1px solid #5A4618">
+<svg style="flex: 0 0 auto; margin-top: 2px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F0B866" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+<span style="display: flex; flex-direction: column; min-width: 0"><strong style="font-size: 15px">IMG_4821 (1).jpg</strong><span style="font-size: 14px; color: #F7D9A6">Already in Family › Summer 2026 (made smaller). Skipped.</span></span>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; background: #33280F; border: 1px solid #5A4618">
+<svg style="flex: 0 0 auto; margin-top: 2px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F0B866" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>
+<span style="display: flex; flex-direction: column; min-width: 0"><strong style="font-size: 15px">IMG_4799.jpg</strong><span style="font-size: 14px; color: #F7D9A6">In Recently deleted · <a href="#" style="color: #F0B866; font-weight: 600">Restore it instead</a></span></span>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; background: #2E1614; border: 1px solid #5A2A26">
+<svg style="flex: 0 0 auto; margin-top: 2px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF8A80" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg>
+<span style="display: flex; flex-direction: column; gap: 8px; min-width: 0"><strong style="font-size: 15px">Holiday raw.mov</strong><span style="font-size: 14px; color: #FFC2BC">Holiday raw.mov is 24.3 GB: the limit is 20 GB.</span><span style="display: flex; gap: 8px"><button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 12px; border: 0; background: #7FE0B2; color: #06140D; font: 700 14px system-ui">Make it smaller</button><button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #5A2A26; background: transparent; color: #FFC2BC; font: 600 14px system-ui">Skip</button></span></span>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 10px">
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 15px system-ui">Close</button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 15px system-ui">Show in folder</button>
+</div>
+</aside>
+</div>
+</section>
+
+<!-- d Not enough space -->
+<section aria-label="Not enough space" style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">Paul, almost full: not enough space left (checked before anything is sent)</span>
+<div style="height: 400px; box-sizing: border-box; padding: 16px; border-radius: 16px; background: #0E1512; border: 1px solid #1F2A25; display: flex; align-items: center; justify-content: center; overflow: hidden">
+<div role="alertdialog" aria-labelledby="up-ns-t" style="width: 100%; box-sizing: border-box; background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 14px">
+<h2 id="up-ns-t" style="margin: 0; font-size: 22px">Not enough space</h2>
+<p style="margin: 0; color: #B4C3BA; font-size: 15px">These files need 14.1 GB and you have 12 GB left. Ask Louis for more, or add fewer files.</p>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="height: 8px; border-radius: 8px; background: #22302A; overflow: hidden"><div style="width: 94%; height: 100%; background: #F0B866"></div></div>
+<span style="font-size: 14px"><strong>188 GB</strong> <span style="color: #9AAAA1">of 200 GB used</span></span>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 12px">
+<button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Cancel</button>
+<button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui">Add what fits</button>
+</div>
+</div>
+</div>
+</section>
+
+<!-- e Account paused -->
+<section aria-label="Account paused" style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">Account paused by the admin</span>
+<div style="height: 400px; box-sizing: border-box; padding: 16px; border-radius: 16px; background: #0E1512; border: 1px solid #1F2A25; display: flex; flex-direction: column; justify-content: center; gap: 16px; overflow: hidden">
+<div style="display: flex; gap: 10px; align-items: flex-start; background: #33280F; border: 1px solid #5A4618; color: #F7D9A6; border-radius: 14px; padding: 12px 16px; font-size: 15px"><svg style="flex: 0 0 auto; margin-top: 2px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F0B866" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"></path></svg><span>Louis paused your account. You can still open, download, rename, move and delete your files, but you can't add new ones.</span></div>
+<div style="display: flex; justify-content: flex-end; gap: 12px">
+<button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">New folder</button>
+<button type="button" disabled="{{ true }}" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #22302A; color: #9AAAA1; font: 700 16px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Add files</button>
+</div>
+<p style="margin: 0; font-size: 13px; color: #9AAAA1">Dropping files on the page shows the same message instead of the drop zone.</p>
+</div>
+</section>
+
+<!-- f Vault full -->
+<section aria-label="Vault full" style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">The whole service reached its limit (4.5 TB)</span>
+<div style="height: 400px; box-sizing: border-box; padding: 16px; border-radius: 16px; background: #0E1512; border: 1px solid #1F2A25; display: flex; flex-direction: column; justify-content: center; gap: 16px; overflow: hidden">
+<div role="alert" style="display: flex; gap: 10px; align-items: flex-start; background: #2E1614; border: 1px solid #5A2A26; color: #FFC2BC; border-radius: 14px; padding: 12px 16px; font-size: 15px"><svg style="flex: 0 0 auto; margin-top: 2px" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF8A80" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg><span>Vault is full, so nobody can add files right now. Ask Louis to make room.</span></div>
+<div style="display: flex; justify-content: flex-end; gap: 12px">
+<button type="button" disabled="{{ true }}" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #22302A; color: #9AAAA1; font: 700 16px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Add files</button>
+</div>
+<p style="margin: 0; font-size: 13px; color: #9AAAA1">Shown to every member, even with space left in their own share. No alert is sent: the admin sees it on the Admin page.</p>
+</div>
+</section>
+
+<!-- j Folder drop -->
+<section aria-label="Dropping a folder" style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">Dropping a folder keeps its folders</span>
+<div style="height: 400px; box-sizing: border-box; padding: 16px; border-radius: 16px; background: #0E1512; border: 1px solid #1F2A25; display: flex; align-items: center; justify-content: center; overflow: hidden">
+<div role="dialog" aria-labelledby="up-fd-t" style="width: 100%; box-sizing: border-box; background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 14px">
+<h2 id="up-fd-t" style="margin: 0; font-size: 22px">Add the folder Italy 2025?</h2>
+<p style="margin: 0; color: #B4C3BA; font-size: 15px">Italy 2025 (14 folders, 340 files, 12.4 GB) will be added inside <strong style="color: #E9F0EB">Family</strong>, with its folders as they are.</p>
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #121A16; border: 1px solid #1F2A25; font-size: 14px; color: #B4C3BA"><svg width="18" height="18" viewBox="0 0 24 24" fill="#16382A" stroke="#7FE0B2" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Family › Italy 2025 › Rome, Florence, Venice…</div>
+<div style="display: flex; justify-content: flex-end; gap: 12px">
+<button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Cancel</button>
+<button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui">Add folder</button>
+</div>
+</div>
+</div>
+</section>
+
+<!-- g Leaving -->
+<section aria-label="Leaving while adding" style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">Closing the tab while files are being added</span>
+<div style="height: 400px; box-sizing: border-box; padding: 16px; border-radius: 16px; background: #0E1512; border: 1px solid #1F2A25; display: flex; flex-direction: column; justify-content: center; gap: 16px; overflow: hidden">
+<div role="alertdialog" aria-labelledby="up-lv-t" style="box-sizing: border-box; border-radius: 12px; background: #2A2F2C; border: 1px solid #4A544F; padding: 20px; display: flex; flex-direction: column; gap: 10px; font-family: system-ui">
+<strong id="up-lv-t" style="font-size: 17px">Leave site?</strong>
+<span style="font-size: 14px; color: #C9D1CC">Changes you made may not be saved.</span>
+<div style="display: flex; justify-content: flex-end; gap: 8px"><button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #6A746F; background: transparent; color: #E9F0EB; font: 600 14px system-ui">Leave</button><button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 20px; border: 0; background: #C9D1CC; color: #111; font: 600 14px system-ui">Cancel</button></div>
+</div>
+<p style="margin: 0; font-size: 14px; color: #B4C3BA">Browsers show their own words here. The upload panel already says it plainly: <em>Files are still being added. If you leave, add the same files again later to continue where it stopped.</em></p>
+</div>
+</section>
+
+<!-- h Finished -->
+<section aria-label="All added" style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9AAAA1">Everything added</span>
+<div style="height: 400px; box-sizing: border-box; padding: 16px; border-radius: 16px; background: #0E1512; border: 1px solid #1F2A25; display: flex; align-items: center; justify-content: center; overflow: hidden">
+<aside aria-label="Uploads" style="width: 380px; box-sizing: border-box; border-radius: 16px; background: #1A241F; border: 1px solid #3E4F46; box-shadow: 0 16px 40px rgba(0,0,0,.55); padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 40px; border-radius: 50%; background: #16382A; display: inline-flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7FE0B2" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><span style="display: flex; flex-direction: column"><strong>All 340 files added · 11.9 GB</strong><span style="font-size: 13px; color: #9AAAA1">Making photos smaller saved 0.5 GB</span></span></div>
+<div style="height: 6px; border-radius: 6px; background: #7FE0B2"></div>
+<div style="display: flex; justify-content: flex-end; gap: 10px">
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 15px system-ui">Close</button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 15px system-ui">Show in folder</button>
+</div>
+</aside>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const row = (name, pct, pctLabel, state, stateColor, bar) => ({ name, pct, pctLabel, state, stateColor, bar });
+    return {
+      busy: [
+        row('Holiday 4K.mov', '41%', '41 %', 'Checking', '#B4C3BA', '#B4C3BA'),
+        row('Boat trip.mov', '63%', '63 %', 'Making smaller', '#B4C3BA', '#7FE0B2'),
+        row('Sunset dance.mp4', '48%', '48 %', 'Locking and sending · 12 MB/s · 2 min left', '#B4C3BA', '#7FE0B2'),
+        row('Kids pool.mov', '48%', '48 %', 'Continuing · 48 % already sent', '#B4C3BA', '#7FE0B2'),
+        row('IMG_4901.jpg', '0%', '0 %', 'Waiting', '#9AAAA1', '#22302A'),
+        row('IMG_4900.jpg', '100%', 'Done', 'Done', '#7FE0B2', '#7FE0B2'),
+        row('IMG_4821 (1).jpg', '100%', 'Skipped', 'Already in Summer 2026', '#F0B866', '#F0B866')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

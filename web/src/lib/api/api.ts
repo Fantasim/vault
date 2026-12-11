@@ -1,0 +1,96 @@
+import { del, get, patch, post, putRaw, request, type PutRawOptions } from './client'
+import type {
+  AdminCache,
+  AdminInvite,
+  AdminOverview,
+  AdminUser,
+  ChangePasswordBody,
+  CheckResponse,
+  DownloadEntry,
+  FileRow,
+  Folder,
+  IdsBody,
+  IndexResponse,
+  JoinResponse,
+  Kdf,
+  Me,
+  MoveBody,
+  PurgeBody,
+  RegisterBody,
+  StateResponse,
+  UploadRow,
+  UploadStartBody,
+  UploadStartResponse,
+  Usage,
+} from './types'
+
+const enc = encodeURIComponent
+
+/** Every endpoint of docs/PROTOCOL.md section 6, typed. Paths are same-origin. */
+export const api = {
+  // 6.1 Door and session
+  state: () => get<StateResponse>('/api/state', { auth: true }),
+  join: (code: string) => post<JoinResponse>('/api/join', { code }, { auth: true }),
+  kdf: (username: string) => get<Kdf>(`/api/kdf?username=${enc(username)}`, { auth: true }),
+  register: (body: RegisterBody) => post<Me>('/api/register', body, { auth: true }),
+  login: (username: string, auth: string) => post<Me>('/api/login', { username, auth }, { auth: true }),
+  logout: () => post('/api/logout', undefined, { auth: true }),
+  me: () => get<Me>('/api/me'),
+  changePassword: (body: ChangePasswordBody) => post('/api/me/password', body),
+
+  // 6.2 Folders, files, index
+  index: (since = 0) => get<IndexResponse>(`/api/index?since=${since}`),
+  createFolder: (body: { id: string; parent: string; name: string }) => post<Folder>('/api/folders', body),
+  renameFolder: (id: string, name: string) => patch(`/api/folders/${enc(id)}`, { name }),
+  renameFile: (id: string, meta: string) => patch(`/api/files/${enc(id)}`, { meta }),
+  move: (body: MoveBody) => post('/api/move', body),
+  trash: (body: IdsBody) => post('/api/trash', body),
+  restore: (body: IdsBody) => post('/api/bin/restore', body),
+  purge: (body: PurgeBody) => post('/api/bin/purge', body),
+  check: (fps: string[]) => post<CheckResponse>('/api/check', { fps }),
+  usage: () => get<Usage>('/api/usage'),
+
+  /** The encrypted chunk. `download` adds the download intent (never cached by the server, kept in the history). */
+  chunk: (
+    fileId: string,
+    i: number,
+    opts: { download?: boolean; via?: 'single' | 'folder'; signal?: AbortSignal } = {},
+  ) =>
+    request<ArrayBuffer>('GET', `/api/files/${enc(fileId)}/chunks/${i}`, {
+      as: 'bytes',
+      signal: opts.signal,
+      headers: opts.download
+        ? { 'X-Vault-Intent': 'download', ...(opts.via ? { 'X-Vault-Via': opts.via } : {}) }
+        : undefined,
+    }),
+  thumb: (fileId: string, signal?: AbortSignal) =>
+    request<ArrayBuffer>('GET', `/api/files/${enc(fileId)}/thumb`, { as: 'bytes', signal }),
+  putThumb: (fileId: string, bytes: BodyInit) =>
+    request<void>('PUT', `/api/files/${enc(fileId)}/thumb`, { raw: bytes, as: 'none' }),
+  downloads: (fileId: string) => get<DownloadEntry[]>(`/api/files/${enc(fileId)}/downloads`),
+
+  // 6.3 Uploads
+  startUpload: (body: UploadStartBody) => post<UploadStartResponse>('/api/uploads', body),
+  putChunk: (uploadId: string, i: number, bytes: Uint8Array<ArrayBuffer>, signal?: AbortSignal, opts: Omit<PutRawOptions, 'signal'> = {}) =>
+    putRaw(`/api/uploads/${enc(uploadId)}/chunks/${i}`, bytes, { ...opts, signal }),
+  finishUpload: (uploadId: string) => post<FileRow>(`/api/uploads/${enc(uploadId)}/finish`),
+  uploads: () => get<UploadRow[]>('/api/uploads'),
+  cancelUpload: (uploadId: string) => del(`/api/uploads/${enc(uploadId)}`),
+
+  // 6.5 Admin
+  admin: {
+    overview: () => get<AdminOverview>('/api/admin/overview'),
+    users: () => get<AdminUser[]>('/api/admin/users'),
+    setQuota: (id: number, quota: number) => post(`/api/admin/users/${id}/quota`, { quota }),
+    setDisabled: (id: number, disabled: boolean) => post(`/api/admin/users/${id}/disabled`, { disabled }),
+    invites: () => get<AdminInvite[]>('/api/admin/invites'),
+    createInvite: (quota: number, note: string) =>
+      post<{ code: string; expires_at: number }>('/api/admin/invites', { quota, note }),
+    cancelInvite: (code: string) => del(`/api/admin/invites/${enc(code)}`),
+    cache: () => get<AdminCache>('/api/admin/cache'),
+    setCache: (body: { limit?: number; max_file?: number }) => post('/api/admin/cache', body),
+    clearCache: () => post('/api/admin/cache/clear'),
+  },
+}
+
+export type Api = typeof api

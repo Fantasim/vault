@@ -1,0 +1,15 @@
+/vault
+/vault-linux-amd64
+/data/
+/web/node_modules/
+/web/dist/*
+!/web/dist/.gitkeep
+/web/.vite/
+/e2e/node_modules/
+/e2e/test-results/
+/e2e/playwright-report/
+*.log
+.env
+
+# Generated fixtures (ffmpeg, gs, zip output)
+/e2e/fixtures/.cache/

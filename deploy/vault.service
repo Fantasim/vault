@@ -1,0 +1,47 @@
+[Unit]
+Description=Vault: private end-to-end encrypted file storage
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=vault
+Group=vault
+WorkingDirectory=/var/lib/vault
+EnvironmentFile=/etc/vault/vault.env
+ExecStart=/opt/vault/vault serve
+Restart=on-failure
+RestartSec=3
+# A graceful stop lets running uploads and downloads finish their current piece.
+TimeoutStopSec=30
+LimitNOFILE=65536
+StandardOutput=journal
+StandardError=journal
+
+# /var/lib/vault holds the database, thumbnails and the disk cache. Only the service user can read it.
+StateDirectory=vault
+StateDirectoryMode=0700
+UMask=0077
+
+# Hardening: the service can write only its own data folder; /etc/vault is readable (settings, SSH key) but not writable.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
+SystemCallArchitectures=native
+ReadWritePaths=/var/lib/vault
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,258 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { RouterProvider, createMemoryHistory } from '@tanstack/react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as crypto from '@/lib/crypto'
+import { setFetch, type Me } from '@/lib/api'
+import { useAppUpdate, useCounts, usePrefs, useSession } from '@/lib/state'
+import { queryClient } from '@/app/query'
+import { captureInviteFromLocation, parseJoinFragment } from './invite'
+import { createAppRouter } from './router'
+import { SettingsPage } from './settings/SettingsPage'
+import { mockFetch, meFixture, renderApp, type Call } from './test-utils'
+
+vi.mock('@/lib/crypto', async () => (await import('./crypto-mock')).cryptoMockFactory())
+
+const GB = 1e9
+const STRONG = 'otter lantern pickle orbit fjord'
+
+function signedIn(me: Me, extra?: (c: Call) => object | undefined) {
+  useSession.setState({ keys: { metaKey: 'm', fpKey: 'f' } as never, keysChecked: true })
+  return mockFetch((c) => {
+    if (c.url === '/api/state') return { body: { user: me.user, version: 't', first: false } }
+    if (c.url === '/api/me') return { body: me }
+    return extra?.(c)
+  })
+}
+
+function renderAt(path: string, me: Me, extra?: (c: Call) => object | undefined) {
+  const calls = signedIn(me, extra)
+  const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }))
+  renderApp(<RouterProvider router={router} />)
+  return { router, calls }
+}
+
+beforeEach(() => {
+  window.scrollTo = () => {}
+  queryClient.clear()
+  queryClient.setDefaultOptions({ queries: { retry: false, staleTime: 0 }, mutations: { retry: false } })
+  useSession.setState({ keys: null, keysChecked: false, invite: null, signedOut: false, expired: false })
+  useCounts.setState({ bin: 0 })
+  useAppUpdate.setState({ reload: null })
+  localStorage.clear()
+})
+afterEach(() => {
+  setFetch(null)
+  vi.unstubAllGlobals()
+})
+
+describe('shell and routes', () => {
+  it('shows the sidebar for a member and loads the Photos screen lazily', async () => {
+    renderAt('/photos', meFixture())
+    expect((await screen.findByRole('heading', { name: 'Photos' })).isConnected).toBe(true)
+    const [sidebar] = screen.getAllByRole('navigation', { name: 'Main' })
+    const labels = within(sidebar!).getAllByRole('link').map((a) => a.textContent)
+    expect(labels).toEqual(['My files', 'Photos', 'Music', 'Recently deleted', 'Settings'])
+    expect(within(sidebar!).getByRole('link', { name: 'Photos' }).getAttribute('aria-current')).toBe('page')
+    expect(sidebar!.textContent).toContain('312 GB')
+    expect(sidebar!.textContent).toContain('of 500 GB used')
+  })
+
+  it('gives the admin an Admin entry and the Admin screen', async () => {
+    renderAt('/admin', meFixture({ admin: true, username: 'louis', quota: null, used: 2.31 * 1e12 }))
+    expect((await screen.findByRole('heading', { name: 'Admin' })).isConnected).toBe(true)
+    const [sidebar] = screen.getAllByRole('navigation', { name: 'Main' })
+    expect(within(sidebar!).getByRole('link', { name: 'Admin' }).isConnected).toBe(true)
+    expect(sidebar!.textContent).toContain('used · no limit')
+  })
+
+  it('sends a member who opens /admin back to My files', async () => {
+    const { router } = renderAt('/admin', meFixture())
+    expect((await screen.findByRole('heading', { name: 'My files' })).isConnected).toBe(true)
+    expect(router.state.location.pathname).toBe('/')
+    const [sidebar] = screen.getAllByRole('navigation', { name: 'Main' })
+    expect(within(sidebar!).queryByRole('link', { name: 'Admin' })).toBeNull()
+  })
+
+  it('opens a folder route', async () => {
+    renderAt('/f/abc123', meFixture())
+    expect((await screen.findByRole('heading', { name: 'My files' })).isConnected).toBe(true)
+  })
+
+  it('shows the four phone tabs and keeps More active under Settings', async () => {
+    renderAt('/settings', meFixture())
+    await screen.findByRole('heading', { name: 'Settings' })
+    const tabs = screen.getAllByRole('navigation', { name: 'Main' })[1]!
+    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual(['Files', 'Photos', 'Music', 'More'])
+    expect(within(tabs).getByRole('link', { name: 'More' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('shows the bin count next to Recently deleted when the files screen reports one', async () => {
+    useCounts.setState({ bin: 3 })
+    renderAt('/', meFixture())
+    await screen.findByRole('heading', { name: 'My files' })
+    const [sidebar] = screen.getAllByRole('navigation', { name: 'Main' })
+    expect(within(sidebar!).getByRole('link', { name: /Recently deleted/ }).textContent).toContain('3')
+  })
+
+  it('lists the phone More page with Admin for the admin only', async () => {
+    renderAt('/more', meFixture({ admin: true }))
+    expect((await screen.findByRole('heading', { name: 'More' })).isConnected).toBe(true)
+    const more = screen.getByRole('navigation', { name: 'More' })
+    const rows = [...within(more).getAllByRole('link'), ...within(more).getAllByRole('button')]
+    expect(rows.map((e) => e.textContent)).toEqual([
+      'Recently deleted',
+      'Settings',
+      'Admin',
+      'Install Vault',
+      'Sign out of this device',
+    ])
+  })
+
+  it('redirects /join home', async () => {
+    const { router } = renderAt('/join', meFixture())
+    await screen.findByRole('heading', { name: 'My files' })
+    expect(router.state.location.pathname).toBe('/')
+  })
+})
+
+describe('banners', () => {
+  it('says when the account is paused', async () => {
+    renderAt('/', meFixture({ disabled: true }))
+    const note = await screen.findByText(/Louis paused your account/)
+    expect(note.textContent).toContain("you can't add new ones")
+  })
+
+  it('warns at 90 % and again when full', async () => {
+    const view = renderAt('/', meFixture({ quota: 200 * GB, used: 188 * GB }))
+    expect((await screen.findByText(/Your space is 94 % full \(188 GB of 200 GB\)/)).isConnected).toBe(true)
+    view.router.invalidate()
+  })
+
+  it('says when the space is full', async () => {
+    renderAt('/', meFixture({ quota: 500 * GB, used: 500 * GB }))
+    expect((await screen.findByText(/Your space is full \(500 GB of 500 GB\)/)).isConnected).toBe(true)
+  })
+
+  it('says when there is no connection, and when it comes back', async () => {
+    renderAt('/', meFixture())
+    await screen.findByRole('heading', { name: 'My files' })
+    expect(screen.queryByText(/No connection/)).toBeNull()
+    act(() => {
+      window.dispatchEvent(new Event('offline'))
+    })
+    expect((await screen.findByText(/No connection/)).isConnected).toBe(true)
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    await waitFor(() => expect(screen.queryByText(/No connection/)).toBeNull())
+  })
+
+  it('offers Reload when a new version is ready', async () => {
+    const user = userEvent.setup()
+    const reload = vi.fn()
+    renderAt('/', meFixture())
+    await screen.findByRole('heading', { name: 'My files' })
+    act(() => useAppUpdate.getState().offer(reload))
+    await screen.findByText('A new version of Vault is ready.')
+    await user.click(screen.getByRole('button', { name: 'Reload' }))
+    expect(reload).toHaveBeenCalled()
+  })
+})
+
+describe('Settings', () => {
+  it('remembers what to do with photos and videos', async () => {
+    const user = userEvent.setup()
+    signedIn(meFixture())
+    renderApp(<SettingsPage />)
+    await screen.findByRole('heading', { name: 'Settings' })
+    expect(screen.getByRole('radio', { name: 'Ask each time' }).getAttribute('aria-checked')).toBe('true')
+    await user.click(screen.getByRole('radio', { name: 'Always make smaller (High)' }))
+    expect(usePrefs.getState().smaller).toBe('smaller')
+    expect(localStorage.getItem('vault.smallerPref')).toBe('smaller')
+  })
+
+  it('changes the password: the old one is proven, only locked material is sent', async () => {
+    const user = userEvent.setup()
+    const calls = signedIn(meFixture(), (c) => (c.url === '/api/me/password' ? { status: 204 } : undefined))
+    renderApp(<SettingsPage />)
+    await screen.findByRole('heading', { name: 'Settings' })
+    await user.click(screen.getByRole('button', { name: /Change password/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Change your password' })
+    const button = within(dialog).getByRole('button', { name: 'Change password' }) as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    await user.type(screen.getByLabelText('Current password'), 'old password here')
+    await user.type(screen.getByLabelText('New password'), STRONG)
+    await user.type(screen.getByLabelText('Type it again'), STRONG)
+    expect(button.disabled).toBe(false)
+    await user.click(button)
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/me/password')).toBe(true))
+    const sent = calls.find((c) => c.url === '/api/me/password')!
+    expect(sent.body).toEqual({
+      old_auth: 'OLD',
+      kdf: { salt: 'bmV3c2FsdA', iter: 600000 },
+      auth: 'NEW',
+      wrap_master: 'WRAP2',
+    })
+    expect(JSON.stringify(sent.body)).not.toContain(STRONG)
+    expect(vi.mocked(crypto.changePassword)).toHaveBeenCalledWith('marie', 'old password here', expect.anything(), 'WRAP', STRONG)
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Change your password' })).toBeNull())
+  })
+
+  it("says \"That's not your current password.\" when the old password is wrong", async () => {
+    const user = userEvent.setup()
+    vi.mocked(crypto.changePassword).mockRejectedValueOnce(new crypto.VaultCryptoError('cannot_unlock'))
+    signedIn(meFixture())
+    renderApp(<SettingsPage />)
+    await screen.findByRole('heading', { name: 'Settings' })
+    await user.click(screen.getByRole('button', { name: /Change password/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Change your password' })
+    await user.type(screen.getByLabelText('Current password'), 'wrong password!!')
+    await user.type(screen.getByLabelText('New password'), STRONG)
+    await user.type(screen.getByLabelText('Type it again'), STRONG)
+    await user.click(within(dialog).getByRole('button', { name: 'Change password' }))
+    expect((await screen.findByText("That's not your current password.")).isConnected).toBe(true)
+  })
+
+  it('signs out of this device: server, keys and local data', async () => {
+    const user = userEvent.setup()
+    const calls = signedIn(meFixture(), (c) => (c.url === '/api/logout' ? { status: 204 } : undefined))
+    renderApp(<SettingsPage />)
+    await screen.findByRole('heading', { name: 'Settings' })
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/logout')).toBe(true))
+    await waitFor(() => expect(crypto.clearLocalData).toHaveBeenCalled())
+    expect(useSession.getState().keys).toBeNull()
+    expect(useSession.getState().signedOut).toBe(true)
+  })
+})
+
+describe('invitation link', () => {
+  it('reads #join=CODE', () => {
+    expect(parseJoinFragment('#join=ABCD-1234')).toBe('ABCD-1234')
+    expect(parseJoinFragment('join=k3P9_wQ7d')).toBe('k3P9_wQ7d')
+    expect(parseJoinFragment('#join=')).toBe('')
+    expect(parseJoinFragment('#join=bad code!')).toBe('')
+    expect(parseJoinFragment('#other=1')).toBe('')
+    expect(parseJoinFragment('')).toBe('')
+  })
+
+  it('keeps the code in memory and removes it from the address bar', () => {
+    const replaceState = vi.fn()
+    const win = {
+      location: { hash: '#join=ABCD-1234', pathname: '/files', search: '?x=1' },
+      history: { replaceState },
+    } as unknown as Window
+    captureInviteFromLocation(win)
+    expect(useSession.getState().invite).toBe('ABCD-1234')
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/files?x=1')
+  })
+
+  it('does nothing without a code', () => {
+    const replaceState = vi.fn()
+    const win = { location: { hash: '', pathname: '/', search: '' }, history: { replaceState } } as unknown as Window
+    captureInviteFromLocation(win)
+    expect(useSession.getState().invite).toBeNull()
+    expect(replaceState).not.toHaveBeenCalled()
+  })
+})

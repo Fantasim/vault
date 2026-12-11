@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vault – Phone: photos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0B110E}
+a{color:#7FE0B2}a:hover{color:#A6F0CB}
+</style>
+</helmet>
+<div style="width: 1362px; height: 1140px; box-sizing: border-box; padding: 48px; background: #0B110E; color: #E9F0EB; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.3">Phone · Photos</h1>
+<p style="margin: 0; font-size: 16px; color: #9AAAA1">Every photo and video from all folders, by date taken. Tapping one opens the original.</p>
+</div>
+
+<div style="display: flex; gap: 48px; align-items: flex-start">
+
+<!-- ============ PHONE 1: Photos tab ============ -->
+<div style="width: 390px; display: flex; flex-direction: column; gap: 16px">
+<div style="height: 72px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 20px; line-height: 1.3">Photos tab</h2>
+<p style="margin: 0; font-size: 14px; color: #9AAAA1">Small thumbnails from the server; months from the date taken.</p>
+</div>
+<div style="width: 390px; height: 844px; box-sizing: border-box; border-radius: 44px; border: 1px solid #3E4F46; background: #0B110E; overflow: hidden; position: relative; box-shadow: 0 24px 60px rgba(0,0,0,.5)">
+<div style="position: absolute; top: 48px; left: 0; right: 0; bottom: 80px; box-sizing: border-box; padding: 4px 16px 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+<div style="display: flex; align-items: center; justify-content: space-between; min-height: 44px">
+<strong style="font-size: 28px; line-height: 1.2">Photos</strong>
+<span style="font-size: 13px; color: #9AAAA1">1 912 items</span>
+</div>
+<div role="group" aria-label="Show" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; border-radius: 14px; background: #121A16; border: 1px solid #1F2A25">
+<button type="button" aria-pressed="true" style="min-height: 36px; border-radius: 10px; border: 0; background: #16382A; color: #E9F0EB; font: 600 15px system-ui">All</button>
+<button type="button" aria-pressed="false" style="min-height: 36px; border-radius: 10px; border: 0; background: transparent; color: #B4C3BA; font: 600 15px system-ui">Photos</button>
+<button type="button" aria-pressed="false" style="min-height: 36px; border-radius: 10px; border: 0; background: transparent; color: #B4C3BA; font: 600 15px system-ui">Videos</button>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><strong style="font-size: 17px">July 2026</strong><span style="font-size: 13px; color: #9AAAA1">214</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{july}}" as="p" hint-placeholder-count="9">
+<div style="aspect-ratio: 1 / 1; border-radius: 6px; background: {{p.bg}}; position: relative"><span style="position: absolute; left: 4px; bottom: 4px; padding: 0 5px; border-radius: 5px; background: {{p.badgeBg}}; color: #E9F0EB; font: 600 12px system-ui">{{p.badge}}</span></div>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><strong style="font-size: 17px">June 2026</strong><span style="font-size: 13px; color: #9AAAA1">98</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{june}}" as="p" hint-placeholder-count="3">
+<div style="aspect-ratio: 1 / 1; border-radius: 6px; background: {{p.bg}}; position: relative"><span style="position: absolute; left: 4px; bottom: 4px; padding: 0 5px; border-radius: 5px; background: {{p.badgeBg}}; color: #E9F0EB; font: 600 12px system-ui">{{p.badge}}</span></div>
+</sc-for>
+</div>
+</div>
+<nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; box-sizing: border-box; padding: 8px 8px 20px; background: #121A16; border-top: 1px solid #1F2A25; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+<a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #B4C3BA; text-decoration: none; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Files</a>
+<a href="#" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #7FE0B2; text-decoration: none; font-size: 13px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg>Photos</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #B4C3BA; text-decoration: none; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg>Music</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #B4C3BA; text-decoration: none; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="19" cy="12" r="1.5"></circle></svg>More</a>
+</nav>
+</div>
+</div>
+
+<!-- ============ PHONE 2: Selecting ============ -->
+<div style="width: 390px; display: flex; flex-direction: column; gap: 16px">
+<div style="height: 72px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 20px; line-height: 1.3">Selecting in Photos</h2>
+<p style="margin: 0; font-size: 14px; color: #9AAAA1">Long press, then tap more. Actions replace the tabs.</p>
+</div>
+<div style="width: 390px; height: 844px; box-sizing: border-box; border-radius: 44px; border: 1px solid #3E4F46; background: #0B110E; overflow: hidden; position: relative; box-shadow: 0 24px 60px rgba(0,0,0,.5)">
+<div style="position: absolute; top: 48px; left: 0; right: 0; bottom: 80px; box-sizing: border-box; padding: 4px 16px 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+<div style="display: flex; align-items: center; justify-content: space-between; min-height: 44px">
+<button type="button" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: #7FE0B2; font: 600 16px system-ui">Cancel</button>
+<strong style="font-size: 18px">3 selected</strong>
+<button type="button" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: #7FE0B2; font: 600 16px system-ui">Select all</button>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><strong style="font-size: 17px">July 2026</strong><span style="font-size: 13px; color: #9AAAA1">3 of 214 selected</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{julySel}}" as="p" hint-placeholder-count="12">
+<div style="aspect-ratio: 1 / 1; border-radius: 6px; background: {{p.bg}}; position: relative; box-sizing: border-box; border: {{p.ring}}"><span style="position: absolute; left: 4px; bottom: 4px; padding: 0 5px; border-radius: 5px; background: {{p.badgeBg}}; color: #E9F0EB; font: 600 12px system-ui">{{p.badge}}</span><span style="position: absolute; right: 6px; top: 6px; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid {{p.checkBorder}}; background: {{p.checkBg}}; color: #06140D; display: inline-flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: {{p.tick}}"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span></div>
+</sc-for>
+</div>
+</div>
+<div role="toolbar" aria-label="Selected items" style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; box-sizing: border-box; padding: 8px 8px 20px; background: #121A16; border-top: 1px solid #1F2A25; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
+<button type="button" style="border: 0; background: transparent; color: #E9F0EB; font: 13px system-ui; display: flex; flex-direction: column; align-items: center; gap: 2px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 19h14"></path></svg>Download</button>
+<button type="button" style="border: 0; background: transparent; color: #E9F0EB; font: 13px system-ui; display: flex; flex-direction: column; align-items: center; gap: 2px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 13h7M13 10l3 3-3 3"></path></svg>Move</button>
+<button type="button" style="border: 0; background: transparent; color: #FF8A80; font: 13px system-ui; display: flex; flex-direction: column; align-items: center; gap: 2px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Delete</button>
+</div>
+</div>
+</div>
+
+<!-- ============ PHONE 3: No photos yet ============ -->
+<div style="width: 390px; display: flex; flex-direction: column; gap: 16px">
+<div style="height: 72px; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 20px; line-height: 1.3">No photos yet</h2>
+<p style="margin: 0; font-size: 14px; color: #9AAAA1">A new member, before adding anything.</p>
+</div>
+<div style="width: 390px; height: 844px; box-sizing: border-box; border-radius: 44px; border: 1px solid #3E4F46; background: #0B110E; overflow: hidden; position: relative; box-shadow: 0 24px 60px rgba(0,0,0,.5)">
+<div style="position: absolute; top: 48px; left: 0; right: 0; bottom: 80px; box-sizing: border-box; padding: 4px 16px 0; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; min-height: 44px"><strong style="font-size: 28px; line-height: 1.2">Photos</strong></div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 0 16px 40px">
+<span style="width: 88px; height: 88px; border-radius: 24px; background: #15212D; color: #8EC5FF; display: inline-flex; align-items: center; justify-content: center"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg></span>
+<strong style="font-size: 22px">No photos yet</strong>
+<p style="margin: 0; font-size: 17px; color: #B4C3BA">Photos and videos from all your folders appear here, newest first.</p>
+<a href="#" style="min-height: 52px; padding: 0 24px; border-radius: 14px; background: #7FE0B2; color: #06140D; font: 700 17px system-ui; text-decoration: none; display: inline-flex; align-items: center; gap: 8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add files</a>
+</div>
+</div>
+<nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; box-sizing: border-box; padding: 8px 8px 20px; background: #121A16; border-top: 1px solid #1F2A25; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+<a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #B4C3BA; text-decoration: none; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Files</a>
+<a href="#" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #7FE0B2; text-decoration: none; font-size: 13px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg>Photos</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #B4C3BA; text-decoration: none; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg>Music</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; gap: 2px; color: #B4C3BA; text-decoration: none; font-size: 13px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="19" cy="12" r="1.5"></circle></svg>More</a>
+</nav>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1362,"height":1140}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tints = ['#2B3A32', '#33402F', '#2E3640', '#3A3330', '#2F3B3B', '#2A3340'];
+    const glow = (i) => 'radial-gradient(circle at ' + (25 + (i * 17) % 50) + '% ' + (30 + (i * 23) % 40) + '%, rgba(233,240,235,.16), transparent 60%), ' + tints[i % tints.length];
+    const badges = { 2: '4:12', 4: 'HEIC', 7: '0:38', 10: '5:48' };
+    const tile = (i) => ({
+      bg: glow(i),
+      badge: badges[i] || '',
+      badgeBg: badges[i] ? 'rgba(6,20,13,.78)' : 'transparent'
+    });
+    const july = [];
+    for (let i = 0; i < 9; i++) july.push(tile(i));
+    const june = [];
+    for (let i = 9; i < 12; i++) june.push(tile(i));
+    const picked = [0, 4, 5];
+    const julySel = [];
+    for (let i = 0; i < 12; i++) {
+      const on = picked.indexOf(i) !== -1;
+      julySel.push(Object.assign(tile(i), {
+        ring: on ? '3px solid #7FE0B2' : '0 solid transparent',
+        checkBorder: on ? '#7FE0B2' : 'rgba(233,240,235,.75)',
+        checkBg: on ? '#7FE0B2' : 'rgba(6,20,13,.35)',
+        tick: on ? '1' : '0'
+      }));
+    }
+    return { july, june, julySel };
+  }
+}
+</script>
+</body>
+</html>

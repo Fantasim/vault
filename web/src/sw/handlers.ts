@@ -1,0 +1,73 @@
+// Wires the stream logic into a service worker. `src/sw/sw.ts` is the thin entry; the app's own worker (with its
+// offline caching) can call installStreamHandlers() too.
+
+import { ChunkCache } from './chunkCache'
+import { handleStreamRequest } from './stream'
+import { type StreamInfo, TokenRegistry } from './tokens'
+
+export const STREAM_MESSAGE = 'vault-stream'
+
+export type StreamMessage =
+  | { type: typeof STREAM_MESSAGE; op: 'register'; token: string; info: StreamInfo }
+  | { type: typeof STREAM_MESSAGE; op: 'renew' | 'forget'; token: string }
+  /** Sign-out or an ended session: forget every registration and every unlocked chunk. */
+  | { type: typeof STREAM_MESSAGE; op: 'clear-all' }
+
+function isInfo(x: unknown): x is StreamInfo {
+  if (!x || typeof x !== 'object') return false
+  const i = x as Record<string, unknown>
+  return (
+    typeof i.fileId === 'string' &&
+    /^[A-Za-z0-9_-]{22}$/.test(i.fileId) &&
+    typeof CryptoKey !== 'undefined' &&
+    i.fileKey instanceof CryptoKey &&
+    Number.isSafeInteger(i.size) &&
+    (i.size as number) >= 0 &&
+    Number.isSafeInteger(i.chunks) &&
+    (i.chunks as number) >= 1 &&
+    typeof i.type === 'string' &&
+    typeof i.name === 'string'
+  )
+}
+
+export function parseStreamMessage(data: unknown): StreamMessage | null {
+  if (!data || typeof data !== 'object') return null
+  const m = data as Record<string, unknown>
+  if (m.type === STREAM_MESSAGE && m.op === 'clear-all') return { type: STREAM_MESSAGE, op: 'clear-all' }
+  if (m.type !== STREAM_MESSAGE || typeof m.token !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(m.token)) return null
+  if (m.op === 'register') return isInfo(m.info) ? { type: STREAM_MESSAGE, op: 'register', token: m.token, info: m.info } : null
+  if (m.op === 'renew' || m.op === 'forget') return { type: STREAM_MESSAGE, op: m.op, token: m.token }
+  return null
+}
+
+export function installStreamHandlers(
+  scope: ServiceWorkerGlobalScope,
+  registry = new TokenRegistry(),
+  cache = new ChunkCache(8),
+): void {
+  scope.addEventListener('install', () => {
+    void scope.skipWaiting()
+  })
+  scope.addEventListener('activate', (event) => {
+    event.waitUntil(scope.clients.claim())
+  })
+  scope.addEventListener('message', (event) => {
+    const msg = parseStreamMessage(event.data)
+    if (!msg) return
+    let ok = true
+    if (msg.op === 'clear-all') {
+      registry.clear()
+      cache.clear()
+    } else if (msg.op === 'register') registry.register(msg.token, msg.info)
+    else if (msg.op === 'renew') ok = registry.renew(msg.token)
+    else registry.forget(msg.token)
+    // The page waits for this acknowledgement before it uses the stream address.
+    event.ports[0]?.postMessage({ ok })
+    registry.sweep()
+  })
+  scope.addEventListener('fetch', (event) => {
+    const url = new URL(event.request.url)
+    if (url.origin !== scope.location.origin || !url.pathname.startsWith('/stream/')) return
+    event.respondWith(handleStreamRequest(event.request, { registry, cache }))
+  })
+}

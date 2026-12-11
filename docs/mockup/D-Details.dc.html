@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>File details and download history</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0B110E}
+a{color:#7FE0B2}a:hover{color:#A6F0CB}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1580px; box-sizing: border-box; padding: 48px; background: #0B110E; color: #E9F0EB; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.3">File details and download history</h1>
+<p style="margin: 0; max-width: 860px; font-size: 16px; color: #9AAAA1">Every file keeps a list of its last 10 downloads, so you can see when it left Vault and from which device. Only the owner sees it: Louis can't, because he can't see file names. Open it from a file's menu (Details · last downloads) or from the Details button in the viewer.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 32px; align-items: start">
+
+<!-- ============ PANEL 1: TYPICAL HISTORY ============ -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #B4C3BA">A file that has been downloaded a few times</span>
+<div style="display: flex; gap: 20px; align-items: flex-start">
+<aside aria-label="Details of Itinerary.pdf" style="width: 420px; flex: none; box-sizing: border-box; padding: 20px; border-radius: 16px; background: #121A16; border: 1px solid #1F2A25; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between"><strong style="font-size: 19px">Details</strong><button type="button" aria-label="Close details" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: #E9F0EB; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="width: 56px; height: 56px; flex: none; border-radius: 14px; background: #2D1D17; color: #F4A58B; display: inline-flex; align-items: center; justify-content: center; font: 700 15px ui-monospace, 'SF Mono', Menlo, Consolas, monospace">PDF</span>
+<span style="display: flex; flex-direction: column; min-width: 0"><strong style="font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Itinerary.pdf</strong><span style="font-size: 14px; color: #9AAAA1">310 KB · PDF document</span></span>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px">
+<div style="display: flex; flex-direction: column"><dt style="font-size: 13px; color: #9AAAA1">Added</dt><dd style="margin: 0; font-size: 15px">2 July 2026</dd></div>
+<div style="display: flex; flex-direction: column"><dt style="font-size: 13px; color: #9AAAA1">Folder</dt><dd style="margin: 0; font-size: 15px">Family › Summer 2026</dd></div>
+</dl>
+<div style="display: flex; flex-direction: column; gap: 0">
+<div style="display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 8px"><strong style="font-size: 16px">Last downloads</strong><span style="font-size: 13px; color: #9AAAA1">5 of up to 10</span></div>
+<sc-for list="{{rowsA}}" as="r" hint-placeholder-count="5">
+<div style="border-top: 1px solid #1F2A25; padding: 12px 0; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="display: flex; align-items: center; gap: 8px; min-width: 0"><strong style="font-size: 15px; white-space: nowrap">{{r.when}}</strong><sc-if value="{{ r.here }}" hint-placeholder-val="{{ false }}"><span style="padding: 0 8px; border-radius: 8px; background: #16382A; border: 1px solid #1F5A43; color: #7FE0B2; font-size: 13px; line-height: 20px; white-space: nowrap">This device</span></sc-if></span><span style="padding: 0 10px; border-radius: 999px; background: {{r.chipBg}}; border: 1px solid {{r.chipLine}}; color: {{r.chipText}}; font-size: 13px; line-height: 22px; white-space: nowrap">{{r.outcome}}</span></div>
+<span style="font-size: 13px; line-height: 1.45; color: #B4C3BA">{{r.device}} · {{r.ip}}</span>
+<span style="font-size: 13px; line-height: 1.45; color: #9AAAA1">{{r.how}}</span>
+</div>
+</sc-for>
+</div>
+</aside>
+<p style="margin: 0; flex: 1; min-width: 0; font-size: 14px; color: #9AAAA1">A download from a device or address you don't recognise is shown like any other. Nothing is flagged and nobody is told: you decide what to do. If it wasn't you, change your password.</p>
+</div>
+</div>
+
+<!-- ============ PANEL 2: NEVER DOWNLOADED ============ -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #B4C3BA">A file that was only opened in the page</span>
+<div style="display: flex; gap: 20px; align-items: flex-start">
+<aside aria-label="Details of Packing list.md" style="width: 420px; flex: none; box-sizing: border-box; padding: 20px; border-radius: 16px; background: #121A16; border: 1px solid #1F2A25; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between"><strong style="font-size: 19px">Details</strong><button type="button" aria-label="Close details" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: #E9F0EB; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="width: 56px; height: 56px; flex: none; border-radius: 14px; background: #1C2420; color: #C8D3CC; display: inline-flex; align-items: center; justify-content: center; font: 700 15px ui-monospace, 'SF Mono', Menlo, Consolas, monospace">MD</span>
+<span style="display: flex; flex-direction: column; min-width: 0"><strong style="font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Packing list.md</strong><span style="font-size: 14px; color: #9AAAA1">2 KB · Markdown text</span></span>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px">
+<div style="display: flex; flex-direction: column"><dt style="font-size: 13px; color: #9AAAA1">Added</dt><dd style="margin: 0; font-size: 15px">1 July 2026</dd></div>
+<div style="display: flex; flex-direction: column"><dt style="font-size: 13px; color: #9AAAA1">Folder</dt><dd style="margin: 0; font-size: 15px">Family › Summer 2026</dd></div>
+</dl>
+<div style="display: flex; flex-direction: column; gap: 0">
+<div style="display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 8px"><strong style="font-size: 16px">Last downloads</strong><span style="font-size: 13px; color: #9AAAA1">none yet</span></div>
+<div style="border-top: 1px solid #1F2A25; padding: 20px 0 4px; display: flex; flex-direction: column; gap: 4px">
+<strong style="font-size: 16px">Never downloaded.</strong>
+<span style="font-size: 14px; color: #9AAAA1">Opening it in the page doesn't count.</span>
+</div>
+</div>
+</aside>
+<p style="margin: 0; flex: 1; min-width: 0; font-size: 14px; color: #9AAAA1">Viewing, scrolling and playing are not downloads. A file only gets an entry when all of it, or most of it, has left the server.</p>
+</div>
+</div>
+
+<!-- ============ PANEL 3: CANCELLED DOWNLOAD ============ -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #B4C3BA">A download that was cancelled halfway</span>
+<div style="display: flex; gap: 20px; align-items: flex-start">
+<aside aria-label="Details of Sunset dance.mp4" style="width: 420px; flex: none; box-sizing: border-box; padding: 20px; border-radius: 16px; background: #121A16; border: 1px solid #1F2A25; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between"><strong style="font-size: 19px">Details</strong><button type="button" aria-label="Close details" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: #E9F0EB; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="width: 56px; height: 56px; flex: none; border-radius: 14px; background: #201A2D; color: #C9A2FF; display: inline-flex; align-items: center; justify-content: center; font: 700 15px ui-monospace, 'SF Mono', Menlo, Consolas, monospace">MP4</span>
+<span style="display: flex; flex-direction: column; min-width: 0"><strong style="font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Sunset dance.mp4</strong><span style="font-size: 14px; color: #9AAAA1">1.8 GB · Video (MP4) · 4:12</span></span>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px">
+<div style="display: flex; flex-direction: column"><dt style="font-size: 13px; color: #9AAAA1">Added</dt><dd style="margin: 0; font-size: 15px">15 July 2026</dd></div>
+<div style="display: flex; flex-direction: column"><dt style="font-size: 13px; color: #9AAAA1">Folder</dt><dd style="margin: 0; font-size: 15px">Family › Summer 2026</dd></div>
+</dl>
+<div style="display: flex; flex-direction: column; gap: 0">
+<div style="display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 8px"><strong style="font-size: 16px">Last downloads</strong><span style="font-size: 13px; color: #9AAAA1">2 of up to 10</span></div>
+<sc-for list="{{rowsC}}" as="r" hint-placeholder-count="2">
+<div style="border-top: 1px solid #1F2A25; padding: 12px 0; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="display: flex; align-items: center; gap: 8px; min-width: 0"><strong style="font-size: 15px; white-space: nowrap">{{r.when}}</strong><sc-if value="{{ r.here }}" hint-placeholder-val="{{ false }}"><span style="padding: 0 8px; border-radius: 8px; background: #16382A; border: 1px solid #1F5A43; color: #7FE0B2; font-size: 13px; line-height: 20px; white-space: nowrap">This device</span></sc-if></span><span style="padding: 0 10px; border-radius: 999px; background: {{r.chipBg}}; border: 1px solid {{r.chipLine}}; color: {{r.chipText}}; font-size: 13px; line-height: 22px; white-space: nowrap">{{r.outcome}}</span></div>
+<span style="font-size: 13px; line-height: 1.45; color: #B4C3BA">{{r.device}} · {{r.ip}}</span>
+<span style="font-size: 13px; line-height: 1.45; color: #9AAAA1">{{r.how}}</span>
+</div>
+</sc-for>
+</div>
+</aside>
+<p style="margin: 0; flex: 1; min-width: 0; font-size: 14px; color: #9AAAA1">A cancelled or interrupted download is listed too, with how much left the server (here 38 % of 1.8 GB, about 0.7 GB). Starting it again adds a new entry.</p>
+</div>
+</div>
+
+<!-- ============ PANEL 4: WHAT COUNTS ============ -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #B4C3BA">What counts as a download</span>
+<div style="display: flex; gap: 20px; align-items: flex-start">
+<section aria-label="What counts as a download" style="width: 420px; flex: none; box-sizing: border-box; padding: 20px; border-radius: 16px; background: #121A16; border: 1px solid #1F2A25; display: flex; flex-direction: column; gap: 14px">
+<strong style="font-size: 19px">The rules</strong>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: #E9F0EB">
+<li>Vault decides by what it actually sent. If all of a file, or most of it, left the server in one go, it is a download, whatever the page said it was doing.</li>
+<li>Opening a file in the page (a photo, a PDF, a video) is not a download, unless the whole file was read.</li>
+<li>Downloading a folder or several files adds one entry to every file in it, marked "In the folder Summer 2026.zip".</li>
+<li>Each file keeps its last 10 entries. Older ones drop off. They go when the file is deleted for good.</li>
+<li>Each entry shows when, which device, the address it came from, and how much was sent.</li>
+<li>Only you see this list. Louis can't, and nobody is alerted.</li>
+</ul>
+</section>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<strong style="font-size: 15px">Where to find it</strong>
+<span style="font-size: 14px; color: #9AAAA1">Right-click a file, then Details · last downloads. In a viewer, the Details button on the top bar. On a phone, the ⋯ menu on a file.</span>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1580}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const full = (when, device, ip, how, here) => ({
+      when, device, ip, how, here,
+      outcome: 'Complete',
+      chipBg: '#16382A', chipLine: '#1F5A43', chipText: '#7FE0B2'
+    });
+    const part = (when, device, ip, how, here, pct) => ({
+      when, device, ip, how, here,
+      outcome: 'Partial, ' + pct + ' %',
+      chipBg: '#33280F', chipLine: '#5A4618', chipText: '#F0B866'
+    });
+    return {
+      rowsA: [
+        full('9 Dec, 14:02', 'Chrome on Windows', '82.64.118.27', 'Single file', true),
+        full('2 Dec, 19:40', 'Safari on iPhone', '82.64.118.27', 'Single file', false),
+        full('28 Nov, 08:15', 'Safari on iPhone', '176.149.22.90', 'In the folder Summer 2026.zip', false),
+        full('14 Nov, 23:51', 'Firefox on Linux', '45.83.64.201', 'Single file', false),
+        full('3 Nov, 11:20', 'Chrome on Windows', '82.64.118.27', 'In the folder Summer 2026.zip', false)
+      ],
+      rowsC: [
+        part('9 Dec, 14:31', 'Chrome on Windows', '82.64.118.27', 'Single file', true, 38),
+        full('2 Dec, 19:44', 'Safari on iPhone', '82.64.118.27', 'In the folder Summer 2026.zip', false)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

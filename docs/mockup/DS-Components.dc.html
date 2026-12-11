@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vault – Design system: components</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0B110E}
+a{color:#7FE0B2}a:hover{color:#A6F0CB}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 4480px; box-sizing: border-box; padding: 48px; background: #0B110E; color: #E9F0EB; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; gap: 24px">
+
+<header style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.25; text-wrap: balance">Design system · Components</h1>
+<p style="margin: 0; font-size: 18px; color: #B4C3BA; max-width: 900px">Built with shadcn/ui on Base UI and themed with Commu's tokens. Every control is at least 44 px tall, text never goes below 13 px, and each sample below is shown at its real size.</p>
+</header>
+
+<!-- ============ BAND 1 ============ -->
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start">
+
+<!-- Column A -->
+<div style="display: flex; flex-direction: column; gap: 24px; min-width: 0">
+
+<section aria-labelledby="dsc-h-buttons" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-buttons" style="margin: 0; font-size: 24px; line-height: 1.25">Buttons</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">One primary action per screen. Danger only where something gets deleted.</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px"><button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Add files</button><span style="font-size: 13px; color: #9AAAA1">Primary</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px"><button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New folder</button><span style="font-size: 13px; color: #9AAAA1">Secondary</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px"><button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid #5A2A26; background: transparent; color: #FF8A80; font: 600 16px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Delete</button><span style="font-size: 13px; color: #9AAAA1">Danger</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px"><a href="#" style="min-height: 48px; display: inline-flex; align-items: center; font-weight: 600; color: #7FE0B2; text-decoration: underline; text-underline-offset: 3px">Show details</a><span style="font-size: 13px; color: #9AAAA1">Link</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px"><button type="button" aria-label="More actions" style="width: 48px; height: 48px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button><span style="font-size: 13px; color: #9AAAA1">Icon only</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px"><button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #1F5A43; background: transparent; color: #E9F0EB; font: 600 15px system-ui">Move to…</button><span style="font-size: 13px; color: #9AAAA1">Small pill</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px"><button type="button" disabled style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #22302A; color: #9AAAA1; font: 700 16px system-ui">Create account</button><span style="font-size: 13px; color: #9AAAA1">Disabled</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px"><button type="button" aria-busy="true" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui; display: inline-flex; align-items: center; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg>Opening…</button><span style="font-size: 13px; color: #9AAAA1">Busy</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px"><button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui; outline: 2px solid #7FE0B2; outline-offset: 3px">Sign in</button><span style="font-size: 13px; color: #9AAAA1">Keyboard focus</span></div>
+</div>
+</section>
+
+<section aria-labelledby="dsc-h-fields" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-fields" style="margin: 0; font-size: 24px; line-height: 1.25">Fields</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Label always visible above. Hints and errors sit right under the field.</p></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dsc-name" style="font-size: 15px; font-weight: 600">Your name</label>
+<input id="dsc-name" value="Marie" aria-describedby="dsc-name-hint" style="min-height: 48px; padding: 0 16px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46; color: #E9F0EB; font: inherit; box-sizing: border-box; width: 100%">
+<span id="dsc-name-hint" style="font-size: 14px; color: #9AAAA1">You sign in with it. Louis sees it on the admin page.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dsc-pw" style="font-size: 15px; font-weight: 600">Password</label>
+<div style="display: flex; align-items: center; gap: 4px; min-height: 52px; box-sizing: border-box; padding: 0 4px 0 16px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46">
+<input id="dsc-pw" type="password" value="velvet otter climbs rusty piano" style="flex: 1; min-width: 0; background: transparent; border: 0; color: #E9F0EB; font: inherit; outline: none">
+<button type="button" aria-controls="dsc-pw" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 15px system-ui">Show</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dsc-folder" style="font-size: 15px; font-weight: 600">Folder name</label>
+<input id="dsc-folder" value="Summer/2026" aria-invalid="true" aria-describedby="dsc-folder-err" style="min-height: 48px; padding: 0 16px; border-radius: 14px; background: #121A16; border: 2px solid #FF8A80; color: #E9F0EB; font: inherit; box-sizing: border-box; width: 100%">
+<span id="dsc-folder-err" style="display: flex; align-items: flex-start; gap: 6px; font-size: 14px; color: #FF8A80"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 3px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.5"></path></svg>A name can't contain /. Try "Summer 2026".</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dsc-search" style="font-size: 15px; font-weight: 600">Search</label>
+<div style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46; color: #9AAAA1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg><input id="dsc-search" placeholder="Search your files" style="flex: 1; min-width: 0; background: transparent; border: 0; color: #E9F0EB; font: inherit; outline: none"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dsc-space" style="font-size: 15px; font-weight: 600">Space</label>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<input id="dsc-space" type="number" value="100" min="1" aria-describedby="dsc-space-hint" style="width: 120px; min-height: 48px; padding: 0 16px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46; color: #E9F0EB; font: inherit; box-sizing: border-box; font-variant-numeric: tabular-nums">
+<div role="group" aria-label="Unit" style="display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46">
+<button type="button" aria-pressed="false" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #B4C3BA; font: 600 15px system-ui">MB</button>
+<button type="button" aria-pressed="true" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #1F5A43; background: #16382A; color: #E9F0EB; font: 700 15px system-ui">GB</button>
+<button type="button" aria-pressed="false" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #B4C3BA; font: 600 15px system-ui">TB</button>
+</div>
+</div>
+<span id="dsc-space-hint" style="font-size: 14px; color: #9AAAA1">At least 100 MB. It can be raised later, never lowered.</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="dsc-sort" style="font-size: 15px; font-weight: 600">Sort by</label>
+<div style="position: relative">
+<select id="dsc-sort" style="appearance: none; -webkit-appearance: none; width: 100%; min-height: 48px; padding: 0 44px 0 16px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46; color: #E9F0EB; font: inherit"><option>Name</option><option selected>Date added</option><option>Size</option><option>Kind</option></select>
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B4C3BA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; right: 16px; top: 15px; pointer-events: none"><path d="M6 9l6 6 6-6"></path></svg>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="dsc-h-menu" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-menu" style="margin: 0; font-size: 24px; line-height: 1.25">Context menu</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Right-click or the ⋯ button on a file. Delete always last, set apart.</p></div>
+<div role="menu" aria-label="IMG_4821.jpg" style="width: 260px; box-sizing: border-box; padding: 6px; border-radius: 14px; background: #1A241F; border: 1px solid #3E4F46; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column">
+<button type="button" role="menuitem" style="min-height: 44px; padding: 0 12px; border-radius: 10px; border: 0; background: #22302A; color: #E9F0EB; font: 500 16px system-ui; display: flex; align-items: center; gap: 12px; text-align: left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Open</button>
+<button type="button" role="menuitem" style="min-height: 44px; padding: 0 12px; border-radius: 10px; border: 0; background: transparent; color: #E9F0EB; font: 500 16px system-ui; display: flex; align-items: center; gap: 12px; text-align: left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"></path></svg>Download</button>
+<button type="button" role="menuitem" style="min-height: 44px; padding: 0 12px; border-radius: 10px; border: 0; background: transparent; color: #E9F0EB; font: 500 16px system-ui; display: flex; align-items: center; gap: 12px; text-align: left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Rename</button>
+<button type="button" role="menuitem" style="min-height: 44px; padding: 0 12px; border-radius: 10px; border: 0; background: transparent; color: #E9F0EB; font: 500 16px system-ui; display: flex; align-items: center; gap: 12px; text-align: left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M10 13h6M13.5 10.5L16 13l-2.5 2.5"></path></svg>Move to…</button>
+<div role="separator" style="height: 1px; background: #3E4F46; margin: 6px 4px"></div>
+<button type="button" role="menuitem" style="min-height: 44px; padding: 0 12px; border-radius: 10px; border: 0; background: transparent; color: #FF8A80; font: 600 16px system-ui; display: flex; align-items: center; gap: 12px; text-align: left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Delete</button>
+</div>
+</section>
+
+<section aria-labelledby="dsc-h-crumb" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-crumb" style="margin: 0; font-size: 24px; line-height: 1.25">Breadcrumb</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Where you are. On a phone it becomes one Back link.</p></div>
+<nav aria-label="Folder path" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 18px"><a href="#" style="text-decoration: none">My files</a><span aria-hidden="true" style="color: #5A7064">›</span><a href="#" style="text-decoration: none">Family</a><span aria-hidden="true" style="color: #5A7064">›</span><strong aria-current="page">Summer 2026</strong></nav>
+<a href="#" style="min-height: 44px; display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 600; text-decoration: none; align-self: flex-start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Family</a>
+</section>
+
+</div>
+
+<!-- Column B -->
+<div style="display: flex; flex-direction: column; gap: 24px; min-width: 0">
+
+<section aria-labelledby="dsc-h-meter" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-meter" style="margin: 0; font-size: 24px; line-height: 1.25">Password meter</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Rated by zxcvbn-ts as you type. Only Very strong unlocks the button.</p></div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><strong style="color: #FF8A80">Too weak</strong><span style="font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 14px; color: #9AAAA1">summer2026</span></div><div aria-hidden="true" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px"><span style="height: 8px; border-radius: 4px; background: #FF8A80"></span><span style="height: 8px; border-radius: 4px; background: #22302A"></span><span style="height: 8px; border-radius: 4px; background: #22302A"></span><span style="height: 8px; border-radius: 4px; background: #22302A"></span><span style="height: 8px; border-radius: 4px; background: #22302A"></span></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><strong style="color: #FF8A80">Weak</strong><span style="font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 14px; color: #9AAAA1">Marie1987!</span></div><div aria-hidden="true" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px"><span style="height: 8px; border-radius: 4px; background: #FF8A80"></span><span style="height: 8px; border-radius: 4px; background: #FF8A80"></span><span style="height: 8px; border-radius: 4px; background: #22302A"></span><span style="height: 8px; border-radius: 4px; background: #22302A"></span><span style="height: 8px; border-radius: 4px; background: #22302A"></span></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><strong style="color: #F0B866">Fair</strong><span style="font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 14px; color: #9AAAA1">blue house garden</span></div><div aria-hidden="true" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px"><span style="height: 8px; border-radius: 4px; background: #F0B866"></span><span style="height: 8px; border-radius: 4px; background: #F0B866"></span><span style="height: 8px; border-radius: 4px; background: #F0B866"></span><span style="height: 8px; border-radius: 4px; background: #22302A"></span><span style="height: 8px; border-radius: 4px; background: #22302A"></span></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><strong style="color: #F0B866">Strong</strong><span style="font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 14px; color: #9AAAA1">tango piano lighthouse</span></div><div aria-hidden="true" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px"><span style="height: 8px; border-radius: 4px; background: #F0B866"></span><span style="height: 8px; border-radius: 4px; background: #F0B866"></span><span style="height: 8px; border-radius: 4px; background: #F0B866"></span><span style="height: 8px; border-radius: 4px; background: #F0B866"></span><span style="height: 8px; border-radius: 4px; background: #22302A"></span></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><strong style="color: #7FE0B2">Very strong</strong><span style="font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 14px; color: #9AAAA1">velvet otter climbs rusty piano</span></div><div aria-hidden="true" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px"><span style="height: 8px; border-radius: 4px; background: #7FE0B2"></span><span style="height: 8px; border-radius: 4px; background: #7FE0B2"></span><span style="height: 8px; border-radius: 4px; background: #7FE0B2"></span><span style="height: 8px; border-radius: 4px; background: #7FE0B2"></span><span style="height: 8px; border-radius: 4px; background: #7FE0B2"></span></div></div>
+</div>
+<div style="padding: 12px 14px; border-radius: 12px; background: #1A241F; border: 1px solid #1F2A25; display: flex; flex-direction: column; gap: 4px; font-size: 14px"><strong style="font-size: 15px">Rule: at least 16 characters and Very strong</strong><span style="color: #B4C3BA">Four or five unusual words with spaces are easy to type and very hard to guess.</span></div>
+</section>
+
+<section aria-labelledby="dsc-h-choices" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-choices" style="margin: 0; font-size: 24px; line-height: 1.25">Choices</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Checkbox to confirm, switch for a setting, radio cards when each option has a cost.</p></div>
+<div style="display: flex; align-items: flex-start; gap: 12px"><input id="dsc-agree" type="checkbox" checked style="width: 22px; height: 22px; margin: 1px 0 0; accent-color: #7FE0B2; flex: none"><label for="dsc-agree" style="font-size: 15px">I understand nobody can recover my files if I forget my password.</label></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span id="dsc-remember-l" style="font-size: 15px">Remember my choice</span><button type="button" role="switch" aria-checked="true" aria-labelledby="dsc-remember-l" style="width: 52px; height: 32px; flex: none; border-radius: 16px; border: 0; padding: 3px; background: #7FE0B2; display: inline-flex; justify-content: flex-end"><span style="width: 26px; height: 26px; border-radius: 50%; background: #06140D"></span></button></div>
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<legend style="padding: 0 0 8px; font-size: 15px; font-weight: 600">Make 24 photos smaller</legend>
+<label for="dsc-lvl-orig" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46"><input id="dsc-lvl-orig" type="radio" name="dsc-level" style="width: 20px; height: 20px; margin: 0; accent-color: #7FE0B2; flex: none"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><strong style="font-size: 16px">Original</strong><span style="font-size: 14px; color: #9AAAA1">Keep them as taken</span></span><span style="font-size: 15px; font-variant-numeric: tabular-nums">96 MB</span></label>
+<label for="dsc-lvl-high" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #16382A; border: 2px solid #7FE0B2"><input id="dsc-lvl-high" type="radio" name="dsc-level" checked style="width: 20px; height: 20px; margin: 0; accent-color: #7FE0B2; flex: none"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><strong style="font-size: 16px">High (recommended)</strong><span style="font-size: 14px; color: #B4C3BA">3840 px, quality 85</span></span><span style="font-size: 15px; font-variant-numeric: tabular-nums; color: #7FE0B2; font-weight: 700">41 MB</span></label>
+<label for="dsc-lvl-med" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46"><input id="dsc-lvl-med" type="radio" name="dsc-level" style="width: 20px; height: 20px; margin: 0; accent-color: #7FE0B2; flex: none"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><strong style="font-size: 16px">Medium</strong><span style="font-size: 14px; color: #9AAAA1">2560 px, quality 80</span></span><span style="font-size: 15px; font-variant-numeric: tabular-nums">27 MB</span></label>
+<label for="dsc-lvl-small" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46"><input id="dsc-lvl-small" type="radio" name="dsc-level" style="width: 20px; height: 20px; margin: 0; accent-color: #7FE0B2; flex: none"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><strong style="font-size: 16px">Small</strong><span style="font-size: 14px; color: #9AAAA1">1920 px, quality 75</span></span><span style="font-size: 15px; font-variant-numeric: tabular-nums">17 MB</span></label>
+</fieldset>
+</section>
+
+<section aria-labelledby="dsc-h-meters" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-meters" style="margin: 0; font-size: 24px; line-height: 1.25">Space meters</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Mint while there is room, amber from 90 %, red when full.</p></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span><strong>312 GB</strong> <span style="color: #9AAAA1">of 500 GB</span></span><span style="color: #B4C3BA; font-variant-numeric: tabular-nums">62 %</span></div><div style="height: 8px; border-radius: 8px; background: #22302A; overflow: hidden"><div style="width: 62%; height: 100%; background: #7FE0B2"></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span><strong>188 GB</strong> <span style="color: #9AAAA1">of 200 GB</span></span><span style="color: #F0B866; font-weight: 600">Almost full</span></div><div style="height: 8px; border-radius: 8px; background: #22302A; overflow: hidden"><div style="width: 94%; height: 100%; background: #F0B866"></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span><strong>100 GB</strong> <span style="color: #9AAAA1">of 100 GB</span></span><span style="color: #FF8A80; font-weight: 600">Full</span></div><div style="height: 8px; border-radius: 8px; background: #22302A; overflow: hidden"><div style="width: 100%; height: 100%; background: #FF8A80"></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 2px; font-size: 15px"><span><strong>2.31 TB</strong> <span style="color: #9AAAA1">used · No limit</span></span><span style="font-size: 13px; color: #9AAAA1">Admin only: no meter, the 4.5 TB service cap still applies.</span></div>
+<div style="border-top: 1px solid #1F2A25; padding-top: 16px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600; color: #B4C3BA">Cache meter (admin only)</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; gap: 12px; font-size: 15px"><span><strong>64.2 GB</strong> <span style="color: #9AAAA1">of 100 GB cache</span></span><span style="color: #B4C3BA; font-variant-numeric: tabular-nums">64 %</span></div><div style="height: 8px; border-radius: 8px; background: #22302A; overflow: hidden"><div style="width: 64%; height: 100%; background: #7FE0B2"></div></div></div>
+<span style="font-size: 13px; color: #9AAAA1">Hit rate 87 % over 7 days · 16 050 pieces. Full is normal: the oldest pieces leave first.</span>
+</div>
+</section>
+
+<section aria-labelledby="dsc-h-seg" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-seg" style="margin: 0; font-size: 24px; line-height: 1.25">Segmented controls</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Two or three views of the same thing.</p></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #9AAAA1">Folder view</span>
+<div role="group" aria-label="Folder view" style="align-self: flex-start; display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46">
+<button type="button" aria-pressed="true" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #1F5A43; background: #16382A; color: #E9F0EB; font: 700 15px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7FE0B2" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="13" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="13" width="7" height="7" rx="1.5"></rect><rect x="13" y="13" width="7" height="7" rx="1.5"></rect></svg>Grid</button>
+<button type="button" aria-pressed="false" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #B4C3BA; font: 600 15px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"></path></svg>List</button>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #9AAAA1">Markdown file</span>
+<div role="group" aria-label="Markdown view" style="align-self: flex-start; display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46">
+<button type="button" aria-pressed="true" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #1F5A43; background: #16382A; color: #E9F0EB; font: 700 15px system-ui">Rendered</button>
+<button type="button" aria-pressed="false" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #B4C3BA; font: 600 15px system-ui">Source</button>
+</div></div>
+</section>
+
+</div>
+
+<!-- Column C -->
+<div style="display: flex; flex-direction: column; gap: 24px; min-width: 0">
+
+<section aria-labelledby="dsc-h-chips" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-chips" style="margin: 0; font-size: 24px; line-height: 1.25">Chips and badges</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">State in words and colour, never colour alone.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #9AAAA1">Member</span><div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #16382A; color: #7FE0B2; font-size: 14px; font-weight: 600"><span style="width: 8px; height: 8px; border-radius: 50%; background: #7FE0B2"></span>Active</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #33280F; color: #F0B866; font-size: 14px; font-weight: 600"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"></path></svg>Paused</span>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #9AAAA1">Invite</span><div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span style="display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: #15212D; color: #8EC5FF; font-size: 14px; font-weight: 600">Waiting · 6 days left</span>
+<span style="display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: #22302A; color: #B4C3BA; font-size: 14px; font-weight: 600">Used 2 Dec</span>
+<span style="display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: #2E1614; color: #FF8A80; font-size: 14px; font-weight: 600">Expired</span>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #9AAAA1">On a thumbnail</span><div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 12px; background: #2E3640">
+<span style="padding: 2px 7px; border-radius: 6px; background: rgba(6,20,13,.8); color: #E9F0EB; font: 600 13px system-ui">JPG</span>
+<span style="padding: 2px 7px; border-radius: 6px; background: rgba(6,20,13,.8); color: #E9F0EB; font: 600 13px system-ui">HEIC</span>
+<span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px; background: rgba(6,20,13,.8); color: #E9F0EB; font: 600 13px system-ui"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"></path></svg>4:12</span>
+<span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px; background: rgba(6,20,13,.8); color: #E9F0EB; font: 600 13px system-ui"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg>3:05</span>
+<span style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px; background: rgba(6,20,13,.8); color: #7FE0B2; font: 600 13px system-ui"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"></path></svg>Made smaller</span>
+</div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #9AAAA1">Selection on a card: off, on</span><div style="display: flex; gap: 12px">
+<div style="width: 150px; aspect-ratio: 4 / 3; border-radius: 12px; border: 1px solid #1F2A25; background: radial-gradient(circle at 30% 35%, rgba(240,184,102,.35), transparent 45%), #2B3A32; position: relative"><span style="position: absolute; right: 8px; top: 8px; width: 24px; height: 24px; box-sizing: border-box; border-radius: 7px; border: 2px solid rgba(233,240,235,.6); background: rgba(6,20,13,.35)"></span></div>
+<div style="width: 150px; aspect-ratio: 4 / 3; box-sizing: border-box; border-radius: 12px; border: 2px solid #7FE0B2; background: radial-gradient(circle at 65% 40%, rgba(142,197,255,.35), transparent 45%), #2E3640; position: relative"><span style="position: absolute; right: 8px; top: 8px; width: 24px; height: 24px; border-radius: 7px; background: #7FE0B2; color: #06140D; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span></div>
+</div></div>
+</section>
+
+<section aria-labelledby="dsc-h-upload" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-upload" style="margin: 0; font-size: 24px; line-height: 1.25">Upload rows</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">One row per file in the upload panel, in the order it happens.</p></div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Boat trip.mov</span><span style="font-size: 14px; color: #B4C3BA">Checking · 41 %</span><div style="height: 6px; border-radius: 6px; background: #22302A; overflow: hidden"><div style="width: 41%; height: 100%; background: #B4C3BA"></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Sunset dance.mp4</span><span style="font-size: 14px; color: #B4C3BA">Making smaller · 63 %</span><div style="height: 6px; border-radius: 6px; background: #22302A; overflow: hidden"><div style="width: 63%; height: 100%; background: #C9A2FF"></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">IMG_4901.jpg</span><span style="font-size: 14px; color: #B4C3BA">Locking and sending · 48 %</span><div style="height: 6px; border-radius: 6px; background: #22302A; overflow: hidden"><div style="width: 48%; height: 100%; background: #7FE0B2"></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">IMG_4902.jpg</span><span style="font-size: 14px; color: #9AAAA1">Waiting</span><div style="height: 6px; border-radius: 6px; background: #22302A"></div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Grandma 80th.mov</span><span style="font-size: 14px; color: #F0B866">Paused: no connection · resumes on its own</span><div style="height: 6px; border-radius: 6px; background: #22302A; overflow: hidden"><div style="width: 30%; height: 100%; background: #9AAAA1"></div></div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">IMG_4821.jpg</span><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #7FE0B2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>Done</span><div style="height: 6px; border-radius: 6px; background: #7FE0B2"></div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">IMG_4821 (1).jpg</span><span style="font-size: 14px; color: #F0B866">Already in Summer 2026 · skipped</span><div style="height: 6px; border-radius: 6px; background: #F0B866"></div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Wedding raw.mkv</span><span style="font-size: 14px; color: #FF8A80">Too big: 24.3 GB, the limit is 20 GB</span><div style="height: 6px; border-radius: 6px; background: #FF8A80"></div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Holiday 4K.mov</span><span style="font-size: 14px; color: #FF8A80">Not enough space: needs 6.2 GB, 1.2 GB left</span><div style="height: 6px; border-radius: 6px; background: #FF8A80"></div></div>
+</div>
+</section>
+
+<section aria-labelledby="dsc-h-banners" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-banners" style="margin: 0; font-size: 24px; line-height: 1.25">Banners</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Above the content while the situation lasts. Never dismissed by mistake.</p></div>
+<div role="status" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #33280F; border: 1px solid #5A4618; color: #F7D9A6"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="M10 9v6M14 9v6"></path></svg><span style="display: flex; flex-direction: column; font-size: 14px"><strong style="font-size: 15px">Your account is paused</strong>Louis paused your account. You can still open, download, rename, move and delete your files, but you can't add new ones.</span></div>
+<div role="status" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #1A241F; border: 1px solid #3E4F46; color: #E9F0EB"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B4C3BA" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M2 8.5a15 15 0 0 1 4-2.4M10.5 5.1A15 15 0 0 1 22 8.5M5 12.5a10 10 0 0 1 3-1.9M16 10.6a10 10 0 0 1 3 1.9M8.5 16a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"></path></svg><span style="display: flex; flex-direction: column; font-size: 14px; color: #B4C3BA"><strong style="font-size: 15px; color: #E9F0EB">No connection</strong>Uploads continue on their own when you're back.</span></div>
+<div role="status" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #33280F; border: 1px solid #5A4618; color: #F7D9A6"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4M12 17v.5"></path></svg><span style="display: flex; flex-direction: column; font-size: 14px"><strong style="font-size: 15px">Your space is almost full</strong>188 GB of 200 GB used. Ask Louis for more space.</span></div>
+<div role="alert" style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #2E1614; border: 1px solid #5A2A26; color: #FFC2BC"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.5"></path></svg><span style="display: flex; flex-direction: column; font-size: 14px"><strong style="font-size: 15px">Vault is full</strong>Vault is full, so nobody can add files right now. Ask Louis to make room.</span></div>
+<div role="status" style="display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 14px; background: #16382A; border: 1px solid #1F5A43; color: #E9F0EB"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7FE0B2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"></path></svg><span style="flex: 1; font-size: 15px">A new version of Vault is ready.</span><button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 22px; border: 0; background: #7FE0B2; color: #06140D; font: 700 15px system-ui">Reload</button></div>
+</section>
+
+</div>
+</div>
+
+<!-- ============ BAND 2 ============ -->
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start">
+
+<div style="display: flex; flex-direction: column; gap: 24px; min-width: 0">
+<section aria-labelledby="dsc-h-dialog" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-dialog" style="margin: 0; font-size: 24px; line-height: 1.25">Dialog</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Only to confirm or to ask for one or two values.</p></div>
+<div role="dialog" aria-labelledby="dsc-dlg-t" style="background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 12px">
+<h3 id="dsc-dlg-t" style="margin: 0; font-size: 22px; line-height: 1.3; text-wrap: balance">Delete 2 items?</h3>
+<p style="margin: 0; font-size: 16px; color: #B4C3BA">They stay in Recently deleted for 12 hours, then they are gone for good.</p>
+<div style="display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding-top: 8px">
+<button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Cancel</button>
+<button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 0; background: #FF8A80; color: #2E1614; font: 700 16px system-ui">Delete</button>
+</div>
+</div>
+<p style="margin: 0; font-size: 14px; color: #9AAAA1">Title says what will happen. The text says how to undo it. The safe choice comes first.</p>
+</section>
+
+<section aria-labelledby="dsc-h-toasts" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-toasts" style="margin: 0; font-size: 24px; line-height: 1.25">Toasts</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Bottom of the screen, 5 seconds, one line (sonner).</p></div>
+<div role="status" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #1A241F; border: 1px solid #3E4F46; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7FE0B2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7"></path></svg><span style="flex: 1">Moved 3 files</span><a href="#" style="font-weight: 700">Undo</a></div>
+<div role="status" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #1A241F; border: 1px solid #3E4F46; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7FE0B2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12.5l4.5 4.5L19 7"></path></svg><span style="flex: 1">Restored 2 items</span></div>
+<div role="status" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #1A241F; border: 1px solid #3E4F46; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7FE0B2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg><span style="flex: 1">Copied invite link</span></div>
+<div role="alert" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #1A241F; border: 1px solid #5A2A26; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF8A80" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.5"></path></svg><span style="flex: 1">Couldn't reach Vault</span><a href="#" style="font-weight: 700">Try again</a></div>
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 24px; min-width: 0">
+<section aria-labelledby="dsc-h-sheet" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-sheet" style="margin: 0; font-size: 24px; line-height: 1.25">Phone bottom sheet</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Replaces menus and dialogs on phones. Swipe down or Cancel to close.</p></div>
+<div role="dialog" aria-labelledby="dsc-sheet-t" style="background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px 20px 0 0; padding: 10px 16px 20px; display: flex; flex-direction: column; gap: 4px">
+<span aria-hidden="true" style="align-self: center; width: 36px; height: 5px; border-radius: 3px; background: #3E4F46; margin-bottom: 8px"></span>
+<div style="display: flex; flex-direction: column; padding: 0 4px 8px; border-bottom: 1px solid #1F2A25; margin-bottom: 4px"><strong id="dsc-sheet-t" style="font-size: 17px">IMG_4821.jpg</strong><span style="font-size: 14px; color: #9AAAA1">4.2 MB · 14 Jul · Summer 2026</span></div>
+<button type="button" style="min-height: 52px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: #E9F0EB; font: 500 17px system-ui; display: flex; align-items: center; gap: 14px; text-align: left"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Open</button>
+<button type="button" style="min-height: 52px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: #E9F0EB; font: 500 17px system-ui; display: flex; align-items: center; gap: 14px; text-align: left"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"></path></svg>Download</button>
+<button type="button" style="min-height: 52px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: #E9F0EB; font: 500 17px system-ui; display: flex; align-items: center; gap: 14px; text-align: left"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>Rename</button>
+<button type="button" style="min-height: 52px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: #E9F0EB; font: 500 17px system-ui; display: flex; align-items: center; gap: 14px; text-align: left"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M10 13h6M13.5 10.5L16 13l-2.5 2.5"></path></svg>Move to…</button>
+<button type="button" style="min-height: 52px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: #FF8A80; font: 600 17px system-ui; display: flex; align-items: center; gap: 14px; text-align: left"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>Delete</button>
+<button type="button" style="margin-top: 8px; min-height: 52px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 17px system-ui">Cancel</button>
+</div>
+</section>
+
+<section aria-labelledby="dsc-h-tip" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-tip" style="margin: 0; font-size: 24px; line-height: 1.25">Tooltip and avatars</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Tooltips only name icon buttons; never hide information in them.</p></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 40px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+<span role="tooltip" id="dsc-tip" style="position: relative; padding: 6px 10px; border-radius: 10px; background: #1A241F; border: 1px solid #3E4F46; font-size: 13px; color: #E9F0EB">Download</span>
+<button type="button" aria-label="Download" aria-describedby="dsc-tip" style="width: 48px; height: 48px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5M5 20h14"></path></svg></button>
+</div>
+<div style="display: flex; gap: 20px">
+<span style="display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="width: 40px; height: 40px; border-radius: 50%; background: #1F5A43; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">M</span><span style="font-size: 13px; color: #9AAAA1">Member</span></span>
+<span style="display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="position: relative; width: 40px; height: 40px; border-radius: 50%; background: #7FE0B2; color: #06140D; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">L<span style="position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: #121A16; border: 2px solid #121A16; display: inline-flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7FE0B2" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path></svg></span></span><span style="font-size: 13px; color: #9AAAA1">Admin</span></span>
+<span style="display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="width: 40px; height: 40px; box-sizing: border-box; border-radius: 50%; background: #1A241F; border: 2px dashed #5A4618; color: #9AAAA1; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">J</span><span style="font-size: 13px; color: #F0B866">Paused</span></span>
+</div>
+</div>
+</section>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 24px; min-width: 0">
+<section aria-labelledby="dsc-h-table" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-table" style="margin: 0; font-size: 24px; line-height: 1.25">Table</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Admin only. Numbers right-aligned, same width digits.</p></div>
+<div style="overflow-x: auto"><table style="width: 100%; border-collapse: collapse; font-size: 15px">
+<thead><tr style="color: #9AAAA1; font-size: 13px; text-align: left"><th scope="col" style="padding: 8px 8px 8px 0; font-weight: 600">Name</th><th scope="col" style="padding: 8px; font-weight: 600; text-align: right">Used</th><th scope="col" style="padding: 8px; font-weight: 600; text-align: right">Files</th><th scope="col" style="padding: 8px 0 8px 8px; font-weight: 600; text-align: right">Cost</th></tr></thead>
+<tbody>
+<tr style="border-top: 1px solid #1F2A25"><td style="padding: 12px 8px 12px 0; font-weight: 600">Marie</td><td style="padding: 12px 8px; text-align: right; font-variant-numeric: tabular-nums">312 GB</td><td style="padding: 12px 8px; text-align: right; font-variant-numeric: tabular-nums">18 950</td><td style="padding: 12px 0 12px 8px; text-align: right; font-variant-numeric: tabular-nums">€1.20</td></tr>
+<tr style="border-top: 1px solid #1F2A25"><td style="padding: 12px 8px 12px 0; font-weight: 600">Paul</td><td style="padding: 12px 8px; text-align: right; font-variant-numeric: tabular-nums; color: #F0B866">188 GB</td><td style="padding: 12px 8px; text-align: right; font-variant-numeric: tabular-nums">9 812</td><td style="padding: 12px 0 12px 8px; text-align: right; font-variant-numeric: tabular-nums">€0.72</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section aria-labelledby="dsc-h-drop" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-drop" style="margin: 0; font-size: 24px; line-height: 1.25">Drop zone</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Covers the folder while files are dragged over the window.</p></div>
+<div style="min-height: 180px; box-sizing: border-box; border-radius: 16px; border: 2px dashed #7FE0B2; background: rgba(127,224,178,.06); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; text-align: center">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#7FE0B2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>
+<strong style="font-size: 18px">Drop to add to Summer 2026</strong>
+<span style="font-size: 14px; color: #B4C3BA">Folders keep their structure</span>
+</div>
+</section>
+
+<section aria-labelledby="dsc-h-empty" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-empty" style="margin: 0; font-size: 24px; line-height: 1.25">Empty state</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">One line of what this place is for, one action.</p></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 0; text-align: center">
+<span style="width: 64px; height: 64px; border-radius: 50%; background: #1A241F; display: inline-flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7FE0B2" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></span>
+<strong style="font-size: 19px">This folder is empty</strong>
+<span style="font-size: 15px; color: #B4C3BA">Drop files here, or add them from your device.</span>
+<button type="button" style="margin-top: 6px; min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path></svg>Add files</button>
+</div>
+</section>
+</div>
+</div>
+
+<!-- ============ BAND 3 ============ -->
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start">
+
+<section aria-labelledby="dsc-h-compare" style="grid-column: span 2; background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-compare" style="margin: 0; font-size: 24px; line-height: 1.25">Before and after</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Used when making photos smaller (react-compare-slider). Drag the line to compare.</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="position: relative; width: 560px; max-width: 100%; height: 380px; border-radius: 14px; overflow: hidden; background: radial-gradient(circle at 32% 36%, rgba(240,184,102,.5), transparent 38%), radial-gradient(circle at 70% 62%, rgba(142,197,255,.35), transparent 44%), radial-gradient(circle at 50% 100%, rgba(127,224,178,.18), transparent 50%), linear-gradient(160deg, #2E3640, #3A3330)">
+<div aria-hidden="true" style="position: absolute; inset: 0; clip-path: inset(0 0 0 50%); background: radial-gradient(circle at 32% 36%, rgba(240,184,102,.46), transparent 38%), radial-gradient(circle at 70% 62%, rgba(142,197,255,.32), transparent 44%), radial-gradient(circle at 50% 100%, rgba(127,224,178,.16), transparent 50%), linear-gradient(160deg, #2C343D, #37312E)"></div>
+<span style="position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 8px; background: rgba(6,20,13,.8); font-size: 14px; font-weight: 600">Original · 4.2 MB</span>
+<span style="position: absolute; right: 12px; top: 12px; padding: 4px 10px; border-radius: 8px; background: rgba(6,20,13,.8); font-size: 14px; font-weight: 600; color: #7FE0B2">High · 1.6 MB</span>
+<span aria-hidden="true" style="position: absolute; left: 279px; top: 0; bottom: 0; width: 2px; background: #E9F0EB"></span>
+<button type="button" aria-label="Drag to compare before and after" style="position: absolute; left: 258px; top: 168px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #E9F0EB; background: #06140D; color: #E9F0EB; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,.5)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"></path></svg></button>
+</div>
+<div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div role="group" aria-label="Zoom" style="align-self: flex-start; display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46">
+<button type="button" aria-pressed="false" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: #B4C3BA; font: 600 15px system-ui">Fit</button>
+<button type="button" aria-pressed="true" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #1F5A43; background: #16382A; color: #E9F0EB; font: 700 15px system-ui">100 %</button>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 15px">
+<dt style="color: #9AAAA1">Original</dt><dd style="margin: 0; font-variant-numeric: tabular-nums">4.2 MB · 4032 × 3024</dd>
+<dt style="color: #9AAAA1">High</dt><dd style="margin: 0; font-variant-numeric: tabular-nums; color: #7FE0B2">1.6 MB · 3840 × 2880</dd>
+<dt style="color: #9AAAA1">Saved</dt><dd style="margin: 0; font-variant-numeric: tabular-nums">62 %</dd>
+</dl>
+<p style="margin: 0; font-size: 14px; color: #B4C3BA">Zoom to 100 % to check faces and text. The comparison happens on this device; nothing is sent until you choose.</p>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="dsc-h-skel" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-skel" style="margin: 0; font-size: 24px; line-height: 1.25">Loading</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Grey shapes where cards will be, while the folder unlocks. Never a spinner over the whole page.</p></div>
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="border-radius: 14px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden"><div style="aspect-ratio: 4 / 3; background: #1A241F"></div><div style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px"><span style="height: 12px; width: 80%; border-radius: 6px; background: #22302A"></span><span style="height: 10px; width: 50%; border-radius: 6px; background: #22302A"></span></div></div>
+<div style="border-radius: 14px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden"><div style="aspect-ratio: 4 / 3; background: #1A241F"></div><div style="padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px"><span style="height: 12px; width: 65%; border-radius: 6px; background: #22302A"></span><span style="height: 10px; width: 40%; border-radius: 6px; background: #22302A"></span></div></div>
+</div>
+<p role="status" style="margin: 0; font-size: 14px; color: #B4C3BA">Opening Summer 2026…</p>
+</section>
+</div>
+
+<!-- ============ BAND 4 ============ -->
+<section aria-labelledby="dsc-h-player" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-player" style="margin: 0; font-size: 24px; line-height: 1.25">Music player bar</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">Pinned to the bottom while something plays; keeps playing while you browse. On phones it shrinks to the mini player above the tab bar.</p></div>
+<div role="region" aria-label="Music player" style="min-height: 72px; box-sizing: border-box; border-radius: 14px; background: #0E1512; border: 1px solid #1F2A25; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<span style="width: 44px; height: 44px; border-radius: 10px; background: #2D1A24; display: inline-flex; align-items: center; justify-content: center; color: #F7A6C8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg></span>
+<span style="display: flex; flex-direction: column"><strong style="font-size: 15px">Clair de lune</strong><span style="font-size: 13px; color: #9AAAA1">Music › Piano · 3 of 12</span></span>
+<button type="button" aria-label="Previous" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: #E9F0EB; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-8 6 8 6zM6 6v12"></path></svg></button>
+<button type="button" aria-label="Pause" style="width: 48px; height: 48px; border-radius: 50%; border: 0; background: #7FE0B2; color: #06140D; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M8 5v14M16 5v14"></path></svg></button>
+<button type="button" aria-label="Next" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: #E9F0EB; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l8 6-8 6zM18 6v12"></path></svg></button>
+<span style="flex: 1 1 240px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #9AAAA1; font-variant-numeric: tabular-nums">1:42<span style="flex: 1; height: 4px; border-radius: 4px; background: #22302A"><span style="display: block; width: 32%; height: 100%; border-radius: 4px; background: #7FE0B2"></span></span>5:20</span>
+<button type="button" aria-label="Shuffle" aria-pressed="false" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: #B4C3BA; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg></button>
+<button type="button" aria-label="Repeat playlist" aria-pressed="true" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #16382A; color: #7FE0B2; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"></path></svg></button>
+</div>
+</section>
+
+<!-- ============ BAND 5 ============ -->
+<section aria-labelledby="dsc-h-dlrow" style="background: #121A16; border: 1px solid #1F2A25; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 id="dsc-h-dlrow" style="margin: 0; font-size: 24px; line-height: 1.25">Download history row</h2><p style="margin: 0; font-size: 14px; color: #9AAAA1">One line per download in a file's Details. Date and time, an outcome chip with words, then device and address, then how it was downloaded. The row for the device in your hands says "This device".</p></div>
+<div style="width: 420px; max-width: 100%; box-sizing: border-box; padding: 4px 20px; border-radius: 14px; background: #0E1512; border: 1px solid #1F2A25">
+<div style="padding: 12px 0; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><span style="display: flex; align-items: center; gap: 8px"><strong style="font-size: 15px; white-space: nowrap">9 Dec, 14:02</strong><span style="padding: 0 8px; border-radius: 8px; background: #16382A; border: 1px solid #1F5A43; color: #7FE0B2; font-size: 13px; line-height: 20px; white-space: nowrap">This device</span></span><span style="padding: 0 10px; border-radius: 999px; background: #16382A; border: 1px solid #1F5A43; color: #7FE0B2; font-size: 13px; line-height: 22px; white-space: nowrap">Complete</span></div>
+<span style="font-size: 13px; line-height: 1.45; color: #B4C3BA">Chrome on Windows · 82.64.118.27</span>
+<span style="font-size: 13px; line-height: 1.45; color: #9AAAA1">Single file</span>
+</div>
+<div style="border-top: 1px solid #1F2A25; padding: 12px 0; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><strong style="font-size: 15px; white-space: nowrap">2 Dec, 19:44</strong><span style="padding: 0 10px; border-radius: 999px; background: #33280F; border: 1px solid #5A4618; color: #F0B866; font-size: 13px; line-height: 22px; white-space: nowrap">Partial, 38 %</span></div>
+<span style="font-size: 13px; line-height: 1.45; color: #B4C3BA">Safari on iPhone · 176.149.22.90</span>
+<span style="font-size: 13px; line-height: 1.45; color: #9AAAA1">In the folder Summer 2026.zip</span>
+</div>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4480}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

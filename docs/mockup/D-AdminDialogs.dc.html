@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vault – Admin actions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0B110E}
+a{color:#7FE0B2}a:hover{color:#A6F0CB}
+</style>
+</helmet>
+<div style="width: 1440px; height: 2400px; box-sizing: border-box; padding: 48px; background: #0B110E; color: #E9F0EB; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.2">Admin actions</h1>
+<p style="margin: 0; font-size: 16px; color: #9AAAA1; max-width: 900px">Inviting, raising space, pausing and resuming, the cache, and the situations the admin can meet. Only Louis sees these. Dialogs open over the Admin page.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; align-items: start">
+
+<section aria-labelledby="ad-c1" style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<span id="ad-c1" style="font-size: 14px; color: #9AAAA1">Inviting someone</span>
+<div role="dialog" aria-labelledby="ad-t1" style="background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 16px">
+<h2 id="ad-t1" style="margin: 0; font-size: 22px">Invite someone</h2>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="ad-note" style="font-size: 15px; font-weight: 600">Who is it for? <span style="font-weight: 400; color: #9AAAA1">(only you see this)</span></label><input id="ad-note" value="For Hugo" style="min-height: 48px; padding: 0 16px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46; color: #E9F0EB; font: inherit"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="ad-space" style="font-size: 15px; font-weight: 600">Their space</label>
+<div style="display: flex; gap: 8px"><input id="ad-space" inputmode="decimal" value="100" style="flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46; color: #E9F0EB; font: inherit; font-variant-numeric: tabular-nums"><span role="group" aria-label="Unit" style="display: inline-flex; border-radius: 14px; border: 1px solid #3E4F46; overflow: hidden"><button type="button" aria-pressed="false" style="min-width: 52px; border: 0; background: transparent; color: #B4C3BA; font: 600 15px system-ui">MB</button><button type="button" aria-pressed="true" style="min-width: 52px; border: 0; background: #16382A; color: #E9F0EB; font: 700 15px system-ui; box-shadow: inset 0 0 0 1px #1F5A43">GB</button><button type="button" aria-pressed="false" style="min-width: 52px; border: 0; background: transparent; color: #B4C3BA; font: 600 15px system-ui">TB</button></span></div>
+<span style="font-size: 14px; color: #9AAAA1">At least 100 MB. You can raise it later, never lower it.</span></div>
+<span style="font-size: 14px; color: #B4C3BA; display: inline-flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>Valid for 7 days, works once</span>
+<div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Cancel</button><button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui">Create invite</button></div>
+</div>
+</section>
+
+<section aria-labelledby="ad-c2" style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<span id="ad-c2" style="font-size: 14px; color: #9AAAA1">The invite is ready</span>
+<div role="dialog" aria-labelledby="ad-t2" style="background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 40px; height: 40px; border-radius: 50%; background: #16382A; color: #7FE0B2; display: inline-flex; align-items: center; justify-content: center; flex: none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><h2 id="ad-t2" style="margin: 0; font-size: 22px">Invite for Hugo is ready</h2></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="ad-link" style="font-size: 15px; font-weight: 600">Invite link</label>
+<div style="display: flex; gap: 8px"><textarea id="ad-link" readonly rows="2" style="flex: 1; min-width: 0; min-height: 48px; padding: 10px 14px; resize: none; word-break: break-all; line-height: 1.4; box-sizing: border-box; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46; color: #E9F0EB; font: 15px ui-monospace, 'SF Mono', Menlo, Consolas, monospace">files.arysociety.com/join#k3P9-wQ7d-Lm2x-8hTe</textarea><button type="button" style="min-height: 48px; padding: 0 16px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg>Copy</button></div></div>
+<div style="background: #33280F; border: 1px solid #5A4618; color: #F7D9A6; border-radius: 14px; padding: 12px 16px; font-size: 15px">Send it privately: anyone with this link can join once, until 16 Dec.</div>
+<span style="font-size: 14px; color: #9AAAA1">Hugo gets 100 GB. You'll find the link under Invites until it's used.</span>
+<div style="display: flex; justify-content: flex-end"><button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Done</button></div>
+</div>
+</section>
+
+<section aria-labelledby="ad-c3" style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<span id="ad-c3" style="font-size: 14px; color: #9AAAA1">Space below the minimum</span>
+<div role="dialog" aria-labelledby="ad-t3" style="background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 16px">
+<h2 id="ad-t3" style="margin: 0; font-size: 22px">Invite someone</h2>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="ad-space-bad" style="font-size: 15px; font-weight: 600">Their space</label>
+<div style="display: flex; gap: 8px"><input id="ad-space-bad" inputmode="decimal" value="50" aria-invalid="true" aria-describedby="ad-space-bad-msg" style="flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border-radius: 14px; background: #121A16; border: 2px solid #FF8A80; color: #E9F0EB; font: inherit"><span role="group" aria-label="Unit" style="display: inline-flex; border-radius: 14px; border: 1px solid #3E4F46; overflow: hidden"><button type="button" aria-pressed="true" style="min-width: 52px; border: 0; background: #16382A; color: #E9F0EB; font: 700 15px system-ui; box-shadow: inset 0 0 0 1px #1F5A43">MB</button><button type="button" aria-pressed="false" style="min-width: 52px; border: 0; background: transparent; color: #B4C3BA; font: 600 15px system-ui">GB</button><button type="button" aria-pressed="false" style="min-width: 52px; border: 0; background: transparent; color: #B4C3BA; font: 600 15px system-ui">TB</button></span></div>
+<span id="ad-space-bad-msg" style="font-size: 14px; color: #FF8A80; display: inline-flex; align-items: center; gap: 6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5h.01"></path></svg>At least 100 MB.</span></div>
+<div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Cancel</button><button type="button" disabled style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #22302A; color: #9AAAA1; font: 700 16px system-ui">Create invite</button></div>
+</div>
+</section>
+
+<section aria-labelledby="ad-c4" style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<span id="ad-c4" style="font-size: 14px; color: #9AAAA1">Raising a member's space</span>
+<div role="dialog" aria-labelledby="ad-t4" style="background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 16px">
+<h2 id="ad-t4" style="margin: 0; font-size: 22px">Raise Paul's space</h2>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 15px"><span style="color: #B4C3BA">Now: <strong style="color: #E9F0EB">200 GB</strong>, 188 GB used</span><span style="height: 6px; border-radius: 6px; background: #22302A; overflow: hidden"><span style="display: block; width: 94%; height: 100%; background: #F0B866"></span></span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="ad-raise" style="font-size: 15px; font-weight: 600">New space</label>
+<div style="display: flex; gap: 8px"><input id="ad-raise" inputmode="decimal" value="300" style="flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46; color: #E9F0EB; font: inherit"><span role="group" aria-label="Unit" style="display: inline-flex; border-radius: 14px; border: 1px solid #3E4F46; overflow: hidden"><button type="button" aria-pressed="false" style="min-width: 52px; border: 0; background: transparent; color: #B4C3BA; font: 600 15px system-ui">MB</button><button type="button" aria-pressed="true" style="min-width: 52px; border: 0; background: #16382A; color: #E9F0EB; font: 700 15px system-ui; box-shadow: inset 0 0 0 1px #1F5A43">GB</button><button type="button" aria-pressed="false" style="min-width: 52px; border: 0; background: transparent; color: #B4C3BA; font: 600 15px system-ui">TB</button></span></div>
+<span style="font-size: 14px; color: #9AAAA1">Space can only go up.</span></div>
+<div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Cancel</button><button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui">Raise to 300 GB</button></div>
+</div>
+</section>
+
+<section aria-labelledby="ad-c5" style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<span id="ad-c5" style="font-size: 14px; color: #9AAAA1">Trying to lower it</span>
+<div role="dialog" aria-labelledby="ad-t5" style="background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 16px">
+<h2 id="ad-t5" style="margin: 0; font-size: 22px">Raise Paul's space</h2>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 15px"><span style="color: #B4C3BA">Now: <strong style="color: #E9F0EB">200 GB</strong>, 188 GB used</span><span style="height: 6px; border-radius: 6px; background: #22302A; overflow: hidden"><span style="display: block; width: 94%; height: 100%; background: #F0B866"></span></span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="ad-lower" style="font-size: 15px; font-weight: 600">New space</label>
+<div style="display: flex; gap: 8px"><input id="ad-lower" inputmode="decimal" value="150" aria-invalid="true" aria-describedby="ad-lower-msg" style="flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border-radius: 14px; background: #121A16; border: 2px solid #FF8A80; color: #E9F0EB; font: inherit"><span role="group" aria-label="Unit" style="display: inline-flex; border-radius: 14px; border: 1px solid #3E4F46; overflow: hidden"><button type="button" aria-pressed="false" style="min-width: 52px; border: 0; background: transparent; color: #B4C3BA; font: 600 15px system-ui">MB</button><button type="button" aria-pressed="true" style="min-width: 52px; border: 0; background: #16382A; color: #E9F0EB; font: 700 15px system-ui; box-shadow: inset 0 0 0 1px #1F5A43">GB</button><button type="button" aria-pressed="false" style="min-width: 52px; border: 0; background: transparent; color: #B4C3BA; font: 600 15px system-ui">TB</button></span></div>
+<span id="ad-lower-msg" style="font-size: 14px; color: #FF8A80; display: inline-flex; align-items: flex-start; gap: 6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 3px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5h.01"></path></svg>Paul already has 200 GB. Space can only go up.</span></div>
+<div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Cancel</button><button type="button" disabled style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #22302A; color: #9AAAA1; font: 700 16px system-ui">Raise</button></div>
+</div>
+</section>
+
+<section aria-labelledby="ad-c6" style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<span id="ad-c6" style="font-size: 14px; color: #9AAAA1">Pausing an account</span>
+<div role="dialog" aria-labelledby="ad-t6" style="background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 16px">
+<h2 id="ad-t6" style="margin: 0; font-size: 22px">Pause Jo's account?</h2>
+<p style="margin: 0; font-size: 16px; color: #B4C3BA">Jo will still be able to open, download, rename, move and delete files, but not add new ones. You can resume any time.</p>
+<p style="margin: 0; font-size: 14px; color: #9AAAA1">Nothing is deleted. Jo sees a note saying the account is paused.</p>
+<div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Cancel</button><button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #F0B866; color: #1F1606; font: 700 16px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M9 5v14M15 5v14"></path></svg>Pause account</button></div>
+</div>
+</section>
+
+<section aria-labelledby="ad-c7" style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<span id="ad-c7" style="font-size: 14px; color: #9AAAA1">Resuming it</span>
+<div role="dialog" aria-labelledby="ad-t7" style="background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 16px">
+<h2 id="ad-t7" style="margin: 0; font-size: 22px">Resume Jo's account?</h2>
+<p style="margin: 0; font-size: 16px; color: #B4C3BA">Jo can add files again, up to 100 GB (12 GB used).</p>
+<div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Cancel</button><button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg>Resume account</button></div>
+</div>
+<div role="status" style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: #1A241F; border: 1px solid #3E4F46; box-shadow: 0 16px 40px rgba(0,0,0,.55); font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7FE0B2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>Jo's account is active again.</div>
+</section>
+
+<section aria-labelledby="ad-c8" style="grid-column: span 2; display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<span id="ad-c8" style="font-size: 14px; color: #9AAAA1">Vault reached its limit (the hard cap on the whole service)</span>
+<div style="padding: 20px; border-radius: 16px; background: #121A16; border: 1px solid #1F2A25; display: flex; flex-direction: column; gap: 16px">
+<div role="alert" style="background: #2E1614; border: 1px solid #5A2A26; color: #FFC2BC; border-radius: 14px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; font-size: 15px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF8A80" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5h.01"></path></svg><span><strong style="color: #FFDAD6">Vault reached its 4.5 TB limit. Nobody can add files.</strong> Free space, or move to a bigger box, then raise the Vault limit in the server's settings file.</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="padding: 18px 20px; border-radius: 16px; background: #0E1512; border: 1px solid #5A2A26; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #9AAAA1">Files stored</span><span style="font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2">4.50 TB</span><span style="font-size: 13px; color: #FF8A80; display: inline-flex; align-items: center; gap: 6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5h.01"></path></svg>Full: 100 % of the 4.5 TB limit</span><span style="margin-top: 6px; height: 6px; border-radius: 6px; background: #22302A; overflow: hidden"><span style="display: block; width: 100%; height: 100%; background: #FF8A80"></span></span></div>
+<div style="padding: 18px 20px; border-radius: 16px; background: #0E1512; border: 1px solid #1F2A25; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #9AAAA1">Box used</span><span style="font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2">92 %</span><span style="font-size: 13px; color: #9AAAA1">4.62 of 5 TB, snapshots included</span></div>
+<div style="padding: 18px 20px; border-radius: 16px; background: #0E1512; border: 1px solid #1F2A25; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 14px; color: #9AAAA1">Next box</span><span style="font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2">BX31</span><span style="font-size: 13px; color: #9AAAA1">10 TB · €20.80/month · files stay in place</span></div>
+</div>
+<p style="margin: 0; font-size: 14px; color: #9AAAA1">Members see "Vault is full, so nobody can add files right now. Ask Louis to make room." when they try to add. Opening and downloading keep working.</p>
+</div>
+</section>
+
+<section aria-labelledby="ad-c9" style="grid-column: span 2; display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<span id="ad-c9" style="font-size: 14px; color: #9AAAA1">First day: nobody invited yet</span>
+<div style="border-radius: 16px; background: #121A16; border: 1px solid #1F2A25; overflow: hidden">
+<div style="padding: 16px 20px; border-bottom: 1px solid #1F2A25"><h2 style="margin: 0; font-size: 19px">Members</h2></div>
+<div style="padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+<span style="width: 56px; height: 56px; border-radius: 16px; background: #16382A; color: #7FE0B2; display: inline-flex; align-items: center; justify-content: center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M18 8v6M15 11h6"></path></svg></span>
+<h3 style="margin: 0; font-size: 19px">Only you so far</h3>
+<p style="margin: 0; font-size: 16px; color: #B4C3BA; max-width: 460px">Create an invite link for each person, with the space they get. They choose their own name and password.</p>
+<button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui; display: inline-flex; align-items: center; gap: 8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Invite someone</button>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="ad-c10" style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<span id="ad-c10" style="font-size: 14px; color: #9AAAA1">The admin's own row</span>
+<div style="border-radius: 16px; background: #121A16; border: 1px solid #1F2A25; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px"><span style="display: flex; flex-direction: column"><strong>Louis (you)</strong><span style="font-size: 13px; color: #7FE0B2">Admin</span></span><span style="font-size: 15px; font-variant-numeric: tabular-nums">2.31 TB</span></div>
+<p style="margin: 0; font-size: 15px; color: #B4C3BA">You: no limit. Your files count toward the Vault limit like everyone's.</p>
+<p style="margin: 0; font-size: 14px; color: #9AAAA1">No Pause button here: the admin can't pause their own account.</p>
+</div>
+</section>
+
+<section aria-labelledby="ad-c11" style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<span id="ad-c11" style="font-size: 14px; color: #9AAAA1">Changing the cache size</span>
+<div role="dialog" aria-labelledby="ad-t11" style="background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 16px">
+<h2 id="ad-t11" style="margin: 0; font-size: 22px">Cache size</h2>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 15px"><span style="color: #B4C3BA">Now: <strong style="color: #E9F0EB">100 GB</strong>, 64.2 GB used</span><span style="height: 6px; border-radius: 6px; background: #22302A; overflow: hidden"><span style="display: block; width: 64%; height: 100%; background: #7FE0B2"></span></span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="ad-cache" style="font-size: 15px; font-weight: 600">New size</label>
+<div style="display: flex; gap: 8px"><input id="ad-cache" inputmode="decimal" value="150" style="flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border-radius: 14px; background: #121A16; border: 1px solid #3E4F46; color: #E9F0EB; font: inherit"><span style="display: inline-flex; align-items: center; padding: 0 16px; border-radius: 14px; border: 1px solid #3E4F46; background: #16382A; color: #E9F0EB; font: 700 15px system-ui; box-shadow: inset 0 0 0 1px #1F5A43">GB</span></div>
+<span style="font-size: 14px; color: #9AAAA1">Can go up or down. At most 214 GB (80 % of the free disk). Going down removes the oldest pieces first.</span></div>
+<div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Cancel</button><button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #7FE0B2; color: #06140D; font: 700 16px system-ui">Set to 150 GB</button></div>
+</div>
+</section>
+
+<section aria-labelledby="ad-c12" style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<span id="ad-c12" style="font-size: 14px; color: #9AAAA1">Cache size: too big</span>
+<div role="dialog" aria-labelledby="ad-t12" style="background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 16px">
+<h2 id="ad-t12" style="margin: 0; font-size: 22px">Cache size</h2>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 15px"><span style="color: #B4C3BA">Now: <strong style="color: #E9F0EB">100 GB</strong>, 64.2 GB used</span><span style="height: 6px; border-radius: 6px; background: #22302A; overflow: hidden"><span style="display: block; width: 64%; height: 100%; background: #7FE0B2"></span></span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="ad-cache-bad" style="font-size: 15px; font-weight: 600">New size</label>
+<div style="display: flex; gap: 8px"><input id="ad-cache-bad" inputmode="decimal" value="300" aria-invalid="true" aria-describedby="ad-cache-bad-msg" style="flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border-radius: 14px; background: #121A16; border: 1px solid #FF8A80; color: #E9F0EB; font: inherit"><span style="display: inline-flex; align-items: center; padding: 0 16px; border-radius: 14px; border: 1px solid #3E4F46; background: #16382A; color: #E9F0EB; font: 700 15px system-ui; box-shadow: inset 0 0 0 1px #1F5A43">GB</span></div>
+<span id="ad-cache-bad-msg" style="font-size: 14px; color: #FF8A80; display: inline-flex; align-items: flex-start; gap: 6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 3px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg>At most 214 GB. The cache must leave room on this server's disk (268 GB free).</span></div>
+<div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Cancel</button><button type="button" disabled style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #22302A; color: #9AAAA1; font: 700 16px system-ui">Set to 300 GB</button></div>
+</div>
+</section>
+
+<section aria-labelledby="ad-c13" style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<span id="ad-c13" style="font-size: 14px; color: #9AAAA1">Clearing the cache</span>
+<div role="dialog" aria-labelledby="ad-t13" style="background: #1A241F; border: 1px solid #3E4F46; border-radius: 20px; padding: 24px; box-shadow: 0 16px 40px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 16px">
+<h2 id="ad-t13" style="margin: 0; font-size: 22px">Clear the cache?</h2>
+<p style="margin: 0; font-size: 16px; color: #B4C3BA">Nothing is lost. Pieces are fetched from the Storage Box again when needed, so opening files is slower for a while.</p>
+<p style="margin: 0; font-size: 14px; color: #9AAAA1">64.2 GB (16 050 pieces) will be removed from this server's disk. Thumbnails and downloads are not affected.</p>
+<div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); color: #E9F0EB; font: 600 16px system-ui">Cancel</button><button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 14px; border: 0; background: #F0B866; color: #1F1606; font: 700 16px system-ui">Clear cache</button></div>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

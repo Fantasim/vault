@@ -1,0 +1,51 @@
+// Public API of the browser's locking code. WebCrypto only; see docs/PROTOCOL.md.
+
+export { b64u } from './b64u'
+export {
+  CS,
+  OVERHEAD,
+  MAX_FILE,
+  THUMB_MAX_BYTES,
+  THUMB_MAX_SIDE,
+  chunkCount,
+  sizeCt,
+  plainChunkLen,
+  ctChunkLen,
+} from './constants'
+export {
+  createAccount,
+  startLogin,
+  changePassword,
+  foldUsername,
+  normalizePassword,
+  VaultCryptoError,
+  type Kdf,
+  type SessionKeys,
+} from './account'
+export { saveKeys, loadKeys, clearKeys, clearLocalData, onClearLocalData, storedKeyOwners } from './keystore'
+export {
+  evaluatePassword,
+  preparePasswordCheck,
+  isPasswordCheckReady,
+  MIN_PASSWORD_LENGTH,
+  type PasswordCheck,
+  type PasswordLevel,
+  type PasswordLabel,
+} from './password'
+export {
+  newFileKeyBytes,
+  importFileKey,
+  encryptFileKey,
+  decryptFileKey,
+  encryptMeta,
+  decryptMeta,
+  encryptFolderName,
+  decryptFolderName,
+  encryptChunk,
+  decryptChunk,
+  encryptThumb,
+  decryptThumb,
+  pad64,
+  type FileMeta,
+} from './format'
+export { fingerprint, fingerprintFromHashes, type FingerprintOptions } from './fingerprint'
