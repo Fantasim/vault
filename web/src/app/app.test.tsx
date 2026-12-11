@@ -133,6 +133,7 @@ describe('shell and routes', () => {
       'Settings',
       'Admin',
       'How it works',
+      'Sign in on another device' + 'Scan a code with your phone.',
       'Install Vault',
       'Sign out of this device' + "You'll need your password to come back.",
     ])

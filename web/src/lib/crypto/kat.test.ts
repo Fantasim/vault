@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, test } from 'vitest'
 import { b64u } from './b64u'
-import { startLogin } from './account'
+import { deriveDeviceLink, openDeviceLink, startLogin, wrapForDevice } from './account'
 import { fingerprintFromHashes } from './fingerprint'
 import {
   decryptChunk,
@@ -89,5 +89,31 @@ describe('known answers', () => {
     await expect(other.unlock(WRAP_MASTER)).rejects.toMatchObject({ code: 'cannot_unlock' })
     const upper = await startLogin('  Marie ', PASSWORD, KDF)
     await expect(upper.unlock(WRAP_MASTER)).resolves.toBeDefined()
+  })
+
+  // PROTOCOL 3.1: the QR code's secret -> dl_id, dl_auth, dl_kek; wrap_dl made by Node from the master key that
+  // WRAP_MASTER holds (it is 32 bytes of 0x07).
+  const LS = 'AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw'
+  const WRAP_DL = 'AAECAwQFBgcICQoLIAcKNuht35YQajIo7PXcqvPuxfqycJLkF-KtlVk3nrd2CIlxVo0AsYb8w3XcnI4-'
+
+  test('device link: id, proof and wrap from the secret match Node crypto', async () => {
+    const link = await deriveDeviceLink(b64u.decode(LS))
+    expect(link.id).toBe('b6cfLejOcGGOTzcy9S2blg')
+    expect(link.auth).toBe('RGze--IQNkdBKVk0l2ZTBvinoKZfQrM6atDqTfJ-3dM')
+    expect(link.kek.extractable).toBe(false)
+    __setIvSourceForTests(fixedIv)
+    expect(await wrapForDevice(link.kek, new Uint8Array(32).fill(7), 'marie')).toBe(WRAP_DL)
+  })
+
+  test('device link: the new device opens the same master key as the password does', async () => {
+    const opened = await openDeviceLink(b64u.decode(LS))
+    const keys = await opened.unlock(WRAP_DL, 'marie')
+    expect(keys.metaKey.extractable).toBe(false)
+    expect(keys.fpKey.extractable).toBe(false)
+    // The same file key sealed by the password's metaKey in the first test above, so the same master key.
+    __setIvSourceForTests(fixedIv)
+    expect(await encryptFileKey(keys.metaKey, new Uint8Array(32).fill(0x11), FILE_ID)).toBe(
+      'AAECAwQFBgcICQoLv3cKKiJ_p7--7x0swVSReQGua_G49oyirz_RAI7HuA4_EspB2Jq3aWr96cBjC_O0',
+    )
   })
 })

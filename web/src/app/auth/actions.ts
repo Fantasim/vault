@@ -2,9 +2,11 @@ import {
   clearLocalData,
   createAccount,
   foldUsername,
+  openDeviceLink,
   saveKeys,
   startLogin,
   storedKeyOwners,
+  type SessionKeys,
 } from '@/lib/crypto'
 import { api, qk, type Me } from '@/lib/api'
 import { useSession } from '@/lib/state'
@@ -80,6 +82,60 @@ export async function signIn(input: { username: string; password: string }): Pro
   useSession.getState().setKeys(keys)
   await signedIn(me)
   return me
+}
+
+/**
+ * Claim a QR code from another device (PROTOCOL 3.1): claim the link with what the code derives and open the master key
+ * it returns. Nothing is kept yet: the keys stay with the caller until the person confirms the account the code
+ * opened (acceptCode) or refuses it (refuseCode). The secret is the caller's to wipe.
+ */
+export async function claimWithCode(secret: Uint8Array): Promise<{ me: Me; keys: SessionKeys }> {
+  const link = await openDeviceLink(secret)
+  const out = await api.claimDeviceLink(link.id, link.auth)
+  try {
+    return { me: out.me, keys: await link.unlock(out.wrap_dl, out.me.user.username) }
+  } catch (e) {
+    // The server opened a session but what came back does not open: do not stay half signed in.
+    try {
+      await api.logout()
+    } catch {
+      // Offline: the session cookie stays, but without keys the device shows the sign-in form anyway.
+    }
+    throw e
+  }
+}
+
+/** "Continue": keep the keys exactly as a normal sign-in does, and open the app. */
+export async function acceptCode(claimed: { me: Me; keys: SessionKeys }): Promise<void> {
+  await forgetOtherMembers(String(claimed.me.user.id))
+  await saveKeys(String(claimed.me.user.id), claimed.keys)
+  useSession.getState().setKeys(claimed.keys)
+  await signedIn(claimed.me)
+}
+
+/** "This is not me": end the session the code opened and remove everything this device kept. */
+export async function refuseCode(): Promise<void> {
+  try {
+    await api.logout()
+  } catch {
+    // Offline: the keys still go (they were never stored).
+  }
+  await wipeThisDevice()
+  try {
+    await queryClient.invalidateQueries({ queryKey: qk.state })
+  } catch {
+    // The sign-in form shows anyway.
+  }
+}
+
+/** Before a code signs in someone else: end this device's session and remove what it kept, as "Sign out" does. */
+export async function signOutForCode(): Promise<void> {
+  try {
+    await api.logout()
+  } catch {
+    // Offline: the keys still go.
+  }
+  await wipeThisDevice()
 }
 
 /** "Sign out of this device": ends the session, removes keys and everything else this device kept. */

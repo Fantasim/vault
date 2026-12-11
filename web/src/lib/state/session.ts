@@ -12,6 +12,11 @@ interface SessionState {
   keysChecked: boolean
   /** Invite code read from #join=CODE, kept in memory only */
   invite: string | null
+  /**
+   * A QR code from another device (#device=…) is waiting to sign this device in: "pending", or "bad" when the
+   * address held something that is not a code. The secret itself is never here (app/device-code.ts keeps it).
+   */
+  deviceCode: 'pending' | 'bad' | null
   /** Shown once after "Sign out of this device" */
   signedOut: boolean
   /** The server ended the session (401 on a normal call) */
@@ -19,6 +24,7 @@ interface SessionState {
   setKeys: (keys: SessionKeys | null) => void
   setKeysChecked: (checked: boolean) => void
   setInvite: (code: string | null) => void
+  setDeviceCode: (v: 'pending' | 'bad' | null) => void
   setSignedOut: (v: boolean) => void
   setExpired: (v: boolean) => void
   reset: () => void
@@ -28,11 +34,13 @@ export const useSession = create<SessionState>((set) => ({
   keys: null,
   keysChecked: false,
   invite: null,
+  deviceCode: null,
   signedOut: false,
   expired: false,
   setKeys: (keys) => set({ keys, keysChecked: true }),
   setKeysChecked: (keysChecked) => set({ keysChecked }),
   setInvite: (invite) => set({ invite }),
+  setDeviceCode: (deviceCode) => set({ deviceCode }),
   setSignedOut: (signedOut) => set({ signedOut }),
   setExpired: (expired) => set({ expired }),
   reset: () => set({ keys: null, keysChecked: false, expired: false }),

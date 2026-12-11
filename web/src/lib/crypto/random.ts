@@ -42,9 +42,12 @@ export function concat(...parts: Uint8Array[]): Bytes {
   return out
 }
 
-/** Copy into a plain ArrayBuffer-backed array (what WebCrypto's types want). */
+/**
+ * Copy into a plain ArrayBuffer-backed array (what WebCrypto's types want). `ArrayBuffer.isView` rather than
+ * `instanceof`: an ArrayBuffer from another realm (a test DOM, a frame) would otherwise be read as an empty array.
+ */
 export function toBytes(x: Uint8Array | ArrayBuffer): Bytes {
-  const src = x instanceof ArrayBuffer ? new Uint8Array(x) : x
+  const src = ArrayBuffer.isView(x) ? x : new Uint8Array(x)
   const out = new Uint8Array(src.length)
   out.set(src)
   return out

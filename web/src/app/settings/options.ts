@@ -28,5 +28,9 @@ export const PASSWORD_HELP = [
   'A new password protects new sign-ins. Your files stay locked with the same key, so if you think someone had your old password and a copy of your data, ask Louis to move your files to a new account.',
 ]
 
+/** Under "Sign in on another device" */
+export const DEVICE_LINK_SUB = 'Scan a code with your phone.'
+export const OFFLINE_SUB = "Not while you're offline."
+
 /** The dialogs of Settings share one size (the Change password one decides it: three fields and a strength meter). */
 export const SETTINGS_DIALOG = 'h-[min(600px,92dvh)]'

@@ -66,6 +66,38 @@ not implemented.
 Usernames: `^[a-z0-9_-]{3,24}$`, case-folded by the browser (the case-folded name is what goes into every AAD).
 The browser refuses a server-sent KDF with fewer than 600 000 iterations or an unusable salt.
 
+### 3.1 Signing in on another device with a QR code
+
+A signed-in device can hand the account to another device (a phone) without the password being typed there. The
+signed-in device no longer holds `master` (only the non-extractable `metaKey` and `fpKey`), so the member types the
+password once on it: the browser fetches `wrap_master` and `kdf` (`GET /api/me`), derives `kek` and unwraps `master`
+for a moment, which also proves the password. Then:
+
+```
+ls      = 32 random bytes, made on the signed-in device; it only ever travels inside the QR code
+dl_id   = b64u(HKDF(ls, info="vault/v1/dl-id", 128 bit))
+dl_auth = HKDF(ls, info="vault/v1/dl-auth")                -> 32 bytes
+dl_kek  = HKDF(ls, info="vault/v1/dl-kek")                 -> AES-GCM key
+wrap_dl = iv(12) || AES-GCM(dl_kek, iv, master, aad = "vault/v1/device|" + username)
+QR      = https://<host>/#device=<b64u(ls)>
+```
+
+The signed-in device sends `{id: dl_id, auth: dl_auth, wrap: wrap_dl}` and forgets `master` and `ls` when the dialog
+closes. The server keeps `SHA-256(auth_salt || dl_auth)` and `wrap_dl` for **10 minutes**, **single use**, **one open
+link per account** (a new one replaces the old one), and empties `wrap_dl` as soon as the link is used or cancelled (a
+wrong `auth` does not use it up). The new device reads the fragment (which never reaches the server) and at once
+removes it from the address bar and the history entry (also when only the fragment changed in a tab where Vault was
+already open), derives the same three values, claims the link with `{id, auth}`, receives `wrap_dl`, the username and a
+session, unwraps `master`, derives `metaKey` and `fpKey` as non-extractable keys, and stores them as after a normal
+sign-in. Before storing them or showing anything of the account, it names the account and asks ("Signed in as marie":
+Continue, or "This is not me", which signs out and keeps nothing), because whoever sends a link could otherwise slip
+someone into their own account unnoticed and receive whatever that person then adds.
+
+The server only ever sees `dl_id`, `dl_auth` and ciphertext, so it cannot unwrap `wrap_dl`. **The QR code is a full key
+to the account for those 10 minutes** (whoever photographs the screen can sign in): the UI says so, only shows it
+after the password was typed, counts the time down, lets the member cancel it, and tells the signed-in device when the
+link was used. A paused account can still be linked (it can still read). Changing the password ends every open link.
+
 ## 4. Files
 
 ### 4.1 Ids
@@ -149,7 +181,10 @@ chunks from the cache. The cache is never backed up. Counters (hits, misses, evi
 `HKDF-SHA-256(VAULT_BACKUP_KEY, salt, "vault/v1/backup")`, then 1 MiB AES-256-GCM segments with counter nonces, a last-segment
 flag and the segment number in the AAD (truncation, reordering and edits are detected). The first draft of the format
 (`VAULTBK1`, random nonce prefix under the long-lived key) was never released and is refused. The Storage
-Box's own daily snapshots (set up in Hetzner's console) are a separate safety net and are not managed by Vault.
+Box's own daily snapshots (set up in Hetzner's console) are a separate safety net and are not managed by Vault. When
+the box is set up as in `deploy/SETUP.md` step 9 (automatic snapshots, daily, keep 7), it keeps 7 daily snapshots, so a
+file deleted for good can still be found on the box for up to 7 days; the "How it works" page says so. They sit on the
+same box, so they are not a second copy.
 
 ## 6. HTTP API
 
@@ -175,6 +210,10 @@ get one when there are no users) and is the admin; it has no quota.
 | `POST /api/logout` | | `204` |
 | `GET /api/me` | | `me` |
 | `POST /api/me/password` | `{old_auth,kdf:{salt,iter},auth,wrap_master}` | `204`; every other session ends. `401 bad_login` |
+| `POST /api/me/device-link` | `{id,auth,wrap}` | `201 {expires_at}` (10 minutes). Replaces the account's other open link (3.1). `409 exists` when another account's link has that `id` |
+| `GET /api/me/device-link` | | `{open:bool, id?, expires_at?, used_at?}`: the state of the newest link, so the signed-in device can show "used" (polled while the QR is on screen); `id` tells it its own link from a newer one made on another of its devices |
+| `DELETE /api/me/device-link` | | `204`: cancels the open link |
+| `POST /api/device-link/claim` | `{id,auth}` | `200 {me, wrap_dl}`, signed in (a new session). Single use. `404 bad_device_link` for an unknown, used, cancelled or expired link, with the same brute-force counting as sign-in (per IP). `429 slow_down` |
 
 `me` = `{user:{id,username,admin,created_at}, wrap_master, kdf, disabled, quota (bytes or null), used, bin, adding, session_id}`.
 `used` = stored bytes of finished files (the bin included: it counts until it is gone), `bin` = the part of `used` in the bin,
@@ -306,7 +345,7 @@ Previews and downloads go through the service worker, so a file is never held wh
 
 ## 8. What the server enforces
 
-- Every route needs the session except `state`, `join`, `kdf`, `register`, `login`. A member only ever sees their own
+- Every route needs the session except `state`, `join`, `kdf`, `register`, `login`, `device-link/claim`. A member only ever sees their own
   rows (`404` for anything else, never `403`).
 - Body size limits, per-IP and per-user rate limits, CSRF header on mutations, strict security headers
   (`Content-Security-Policy` without `unsafe-inline`, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`).

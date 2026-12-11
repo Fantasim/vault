@@ -22,16 +22,33 @@ type Session struct {
 
 // CreateSession stores a new session and returns the cookie token (shown once; only its hash is stored).
 func (s *Store) CreateSession(ctx context.Context, userID int64, label, ip string) (string, error) {
+	token, _, err := insertSession(ctx, s.db, userID, label, ip)
+	return token, err
+}
+
+// execer is what a session insert needs: the database itself or a transaction.
+type execer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+// insertSession is CreateSession on a given handle (a device-link claim opens its session in the claim's transaction).
+// It returns the cookie token and the new session's id.
+func insertSession(ctx context.Context, ex execer, userID int64, label, ip string) (string, int64, error) {
 	token := RandToken(32)
 	now := NowMs()
-	if _, err := s.db.ExecContext(ctx, `INSERT INTO sessions (user_id, token_hash, label, ip, created_at, last_seen, expires_at) VALUES (?,?,?,?,?,?,?)`,
-		userID, tokenHash(token), label, ip, now, now, now+SessionTTL.Milliseconds()); err != nil {
-		return "", fmt.Errorf("insert session: %w", err)
+	res, err := ex.ExecContext(ctx, `INSERT INTO sessions (user_id, token_hash, label, ip, created_at, last_seen, expires_at) VALUES (?,?,?,?,?,?,?)`,
+		userID, tokenHash(token), label, ip, now, now, now+SessionTTL.Milliseconds())
+	if err != nil {
+		return "", 0, fmt.Errorf("insert session: %w", err)
 	}
-	if _, err := s.db.ExecContext(ctx, `UPDATE users SET last_seen = ? WHERE id = ?`, now, userID); err != nil {
-		return "", fmt.Errorf("touch user: %w", err)
+	id, err := res.LastInsertId()
+	if err != nil {
+		return "", 0, fmt.Errorf("new session id: %w", err)
 	}
-	return token, nil
+	if _, err := ex.ExecContext(ctx, `UPDATE users SET last_seen = ? WHERE id = ?`, now, userID); err != nil {
+		return "", 0, fmt.Errorf("touch user: %w", err)
+	}
+	return token, id, nil
 }
 
 func tokenHash(token string) []byte {
@@ -85,7 +102,8 @@ func (s *Store) DeleteSession(ctx context.Context, userID, id int64) error {
 	return nil
 }
 
-// PurgeExpired removes dead sessions, long-expired unused invites and forgotten lockout counters.
+// PurgeExpired removes dead sessions, long-expired unused invites, expired device links and forgotten lockout
+// counters.
 func (s *Store) PurgeExpired(ctx context.Context) error {
 	now := NowMs()
 	for _, q := range []struct {
@@ -94,6 +112,7 @@ func (s *Store) PurgeExpired(ctx context.Context) error {
 	}{
 		{`DELETE FROM sessions WHERE expires_at < ?`, now},
 		{`DELETE FROM invites WHERE used_at IS NULL AND expires_at < ?`, now - inviteKeep.Milliseconds()},
+		{`DELETE FROM device_links WHERE expires_at < ?`, now},
 	} {
 		if _, err := s.db.ExecContext(ctx, q.sql, q.arg); err != nil {
 			return fmt.Errorf("purge: %w", err)

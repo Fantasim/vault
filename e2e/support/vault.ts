@@ -1,14 +1,13 @@
 // Helpers for the files, upload and download specs: a signed-in admin page that lives for the whole spec file,
 // extra members, and small UI helpers (the real screens are driven, never the API, except to set up or to assert).
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Browser, BrowserContext, Page } from '@playwright/test'
 import { writeTo, type Fixture } from '../fixtures/make'
 import { createInvite, expect, expectShell, joinWithInvite, member, setUpAdmin, withServer, type Member } from './app'
 import { longPress } from './media'
-import type { Server } from './server'
+import { runTempDir, type Server } from './server'
 
 export { expect, member }
 export type { Member }
@@ -178,7 +177,7 @@ export const asFile = (f: Fixture) => ({ name: f.name, mimeType: f.mimeType, buf
 export async function addFiles(page: Page, files: Fixture[]) {
   // Playwright refuses buffers over 50 MB: when one file is that big, all of them go through temporary files instead
   if (files.some((f) => f.buffer.length > 40 * 1024 * 1024)) {
-    const dir = mkdtempSync(join(tmpdir(), 'vault-e2e-pick-'))
+    const dir = runTempDir('vault-e2e-pick-')
     await page.getByTestId('pick-files').setInputFiles(files.map((f) => writeTo(dir, f)))
     return
   }

@@ -1599,6 +1599,9 @@
   .d-msg-icon--gold {
     color: var(--gold);
   }
+  .d-msg-icon--ok {
+    color: var(--ok);
+  }
   .d-msg p {
     max-width: 440px;
     color: var(--text-muted);

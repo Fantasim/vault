@@ -1,14 +1,15 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, Download, Info, KeyRound, LogOut, Minimize2, Sun } from 'lucide-react'
+import { ChevronRight, Download, Info, KeyRound, LogOut, Minimize2, QrCode, Sun } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { BackButton, Page, PageHeader, SealedLink } from '@/components/page'
 import { SpaceUsage } from '@/components/space-usage'
-import { Avatar, Button, Card, Glass, Help, IconButton, RadioCards, Segmented, SettingRow, Sheet } from '@/components/ui'
+import { Avatar, Button, Card, Glass, Help, IconButton, RadioCards, ScrollArea, Segmented, SettingRow, Sheet, cn } from '@/components/ui'
 import { useIsPhone } from '@/lib/viewport'
 import { useMe, type Me } from '@/lib/api'
-import { usePrefs } from '@/lib/state'
+import { useOnline, usePrefs } from '@/lib/state'
+import { DeviceLinkHost } from './DeviceLinkHost'
 import { useInstallFlow } from './InstallFlow'
-import { APPEARANCE, PASSWORD_HELP, SMALLER, SMALLER_HELP, SMALLER_SUB } from './options'
+import { APPEARANCE, DEVICE_LINK_SUB, OFFLINE_SUB, PASSWORD_HELP, SMALLER, SMALLER_HELP, SMALLER_SUB } from './options'
 import { PasswordDialog } from './PasswordDialog'
 import { SignOutDialog } from './SignOutDialog'
 import { SpaceCard } from './SpaceCard'
@@ -24,20 +25,25 @@ function who(me: Me): string {
 }
 
 const ICON = { size: 24, 'aria-hidden': true } as const
+/** Rows of the computer's account card (three rows where the other cards have two) */
+const TIGHT = '!min-h-0 !py-1.5'
 
-/** The three dialogs of Settings and what opens them: one place, so a row only has to say "open it". */
+/** The dialogs of Settings and what opens them: one place, so a row only has to say "open it". */
 function useSettingsDialogs(me: Me) {
   const [password, setPassword] = useState(false)
   const [signOut, setSignOut] = useState(false)
+  const [deviceLink, setDeviceLink] = useState(false)
   const install = useInstallFlow()
   return {
     install,
     openPassword: () => setPassword(true),
     openSignOut: () => setSignOut(true),
+    openDeviceLink: () => setDeviceLink(true),
     hosts: (
       <>
         <PasswordDialog me={me} open={password} onOpenChange={setPassword} />
         <SignOutDialog open={signOut} onOpenChange={setSignOut} />
+        <DeviceLinkHost open={deviceLink} onClose={() => setDeviceLink(false)} />
         {install.dialogs}
       </>
     ),
@@ -56,33 +62,50 @@ function InstallButton({ flow }: { flow: ReturnType<typeof useInstallFlow> }) {
 function DesktopSettings({ me }: { me: Me }) {
   const { smaller, setSmaller, appearance, setAppearance } = usePrefs()
   const dialogs = useSettingsDialogs(me)
+  const online = useOnline()
   const card = 'justify-center gap-0 px-6 py-2'
   return (
     <>
       <div className="a-dash grid-cols-2 grid-rows-3 min-h-[600px]">
         <SpaceCard me={me} />
-        <Card className={card}>
-          <div className="v-setting">
-            <Avatar name={me.user.username} className="cursor-default" />
-            <div>
-              <b className="capitalize">{me.user.username}</b>
-              <small>{who(me)}</small>
+        {/* Three rows in one card: a little tighter than elsewhere so they fit the smallest window; below that the card
+            scrolls inside (fading) rather than cutting a row */}
+        <Card className={cn(card, '!py-0')}>
+          <ScrollArea className="min-h-0">
+            <div className={cn('v-setting', TIGHT)}>
+              <Avatar name={me.user.username} className="cursor-default" />
+              <div>
+                <b className="capitalize">{me.user.username}</b>
+                <small>{who(me)}</small>
+              </div>
             </div>
-          </div>
-          <SettingRow
-            icon={<KeyRound {...ICON} />}
-            label="Change password"
-            sub="Changing it is instant."
-            help={PASSWORD_HELP.map((p) => (
-              <p key={p}>{p}</p>
-            ))}
-            helpLabel="About your password"
-            control={
-              <Button variant="glass" aria-label="Change password" onClick={dialogs.openPassword}>
-                Change
-              </Button>
-            }
-          />
+            <SettingRow
+              className={TIGHT}
+              icon={<KeyRound {...ICON} />}
+              label="Change password"
+              sub="Changing it is instant."
+              help={PASSWORD_HELP.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+              helpLabel="About your password"
+              control={
+                <Button variant="glass" aria-label="Change password" onClick={dialogs.openPassword}>
+                  Change
+                </Button>
+              }
+            />
+            <SettingRow
+              className={TIGHT}
+              icon={<QrCode {...ICON} />}
+              label="Sign in on another device"
+              sub={online ? DEVICE_LINK_SUB : OFFLINE_SUB}
+              control={
+                <Button variant="glass" aria-label="Show the code to sign in on another device" disabled={!online} onClick={dialogs.openDeviceLink}>
+                  Show the code
+                </Button>
+              }
+            />
+          </ScrollArea>
         </Card>
         <Card className={card}>
           <SettingRow
@@ -179,6 +202,7 @@ function PhoneRow({ onClick, disabled, ...body }: { icon: ReactNode; label: stri
 function PhoneSettings({ me }: { me: Me }) {
   const { smaller, setSmaller, appearance, setAppearance } = usePrefs()
   const dialogs = useSettingsDialogs(me)
+  const online = useOnline()
   const [picker, setPicker] = useState<'smaller' | 'appearance' | null>(null)
   const appearanceLabel = APPEARANCE.find((o) => o.value === appearance)?.label
   return (
@@ -195,6 +219,13 @@ function PhoneSettings({ me }: { me: Me }) {
         <PhoneRow icon={<Minimize2 {...ICON} />} label="Make photos and videos smaller" sub={SMALLER_SUB[smaller]} onClick={() => setPicker('smaller')} />
         <PhoneRow icon={<Sun {...ICON} />} label="Appearance" sub={appearanceLabel} onClick={() => setPicker('appearance')} />
         <PhoneRow icon={<KeyRound {...ICON} />} label="Change password" sub="Changing it is instant." onClick={dialogs.openPassword} />
+        <PhoneRow
+          icon={<QrCode {...ICON} />}
+          label="Sign in on another device"
+          sub={online ? DEVICE_LINK_SUB : OFFLINE_SUB}
+          disabled={!online}
+          onClick={dialogs.openDeviceLink}
+        />
       </Glass>
       <Glass className="flex flex-col rounded-panel px-4 py-1">
         {dialogs.install.installed ? null : (

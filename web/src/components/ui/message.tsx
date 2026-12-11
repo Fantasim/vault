@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { cn } from './cn'
 
-const ICON_TONE = { neutral: '', gold: 'd-msg-icon--gold', warn: 'd-msg-icon--warn', danger: 'd-msg-icon--danger' } as const
+const ICON_TONE = { neutral: '', gold: 'd-msg-icon--gold', warn: 'd-msg-icon--warn', danger: 'd-msg-icon--danger', ok: 'd-msg-icon--ok' } as const
 
 /**
  * A state of a place: too large, cannot be shown, damaged, needs a password, empty, paused. A big icon in a rounded
- * chip (gold, warn or danger when it means that), one title, ONE sentence, ONE action.
+ * chip (gold, warn or danger when it means that; ok only when something finished), one title, ONE sentence, ONE action.
  * `layout="page"` sits in the flow of the page; `fill` covers its positioned parent (a viewer surface, a panel).
  * `size` "compact" is for a card that holds nothing yet (a 56 px chip, a title, at most one action, centred in the
  * card); "large" is for a whole screen of the door (a 30 px title, the sentence in 18 px).

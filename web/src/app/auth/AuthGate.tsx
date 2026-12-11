@@ -7,18 +7,19 @@ import { queryClient } from '@/app/query'
 import { sessionEnded } from './actions'
 import { SignInForm } from './SignInForm'
 import { SignUpForm } from './SignUpForm'
+import { DeviceLanding } from './DeviceLanding'
 import { isUnreachable, rememberUser, seedFromDevice, watchMe } from './offline'
 import { HowItWorksPage } from '@/features/trust/HowItWorksPage'
 import { InviteInvalid, OpeningVault, ServerDown, SignedOutNotice, UnsupportedBrowser } from './screens'
 
 /**
- * Decides what to show before the app: unsupported browser, server down, first-time setup, invite, sign in,
- * unlock (session still good, keys gone from this device), or the app itself.
+ * Decides what to show before the app: unsupported browser, a QR code from another device, server down, first-time
+ * setup, invite, sign in, unlock (session still good, keys gone from this device), or the app itself.
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const supported = browserSupportsVault()
   const state = useStateQuery()
-  const { keys, keysChecked, invite, signedOut, expired } = useSession()
+  const { keys, keysChecked, invite, signedOut, expired, deviceCode } = useSession()
   const [skipInvite, setSkipInvite] = useState(false)
   const [showSignIn, setShowSignIn] = useState(false)
   const [showHow, setShowHow] = useState(false)
@@ -63,6 +64,16 @@ export function AuthGate({ children }: { children: ReactNode }) {
   })
 
   if (!supported) return <UnsupportedBrowser />
+  // A QR code from another device is waiting (#device=…): it takes over until it signed this device in or failed.
+  if (deviceCode) {
+    return (
+      <DeviceLanding
+        signedInAs={state.data ? (state.data.user?.username ?? null) : undefined}
+        serverDown={state.isError && !state.data}
+        onRetry={() => void state.refetch()}
+      />
+    )
+  }
   if (state.isPending) return <OpeningVault />
   if (state.isError && !state.data) return <ServerDown onRetry={() => void state.refetch()} />
 

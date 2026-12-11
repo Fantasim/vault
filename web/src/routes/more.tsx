@@ -1,12 +1,14 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, Download, Info, LogOut, Settings, Trash2, Users, type LucideIcon } from 'lucide-react'
+import { ChevronRight, Download, Info, LogOut, QrCode, Settings, Trash2, Users, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Page, PageHeader } from '@/components/page'
 import { Glass } from '@/components/ui'
+import { DeviceLinkHost } from '@/app/settings/DeviceLinkHost'
 import { useInstallFlow } from '@/app/settings/InstallFlow'
+import { DEVICE_LINK_SUB, OFFLINE_SUB } from '@/app/settings/options'
 import { SignOutDialog } from '@/app/settings/SignOutDialog'
 import { useMe } from '@/lib/api'
-import { useCounts } from '@/lib/state'
+import { useCounts, useOnline } from '@/lib/state'
 
 const ROW = 'v-row !h-auto min-h-16 w-full cursor-pointer !py-2 !pr-3 !pl-2 text-left'
 
@@ -36,13 +38,18 @@ function Group({ children }: { children: ReactNode }) {
   return <Glass className="flex flex-col gap-0 rounded-panel p-1.5">{children}</Glass>
 }
 
-/** The phone's More tab: Recently deleted, Settings, Admin, Install, How it works, Sign out of this device (docs/mockup/obsidian M-More). */
+/**
+ * The phone's More tab: Recently deleted, Settings, Admin, Sign in on another device, Install, How it works, Sign out
+ * of this device (docs/mockup/obsidian M-More).
+ */
 export default function MoreRoute() {
   const me = useMe().data
   const bin = useCounts((s) => s.bin)
   const binKnownEmpty = useCounts((s) => s.known && s.bin === 0)
   const install = useInstallFlow()
   const [signOut, setSignOut] = useState(false)
+  const [deviceLink, setDeviceLink] = useState(false)
+  const online = useOnline()
   if (!me) return null
   return (
     <Page className="md:max-w-xl">
@@ -64,6 +71,9 @@ export default function MoreRoute() {
           ) : null}
         </Group>
         <Group>
+          <button type="button" className={ROW} disabled={!online} onClick={() => setDeviceLink(true)}>
+            <Body icon={QrCode} label="Sign in on another device" sub={online ? DEVICE_LINK_SUB : OFFLINE_SUB} />
+          </button>
           {install.installed ? null : (
             <button type="button" className={ROW} disabled={install.mode === 'unavailable'} onClick={install.start}>
               <Body icon={Download} label="Install Vault" />
@@ -80,6 +90,7 @@ export default function MoreRoute() {
         </Group>
       </nav>
       <SignOutDialog open={signOut} onOpenChange={setSignOut} />
+      <DeviceLinkHost open={deviceLink} onClose={() => setDeviceLink(false)} />
       {install.dialogs}
     </Page>
   )

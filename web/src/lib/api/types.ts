@@ -49,6 +49,24 @@ export interface Me {
   adding?: number
   session_id: string
 }
+/** PROTOCOL 3.1: what the signed-in device sends to make a QR code work (none of it opens anything by itself) */
+export interface DeviceLinkBody {
+  id: string
+  auth: string
+  wrap: string
+}
+/** The state of the account's newest device link; `id` tells this device's link from a newer one */
+export interface DeviceLinkState {
+  open: boolean
+  id?: string
+  expires_at?: number
+  used_at?: number
+}
+/** A claimed device link: the account and the master key locked for this device, plus a session (cookie) */
+export interface DeviceClaim {
+  me: Me
+  wrap_dl: string
+}
 export interface ChangePasswordBody {
   old_auth: string
   kdf: Kdf

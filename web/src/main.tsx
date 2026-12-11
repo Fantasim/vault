@@ -1,3 +1,5 @@
+// First: a QR code from another device (#device=…) is a key for 10 minutes; out of the address before the router reads it.
+import './app/device-code-start'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/index.css'
