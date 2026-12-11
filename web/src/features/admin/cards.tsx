@@ -1,430 +1,333 @@
-import { Copy, X } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { Banner, Button, FileTile, Help, IconButton, InviteChip, Tip } from '@/components/ui'
+import { useState } from 'react'
+import { Check, Clock, Copy, Database, Mail, Server, Calendar } from 'lucide-react'
+import { Banner, Button, Card, CardBody, CardFoot, CardHead, HoverTip, Ring, ScrollArea, StackBar } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
-import { formatBytes, formatDate } from '@/components/format'
-import type { Kind } from '@/components/ui/kinds'
-import type { AdminCache, AdminInvite, AdminOverview, AdminUser } from '@/lib/api'
-import { MiniMeter, RankedBars, StackedGauge, type BarRow } from './charts'
-import {
-  boxLabel,
-  boxUse,
-  formatMoney,
-  formatShare,
-  hitRate,
-  inviteState,
-  isBox,
-  kindShares,
-  memberBars,
-  topExtensions,
-} from './model'
+import { KIND_ICON } from '@/components/ui/kind-icon'
+import { formatBytes } from '@/components/format'
+import type { AdminInvite, AdminOverview, AdminUser } from '@/lib/api'
+import { Empty, Meter, RingTip } from './charts'
+import { boxUse, formatCost, formatMoney, formatShare, inviteState, inviteStatus, isBox, storedParts } from './model'
 
-/** A card: a title with its (i), at most one muted line, then the picture. Long explanations live in `help`. */
-export function Card({
-  title,
-  help,
-  helpLabel,
-  line,
-  aside,
-  children,
-  className,
-}: {
-  title: string
-  help?: ReactNode
-  helpLabel?: string
-  line?: ReactNode
-  aside?: ReactNode
-  children: ReactNode
-  className?: string
-}) {
+// ——— Vault space: the ring ———
+
+const RING = 200
+/** Where the ring's band sits, in px of the 200 px drawing (the Ring primitive draws r 64 of 90, stroke 14). */
+const BAND_OUTER = 85
+const BAND_INNER = 57
+
+/** The ring and the Vault limit as a tick across it, with its words beside it. */
+function VaultRing({ o, size }: { o: AdminOverview; size: number }) {
+  const b = boxUse(o)
+  const total = Math.max(1, b.total)
+  const angle = b.capMark * 360
+  const rad = (angle * Math.PI) / 180
+  const scale = size / RING
+  const showLimit = o.service_cap > 0 && b.capMark < 0.999
+  const labelAt = { x: size / 2 + (BAND_OUTER + 12) * scale * Math.sin(rad), y: size / 2 - (BAND_OUTER + 12) * scale * Math.cos(rad) }
+  const onLeft = Math.sin(rad) < 0
+  const limit = `Limit ${formatBytes(o.service_cap)}`
   return (
-    <section className={cn('flex min-w-0 flex-col gap-4 rounded-panel border border-border bg-surface p-5 md:p-6', className)}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="flex items-center gap-1 text-xl font-bold">
-            {title}
-            {help ? <Help label={helpLabel ?? `About ${title.toLowerCase()}`}>{help}</Help> : null}
-          </h2>
-          {line ? <p className="text-small text-muted">{line}</p> : null}
+    <div className="relative" style={{ width: size, height: size }}>
+      <RingTip amount={`${formatBytes(o.box.used)} of ${formatBytes(o.box.total)}`}>
+        <Ring
+          size={size}
+          value={b.usedShare * 100}
+          parts={[
+            { tone: 1, value: (b.files / total) * 100 },
+            { tone: 2, value: (b.snapshots / total) * 100 },
+          ]}
+          label={`Vault space: ${formatBytes(o.box.used)} of ${formatBytes(o.box.total)}. Vault limit ${formatBytes(o.service_cap)}.`}
+          center={<span className="text-[40px]">{`${Math.round(b.usedShare * 100)}%`}</span>}
+        />
+      </RingTip>
+      {showLimit ? (
+        <>
+          <svg aria-hidden="true" viewBox={`0 0 ${size} ${size}`} width={size} height={size} className="pointer-events-none absolute inset-0">
+            <line
+              x1={size / 2}
+              y1={size / 2 - BAND_OUTER * scale}
+              x2={size / 2}
+              y2={size / 2 - BAND_INNER * scale}
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              transform={`rotate(${angle} ${size / 2} ${size / 2})`}
+            />
+          </svg>
+          <HoverTip
+            content="The most Vault will accept in total, set on the server. Nobody can fill the disk past it. Thumbnails are not counted."
+            side="top"
+          >
+            <span
+              tabIndex={0}
+              className="t-small absolute rounded-chip whitespace-nowrap outline-offset-2"
+              style={{ top: labelAt.y - 10, ...(onLeft ? { right: size - labelAt.x } : { left: labelAt.x }) }}
+            >
+              {limit}
+            </span>
+          </HoverTip>
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+function Dot() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+      <circle cx="6" cy="6" r="6" fill="currentColor" />
+    </svg>
+  )
+}
+
+function legendOf(o: AdminOverview) {
+  const b = boxUse(o)
+  return [
+    { key: 'files', cls: 'kc1', label: 'Files', value: formatBytes(b.files) },
+    ...(isBox(o) ? [{ key: 'snap', cls: 'kc2', label: 'Snapshots', value: formatBytes(b.snapshots) }] : []),
+    { key: 'free', cls: 'kc3', label: 'Free', value: formatBytes(b.free) },
+  ]
+}
+
+export function VaultSpaceCard({ o }: { o: AdminOverview }) {
+  const legend = legendOf(o)
+  return (
+    <Card>
+      <CardHead icon={<Server size={24} strokeWidth={1.75} aria-hidden="true" />} title="Vault space" />
+      <CardBody className="flex flex-col items-center gap-5">
+        <VaultRing o={o} size={RING} />
+        <div className="v-legend" style={{ gridTemplateColumns: `repeat(${legend.length}, minmax(0, 1fr))` }}>
+          {legend.map((l) => (
+            <div key={l.key} className={l.cls}>
+              <Dot />
+              <b>{l.value}</b>
+              <span>{l.label}</span>
+            </div>
+          ))}
         </div>
-        {aside}
+      </CardBody>
+    </Card>
+  )
+}
+
+/** The phone's compact strip: a smaller ring and one line for each figure. */
+export function VaultSpaceStrip({ o }: { o: AdminOverview }) {
+  const b = boxUse(o)
+  const total = Math.max(1, b.total)
+  const legend = legendOf(o).filter((l) => l.key !== 'free')
+  return (
+    <section className="v-glass h-auto! flex flex-none items-center gap-4 rounded-tile px-4 py-3.5">
+      <Ring
+        size={132}
+        value={b.usedShare * 100}
+        parts={[
+          { tone: 1, value: (b.files / total) * 100 },
+          { tone: 2, value: (b.snapshots / total) * 100 },
+        ]}
+        label={`Vault space: ${formatBytes(o.box.used)} of ${formatBytes(o.box.total)}. Vault limit ${formatBytes(o.service_cap)}.`}
+        amount={`${formatBytes(o.box.used)} of ${formatBytes(o.box.total)}`}
+        center={<span className="text-[30px]">{`${Math.round(b.usedShare * 100)}%`}</span>}
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        {legend.map((l) => (
+          <div key={l.key} className={cn('flex items-center gap-2', l.cls)}>
+            <Dot />
+            <span className="t-label min-w-0 flex-1 text-text">{l.label}</span>
+            <span className="t-label text-text">{l.value}</span>
+          </div>
+        ))}
+        <div className="flex items-center gap-2">
+          <span className="t-label min-w-0 flex-1 text-text-muted">Limit</span>
+          <span className="t-label">{formatBytes(o.service_cap)}</span>
+        </div>
       </div>
-      {children}
     </section>
   )
 }
 
-// ——— tiles ———
+// ——— What is stored ———
 
-function Tile({
-  label,
-  value,
-  sub,
-  tone,
-  help,
-}: {
-  label: string
-  value: string
-  sub: ReactNode
-  tone?: 'danger'
-  help?: { label: string; body: ReactNode }
-}) {
+export function StoredCard({ users }: { users: AdminUser[] }) {
+  const parts = storedParts(users)
+  const total = parts.reduce((n, p) => n + p.bytes, 0)
   return (
-    <div className={cn('flex flex-col gap-1 rounded-panel border bg-surface p-5', tone === 'danger' ? 'border-danger-line' : 'border-border')}>
-      <span className="flex items-center justify-between gap-1 text-small text-muted">
-        {label}
-        {help ? <Help label={help.label}>{help.body}</Help> : null}
-      </span>
-      <span className={cn('text-[1.75rem] leading-tight font-bold tabular-nums', tone === 'danger' && 'text-danger')}>{value}</span>
-      <span className={cn('text-caption', tone === 'danger' ? 'text-danger-text' : 'text-text-2')}>{sub}</span>
-    </div>
-  )
-}
-
-export function Tiles({ o }: { o: AdminOverview }) {
-  const b = boxUse(o)
-  const cap = o.service_cap
-  const free = o.box.price_month === 0
-  return (
-    <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-      <Tile
-        label="Members"
-        value={String(o.members)}
-        sub={o.paused > 0 ? `${o.paused} paused` : 'all active'}
-        help={{
-          label: 'About members',
-          body: <p>Accounts that can sign in. A paused member can still open, download and tidy files but cannot add new ones.</p>,
-        }}
-      />
-      <Tile
-        label="Files stored"
-        value={formatBytes(o.stored)}
-        tone={b.full ? 'danger' : undefined}
-        sub={b.full ? `Full: 100 % of ${formatBytes(cap)}` : `of ${formatBytes(cap)} (${Math.round((o.stored / Math.max(1, cap)) * 100)} %)`}
-        help={{
-          label: 'About the Vault limit',
-          body: (
-            <p>
-              Everyone&apos;s files together, counted as stored (locked, with a small overhead). The Vault limit is the most Vault will accept in total:{' '}
-              {formatBytes(cap)}. It is set on the server, so nobody, even a stolen admin session, can fill the disk. Thumbnails are not counted.
-            </p>
-          ),
-        }}
-      />
-      <Tile
-        label="Monthly cost"
-        value={formatMoney(o.box.price_month, o.box.currency)}
-        sub={free ? 'no extra cost' : `${boxLabel(o)}, excl. VAT`}
-        help={{
-          label: 'About the cost',
-          body: (
-            <p>
-              {free
-                ? 'Files are on this server’s own disk, which is already paid for. When they move to a Storage Box, the box price shows here and is split between members by what each stores.'
-                : `The price of ${boxLabel(o)}, excluding VAT. It does not change until the box is full. Each member’s share is their part of the stored files times this price.`}
-            </p>
-          ),
-        }}
-      />
-      <Tile
-        label={isBox(o) ? 'Box used' : 'Disk used'}
-        value={`${Math.round(b.usedShare * 100)} %`}
-        sub={`${formatBytes(o.box.used)} of ${formatBytes(o.box.total)}`}
-        help={{
-          label: 'About storage used',
-          body: <p>{isBox(o) ? 'Files plus snapshots, out of the whole box.' : 'Files out of the part of this server’s disk given to Vault.'}</p>,
-        }}
-      />
-    </div>
-  )
-}
-
-// ——— where files are kept ———
-
-export function StorageCard({ o }: { o: AdminOverview }) {
-  const b = boxUse(o)
-  const box = isBox(o)
-  const segments = [
-    { key: 'files', label: 'Files', value: b.files, fill: 'bg-mint', valueLabel: formatBytes(b.files) },
-    ...(box ? [{ key: 'snap', label: 'Snapshots', value: b.snapshots, fill: 'bg-mint-line', valueLabel: formatBytes(b.snapshots) }] : []),
-    { key: 'free', label: 'Free', value: b.free, fill: 'bg-track', valueLabel: formatBytes(b.free) },
-  ]
-  const backup = o.last_backup
-    ? `The database is copied ${box ? 'to the box' : 'here'} every night, last at ${new Date(o.last_backup).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.`
-    : 'No database copy has run yet.'
-  return (
-    <Card
-      title="Storage"
-      line={`${boxLabel(o)} · ${formatBytes(b.total)}${o.box.price_month > 0 ? ` · ${formatMoney(o.box.price_month, o.box.currency)}/month` : ''}`}
-      help={
-        <>
-          {box && o.snapshots_note ? <p>{o.snapshots_note}</p> : null}
-          {!box ? <p>Files are on this server&apos;s own disk. There is no copy elsewhere until they move to a Storage Box, so treat it as a trial.</p> : null}
-          <p>
-            On this server: thumbnails {formatBytes(o.vps.thumbs)} · database {formatBytes(o.vps.db)} · {formatBytes(o.vps.free_disk)} disk free. {backup}
-          </p>
-          <p>{box ? 'When the box gets full: move to the next box size; files stay in place.' : 'To move to a Storage Box later, copy the files folder over and change one setting; nobody re-uploads anything.'}</p>
-        </>
-      }
-      helpLabel="About storage"
-    >
-      <StackedGauge
-        segments={segments}
-        total={b.total}
-        marker={{ at: o.service_cap, text: `Vault limit ${formatBytes(o.service_cap)}` }}
-        label={`${boxLabel(o)} of ${formatBytes(b.total)}: files ${formatBytes(b.files)}${box ? `, snapshots ${formatBytes(b.snapshots)}` : ''}, free ${formatBytes(b.free)}. Vault limit ${formatBytes(o.service_cap)}.`}
-      />
-      <dl className="grid grid-cols-3 gap-3 pt-1">
-        <Stat label="Thumbnails" value={formatBytes(o.vps.thumbs)} />
-        <Stat label="Database" value={formatBytes(o.vps.db)} />
-        <Stat label="Server disk free" value={formatBytes(o.vps.free_disk)} />
-      </dl>
-    </Card>
-  )
-}
-
-// ——— cache ———
-
-export function CacheCard({ c, onChangeSize, onClear }: { c: AdminCache; onChangeSize: () => void; onClear: () => void }) {
-  const rate = hitRate(c)
-  const pct = Math.round((c.used / Math.max(1, c.limit)) * 100)
-  return (
-    <Card
-      title="Cache"
-      line="Speeds up opening files"
-      help={
-        <>
-          <p>Locked pieces only: a copy of this disk shows nothing.</p>
-          <p>Opened files stay here in locked form so opening them again is fast. Downloads are never kept. The oldest pieces leave first when the cache is full.</p>
-          <p>Files over {formatBytes(c.max_file)} are streamed, not cached.</p>
-        </>
-      }
-      helpLabel="About the cache"
-    >
-      <MiniMeter
-        used={c.used}
-        total={c.limit}
-        label="Cache used"
-        left={
-          <>
-            <strong className="tabular-nums">{formatBytes(c.used)}</strong> <span className="text-text-2">used · {pct} %</span>
-          </>
-        }
-        right={<>of {formatBytes(c.limit)}</>}
-      />
-      <dl className="grid grid-cols-3 gap-3">
-        <Stat label="Found in cache" value={rate === null ? '–' : `${Math.round(rate * 100)} %`} />
-        <Stat label="Pieces held" value={c.pieces.toLocaleString('en-GB')} />
-        <Stat label="Disk free" value={formatBytes(c.free_disk)} />
-      </dl>
-      <div className="flex flex-wrap gap-3">
-        <Button variant="secondary" size="sm" onClick={onChangeSize}>
-          Change size
-        </Button>
-        <Button variant="danger" size="sm" onClick={onClear}>
-          Clear cache
-        </Button>
-      </div>
-    </Card>
-  )
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="text-caption text-muted">{label}</dt>
-      <dd className="m-0 truncate text-lg font-bold tabular-nums">{value}</dd>
-    </div>
-  )
-}
-
-// ——— charts of what is stored ———
-
-/**
- * Storage by member: ranked by what they store. Each bar shows how full the member's OWN space is (a lighter track is
- * the whole space), so a member close to their limit stands out whatever the size of the limit. The admin has no
- * limit: the bar shows their share of everything stored.
- */
-export function MemberStorageCard({ users }: { users: AdminUser[] }) {
-  const bars = memberBars(users)
-  const rows: BarRow[] = bars.map((b) => {
-    const f = b.fillOfQuota
-    return {
-      key: String(b.id),
-      label: b.name,
-      value: formatBytes(b.used),
-      size: f === null ? b.share : Math.min(1, f),
-      track: f === null ? undefined : 1,
-      tone: f !== null && f >= 1 ? 'danger' : f !== null && f >= 0.9 ? 'amber' : 'mint',
-      note: b.quota === null ? `No limit · ${formatShare(b.share)} of all files` : `${formatShare(f ?? 0)} of ${formatBytes(b.quota)}`,
-      tip:
-        b.quota === null
-          ? `${b.name}: ${formatBytes(b.used)}, ${formatShare(b.share)} of everything stored. No limit.`
-          : `${b.name}: ${formatBytes(b.used)} of ${formatBytes(b.quota)} (${Math.round((f ?? 0) * 100)} %), ${formatShare(b.share)} of everything stored.`,
-    }
-  })
-  return (
-    <Card
-      title="Storage by member"
-      line="How full each member's own space is"
-      help={<p>The coloured bar is how much of their own space a member has used; the lighter bar is the space they were given. Amber from 90 %, red when full. The admin has no limit, so that bar shows their share of everything stored. Members are ranked by what they store.</p>}
-      helpLabel="About storage by member"
-    >
-      {rows.length === 0 ? <p className="text-text-2">No members yet.</p> : <RankedBars rows={rows} scale={1} label="Storage by member" />}
-    </Card>
-  )
-}
-
-/** The short label drawn on each kind's small tile (long words such as "VIDEO" do not fit a 36 px tile). */
-const KIND_TILE_EXT: Record<Kind, string> = {
-  photo: 'jpg',
-  video: 'mp4',
-  music: 'mp3',
-  pdf: 'pdf',
-  text: 'txt',
-  data: 'csv',
-  code: 'go',
-  archive: 'zip',
-  other: 'file',
-}
-
-export function KindsCard({ users }: { users: AdminUser[] }) {
-  const shares = kindShares(users)
-  const total = shares.reduce((n, s) => n + s.bytes, 0)
-  const top = shares[0]?.bytes ?? 0
-  const rows: BarRow[] = shares.map((s) => ({
-    key: s.kind,
-    label: s.label,
-    lead: <FileTile kind={s.kind} ext={KIND_TILE_EXT[s.kind]} size="sm" />,
-    value: formatBytes(s.bytes),
-    size: s.bytes,
-    tip: `${s.label}: ${formatBytes(s.bytes)}, ${formatShare(s.share)} of ${formatBytes(total)}, ${s.files.toLocaleString('en-GB')} files`,
-  }))
-  return (
-    <Card
-      title="By kind of file"
-      line="What uses the space, all members"
-      help={<p>File names stay locked: Vault only knows each file&apos;s size and its extension. Thumbnails are not counted.</p>}
-      helpLabel="About file kinds"
-    >
-      {rows.length === 0 ? <p className="text-text-2">Nothing stored yet.</p> : <RankedBars rows={rows} scale={top} label="Space by kind of file" />}
-    </Card>
-  )
-}
-
-export function ExtensionsCard({ users }: { users: AdminUser[] }) {
-  const exts = topExtensions(users, 8)
-  const top = exts[0]?.bytes ?? 0
-  const rows: BarRow[] = exts.map((e) => ({
-    key: e.ext || 'none',
-    label: <span className="font-mono">{e.ext ? `.${e.ext}` : 'no extension'}</span>,
-    value: formatBytes(e.bytes),
-    size: e.bytes,
-    tip: `${e.ext ? `.${e.ext}` : 'No extension'}: ${formatBytes(e.bytes)} in ${e.files.toLocaleString('en-GB')} files`,
-  }))
-  return (
-    <Card title="Top file types" line="The extensions that use the most space">
-      {rows.length === 0 ? <p className="text-text-2">Nothing stored yet.</p> : <RankedBars rows={rows} scale={top} label="Top extensions" />}
-    </Card>
-  )
-}
-
-/** Cost per member, ranked. Only when there is a price to share. */
-export function CostCard({ users, o }: { users: AdminUser[]; o: AdminOverview }) {
-  const ranked = [...users].sort((a, b) => b.cost_month - a.cost_month)
-  const top = ranked[0]?.cost_month ?? 0
-  const rows: BarRow[] = ranked.map((u) => ({
-    key: String(u.id),
-    label: u.username,
-    value: formatMoney(u.cost_month, o.box.currency),
-    size: u.cost_month,
-    tip: `${u.username}: ${formatMoney(u.cost_month, o.box.currency)} a month, ${formatBytes(u.used)} stored`,
-  }))
-  return (
-    <Card
-      title="Cost per member"
-      line={`Share of ${formatMoney(o.box.price_month, o.box.currency)} a month`}
-      help={<p>Each member&apos;s share of stored files times the box price, excluding VAT. It is an estimate: the box costs the same whether it is empty or full.</p>}
-      helpLabel="About cost per member"
-    >
-      <RankedBars rows={rows} scale={top} label="Cost per member" />
-    </Card>
-  )
-}
-
-// ——— invites ———
-
-export function InvitesCard({
-  invites,
-  onCopy,
-  onCancel,
-  busyCode,
-  now = Date.now(),
-}: {
-  invites: AdminInvite[]
-  onCopy: (code: string) => void
-  onCancel: (code: string) => void
-  busyCode?: string | null
-  now?: number
-}) {
-  return (
-    <Card
-      title="Invites"
-      line="Each works once, for 7 days"
-      help={<p>Send the link privately: anyone who has it can join once, until it expires. Cancel a waiting invite if it went to the wrong person.</p>}
-      helpLabel="About invites"
-    >
-      {invites.length === 0 ? (
-        <p className="text-text-2">No invites yet. Use Invite someone to make one.</p>
+    <Card>
+      <CardHead icon={<Database size={24} strokeWidth={1.75} aria-hidden="true" />} title="What is stored" />
+      {parts.length === 0 ? (
+        <CardBody className="flex flex-col">
+          <Empty icon={<Database size={24} strokeWidth={1.75} />} title="Nothing stored yet" />
+        </CardBody>
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
-          {invites.map((inv) => {
-            const st = inviteState(inv, now)
-            return (
-              <li key={inv.code} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <strong className="truncate">{inv.note || (inv.quota == null ? 'First account' : 'No name')}</strong>
-                    <InviteChip state={st} />
-                  </span>
-                  <span className="text-caption text-muted">
-                    {inv.quota == null ? 'No limit' : formatBytes(inv.quota)} ·{' '}
-                    {st === 'waiting' ? `expires ${formatDate(inv.expires_at)}` : st === 'used' ? `used ${inv.used_at ? formatDate(inv.used_at) : ''}` : `expired ${formatDate(inv.expires_at)}`}
-                  </span>
-                </div>
-                {st === 'waiting' ? (
-                  <div className="flex shrink-0 gap-0.5">
-                    <Tip label="Copy link" side="top">
-                      <IconButton aria-label="Copy link" onClick={() => onCopy(inv.code)}>
-                        <Copy className="size-5" aria-hidden="true" />
-                      </IconButton>
-                    </Tip>
-                    <Tip label="Cancel invite" side="top">
-                      <IconButton aria-label="Cancel invite" disabled={busyCode === inv.code} onClick={() => onCancel(inv.code)}>
-                        <X className="size-5" aria-hidden="true" />
-                      </IconButton>
-                    </Tip>
-                  </div>
-                ) : null}
-              </li>
-            )
-          })}
-        </ul>
+        <>
+          <StackBar
+            className="!h-5 flex-none"
+            label="What is stored"
+            parts={parts.map((p) => ({ value: p.bytes, tone: p.tone, label: p.label }))}
+          />
+          <CardBody scroll>
+            <ul aria-label="What is stored" className="m-0 flex list-none flex-col p-0">
+              {parts.map((p) => {
+                const Icon = KIND_ICON[p.kind]
+                const tip = `${p.label}: ${formatBytes(p.bytes)}, ${formatShare(p.share)} of ${formatBytes(total)}, ${p.files.toLocaleString('en-GB')} files`
+                return (
+                  <li key={p.label} className="contents">
+                    <HoverTip content={tip}>
+                      <div tabIndex={0} role="group" aria-label={tip} className="flex h-[38px] items-center gap-3 rounded-chip outline-offset-2">
+                        <span aria-hidden="true" className={cn('flex', `kc${p.tone}`)}>
+                          <Icon size={22} strokeWidth={1.75} />
+                        </span>
+                        <span className="t-label v-clip flex-1">{p.label}</span>
+                        <span className="t-label tabular-nums">{formatBytes(p.bytes)}</span>
+                        <span className="t-label w-[52px] text-right text-text-muted tabular-nums">{formatShare(p.share)}</span>
+                      </div>
+                    </HoverTip>
+                  </li>
+                )
+              })}
+            </ul>
+          </CardBody>
+        </>
       )}
     </Card>
   )
 }
 
-export function FullBanner({ o }: { o: AdminOverview }) {
+// ——— Cost ———
+
+/** The price of the month and what each member's files make of it, biggest first. Without a price there is nothing to share. */
+export function CostCard({ users, o }: { users: AdminUser[]; o: AdminOverview }) {
+  const cur = o.box.currency
+  const price = o.box.price_month
+  const ranked = [...users].sort((a, b) => b.cost_month - a.cost_month)
+  const free = price === 0
   return (
-    <Banner tone="error">
-      <span className="inline-flex items-center gap-1">
-        <strong>Vault reached its {formatBytes(o.service_cap)} limit. Nobody can add files.</strong>
-        <Help label="What to do when Vault is full">
-          <p>Free space, or move to a bigger box, then raise the Vault limit in the server&apos;s settings file.</p>
-          <p>Members see &quot;Vault is full, so nobody can add files right now. Ask Louis to make room.&quot; when they try to add. Opening and downloading keep working.</p>
-        </Help>
-      </span>
+    <Card>
+      <CardHead icon={<Calendar size={24} strokeWidth={1.75} aria-hidden="true" />} title="Cost" />
+      <CardBody className="flex flex-col gap-3">
+        <HoverTip
+          content={
+            free
+              ? 'Files are on this server’s own disk, which is already paid for. When they move to a Storage Box, its price shows here and is split between members by what each stores.'
+              : 'Each member’s share of the stored files times the box price, excluding VAT. It is an estimate: the box costs the same whether it is empty or full.'
+          }
+        >
+          <div tabIndex={0} className="v-stat flex-none rounded-chip outline-offset-2">
+            <b>{formatMoney(price, cur)}</b>
+            <span>{free ? 'no extra cost' : 'a month'}</span>
+          </div>
+        </HoverTip>
+        {free ? null : (
+          <ScrollArea className="min-h-0 flex-1 pt-2.5">
+            <ul aria-label="Cost per member" className="m-0 flex list-none flex-col p-0">
+              {ranked.map((u) => {
+                const tip = `${u.username}: ${formatCost(u.cost_month, cur)} a month, ${formatBytes(u.used)} stored`
+                return (
+                  <li key={u.id} className="contents">
+                    <HoverTip content={tip}>
+                      <div
+                        tabIndex={0}
+                        role="group"
+                        aria-label={tip}
+                        className="grid h-8 flex-none grid-cols-[64px_minmax(0,1fr)_64px] items-center gap-3 rounded-chip outline-offset-2"
+                      >
+                        <span className="t-label v-clip">{u.username}</span>
+                        <Meter pct={(u.cost_month / Math.max(0.01, price)) * 100} />
+                        <span className="t-label text-right tabular-nums">{formatCost(u.cost_month, cur)}</span>
+                      </div>
+                    </HoverTip>
+                  </li>
+                )
+              })}
+            </ul>
+          </ScrollArea>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+// ——— Invites ———
+
+export function InvitesCard({
+  invites,
+  onCopy,
+  onCancel,
+  now = Date.now(),
+}: {
+  invites: AdminInvite[]
+  onCopy: (code: string) => void
+  onCancel: (invite: AdminInvite) => void
+  now?: number
+}) {
+  const [picked, setPicked] = useState<string | null>(null)
+  const chosen = invites.find((i) => i.code === picked) ?? invites.find((i) => inviteState(i, now) === 'waiting') ?? null
+  const canAct = chosen !== null && inviteState(chosen, now) === 'waiting'
+  return (
+    <Card>
+      <CardHead icon={<Mail size={24} strokeWidth={1.75} aria-hidden="true" />} title="Invites" />
+      {invites.length === 0 ? (
+        <CardBody className="flex flex-col">
+          <Empty icon={<Mail size={24} strokeWidth={1.75} />} title="No invites waiting" />
+        </CardBody>
+      ) : (
+        <>
+          <CardBody scroll>
+            <ul aria-label="Invites" className="m-0 flex list-none flex-col p-0">
+              {invites.map((inv) => {
+                const st = inviteState(inv, now)
+                const Icon = st === 'used' ? Check : Clock
+                return (
+                  <li key={inv.code}>
+                    <button
+                      type="button"
+                      aria-pressed={chosen?.code === inv.code}
+                      onClick={() => setPicked(inv.code)}
+                      className={cn(
+                        'v-row h-14 w-full cursor-pointer grid-cols-[44px_minmax(0,1fr)] border-0 bg-transparent text-left outline-offset-2 aria-pressed:bg-glass-active sm:grid-cols-[44px_minmax(0,1fr)_auto]',
+                        st !== 'waiting' && 'opacity-70',
+                      )}
+                    >
+                      <span aria-hidden="true" className={cn('v-chip', st === 'waiting' && 'v-chip--gold')}>
+                        <Icon size={24} strokeWidth={1.75} />
+                      </span>
+                      <span className="flex min-w-0 flex-col">
+                        <span className="v-row-name">{inv.note || (inv.quota == null ? 'First account' : 'No name')}</span>
+                        <span className="t-small v-clip text-text-muted">{inviteStatus(inv, now)}</span>
+                      </span>
+                      <span className="v-row-meta max-sm:hidden">{inv.quota == null ? 'No limit' : formatBytes(inv.quota)}</span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </CardBody>
+          <CardFoot>
+            <Button variant="glass" className="flex-1" disabled={!canAct} icon={<Copy className="size-5" aria-hidden="true" />} onClick={() => chosen && onCopy(chosen.code)}>
+              Copy link
+            </Button>
+            <Button variant="quiet" disabled={!canAct} onClick={() => chosen && onCancel(chosen)}>
+              Cancel invite
+            </Button>
+          </CardFoot>
+        </>
+      )}
+    </Card>
+  )
+}
+
+// ——— Vault is full ———
+
+export function FullBanner({ o, onDetails }: { o: AdminOverview; onDetails: () => void }) {
+  return (
+    <Banner
+      tone="danger"
+      action={
+        <Button size="sm" variant="glass" onClick={onDetails}>
+          What to do
+        </Button>
+      }
+    >
+      <strong>Vault reached its {formatBytes(o.service_cap)} limit. Nobody can add files.</strong>
     </Banner>
   )
 }

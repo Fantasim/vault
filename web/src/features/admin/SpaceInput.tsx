@@ -24,7 +24,7 @@ export function SpaceInput({
   return (
     <Field label={label} hint={hint} error={error} id={id}>
       {(p) => (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-3">
           <Input
             id={p.id}
             inputMode="decimal"
@@ -33,7 +33,7 @@ export function SpaceInput({
             aria-describedby={p.describedBy}
             aria-invalid={p.invalid || undefined}
             onChange={(e) => onChange(e.target.value, unit)}
-            className="w-32 min-w-0 flex-1 tabular-nums sm:flex-none"
+            className="w-[116px] min-w-0 flex-none tabular-nums"
           />
           <Segmented
             aria-label={`${label}: unit`}

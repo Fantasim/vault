@@ -1,193 +1,241 @@
-import { ArrowUpFromLine, Pause, Play } from 'lucide-react'
-import { Avatar, Button, Chip, IconButton, MemberChip, SpaceMeter, Tip } from '@/components/ui'
-import { cn } from '@/components/ui/cn'
-import { formatBytes, percent } from '@/components/format'
+import { useState, type ReactNode } from 'react'
+import { ArrowUp, Ellipsis, Pause, Play, TriangleAlert, Users, Plus } from 'lucide-react'
+import { Avatar, Button, Card, CardBody, CardHead, HoverTip, IconButton, Menu, Sheet, type MenuEntry } from '@/components/ui'
+import { formatBytes } from '@/components/format'
 import type { AdminOverview, AdminUser } from '@/lib/api'
-import { Card } from './cards'
-import { formatMoney, lastSeen } from './model'
+import { Empty, Meter } from './charts'
+import { formatCost, lastSeen, ofAmount, spaceState } from './model'
 
 export type MemberAction = 'raise' | 'pause' | 'resume'
 
-function status(u: AdminUser, you: boolean) {
-  const near = u.quota !== null && u.quota > 0 && u.used / u.quota >= 0.9
-  if (u.admin) return { chip: <Chip tone="mint">Admin</Chip>, note: you ? 'Counts toward the Vault limit' : null }
-  if (u.disabled) return { chip: <MemberChip paused />, note: 'Paused: can open, not add' }
-  if (near) return { chip: <Chip tone="amber">Almost full</Chip>, note: null }
-  return { chip: <MemberChip paused={false} />, note: null }
+/** What a member's row says beside the name: nothing, or one small icon that explains itself. */
+function flag(u: AdminUser): { kind: 'paused' | 'near' | 'full'; label: string; icon: ReactNode } | null {
+  if (u.disabled) return { kind: 'paused', label: 'Paused: can open, not add', icon: <Pause size={24} strokeWidth={1.75} aria-hidden="true" /> }
+  const s = spaceState(u)
+  if (s?.tone === 'danger') return { kind: 'full', label: 'Full', icon: <TriangleAlert size={24} strokeWidth={1.75} aria-hidden="true" /> }
+  if (s?.tone === 'warn') return { kind: 'near', label: 'Almost full', icon: <TriangleAlert size={24} strokeWidth={1.75} aria-hidden="true" /> }
+  return null
 }
 
-function SpaceCell({ u }: { u: AdminUser }) {
-  if (u.quota === null)
-    return (
-      <div className="flex flex-col gap-1">
-        <span className="text-[0.9375rem] tabular-nums">{formatBytes(u.used)}</span>
-        <span className="text-small text-muted">No limit</span>
-      </div>
-    )
-  const pct = percent(u.used, u.quota)
+/** On a phone a tap opens the member's sheet, which says it in words: the icon is not a stop of its own. */
+function Flag({ u, plain }: { u: AdminUser; plain?: boolean }) {
+  const f = flag(u)
+  if (!f) return null
+  const icon = (
+    <span tabIndex={plain ? undefined : 0} role="img" aria-label={f.label} className={f.kind === 'paused' ? 'flex text-text-muted' : 'flex text-warn'}>
+      {f.icon}
+    </span>
+  )
+  return plain ? icon : <HoverTip content={f.label}>{icon}</HoverTip>
+}
+
+/** What the amount at the end of a row means in full: the row shows only the space, the rest is here. */
+function detail(u: AdminUser, showCost: boolean, currency: string, now: number): string {
+  const space = u.quota === null ? `${formatBytes(u.used)}, no limit` : `${formatBytes(u.used)} of ${formatBytes(u.quota)}`
+  return [
+    `${u.username}: ${space}`,
+    `${u.files.toLocaleString('en-GB')} files`,
+    `last seen ${lastSeen(u.last_seen, now).toLowerCase()}`,
+    showCost ? `${formatCost(u.cost_month, currency)} a month` : null,
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
+/** The amount at the end of a row. On a computer `tip` carries the rest of the member's figures; a phone has none. */
+function Amount({ u, tip }: { u: AdminUser; tip?: string }) {
+  const amount = u.quota === null ? null : ofAmount(formatBytes(u.used), formatBytes(u.quota))
+  const text = amount ? (
+    <>
+      {amount.lead} <span className="text-text-muted">{amount.rest}</span>
+    </>
+  ) : (
+    <>
+      {formatBytes(u.used)} <span className="text-text-muted">{tip === undefined ? '' : 'no limit'}</span>
+    </>
+  )
+  if (tip === undefined) return <span className="t-small block text-right tabular-nums">{text}</span>
   return (
-    <div className="flex min-w-40 flex-col gap-1.5">
-      <span className="text-[0.9375rem] tabular-nums">
-        {formatBytes(u.used)} of {formatBytes(u.quota)}
-        {pct >= 90 ? <span className={cn('ml-1.5', pct >= 100 ? 'text-danger' : 'text-amber')}>· {pct} %</span> : null}
+    <HoverTip content={tip}>
+      <span tabIndex={0} aria-label={tip} className="t-label rounded-chip text-right tabular-nums outline-offset-2">
+        {text}
       </span>
-      <SpaceMeter used={u.used} total={u.quota} label={`${u.username}'s space`} />
-    </div>
+    </HoverTip>
   )
 }
 
-function Actions({ u, onAction }: { u: AdminUser; onAction: (a: MemberAction, u: AdminUser) => void }) {
-  if (u.admin) return null
+function MemberBar({ u }: { u: AdminUser }) {
+  const s = spaceState(u)
+  if (!s) return <span role="img" aria-label="No limit" className="v-dash" />
+  return <Meter pct={s.pct} tone={s.tone} />
+}
+
+function actionsFor(u: AdminUser, onAction: (a: MemberAction, u: AdminUser) => void): MenuEntry[] {
+  return [
+    { label: 'Raise space', icon: <ArrowUp size={24} strokeWidth={1.75} />, onSelect: () => onAction('raise', u) },
+    u.disabled
+      ? { label: 'Resume account', icon: <Play size={24} strokeWidth={1.75} />, onSelect: () => onAction('resume', u) }
+      : { label: 'Pause account', icon: <Pause size={24} strokeWidth={1.75} />, onSelect: () => onAction('pause', u) },
+  ]
+}
+
+function Row({ u, showCost, currency, now, onAction }: { u: AdminUser; showCost: boolean; currency: string; now: number; onAction: (a: MemberAction, u: AdminUser) => void }) {
   return (
-    <div className="flex gap-0.5">
-      <Tip label="Raise space" side="top">
-        <IconButton aria-label={`Raise space for ${u.username}`} tip="Raise space" onClick={() => onAction('raise', u)}>
-          <ArrowUpFromLine className="size-5" aria-hidden="true" />
-        </IconButton>
-      </Tip>
-      {u.disabled ? (
-        <Tip label="Resume account" side="top">
-          <IconButton aria-label={`Resume ${u.username}'s account`} tip="Resume account" onClick={() => onAction('resume', u)}>
-            <Play className="size-5" aria-hidden="true" />
-          </IconButton>
-        </Tip>
+    <li className="grid h-14 flex-none grid-cols-[44px_140px_minmax(0,1fr)_156px_28px_48px] items-center gap-4">
+      <Avatar name={u.username} dim={u.disabled} className="cursor-default" />
+      <span className="t-label v-clip">{u.username}</span>
+      <div className="flex min-w-0 items-center">
+        <MemberBar u={u} />
+      </div>
+      <Amount u={u} tip={detail(u, showCost, currency, now)} />
+      <span className="flex">
+        <Flag u={u} />
+      </span>
+      {u.admin ? (
+        <span />
       ) : (
-        <Tip label="Pause account" side="top">
-          <IconButton aria-label={`Pause ${u.username}'s account`} tip="Pause account" onClick={() => onAction('pause', u)}>
-            <Pause className="size-5" aria-hidden="true" />
-          </IconButton>
-        </Tip>
+        <Menu
+          label={`Actions for ${u.username}`}
+          trigger={
+            <IconButton aria-label={`More for ${u.username}`} tip="More" size="phone" variant="quiet">
+              <Ellipsis size={24} strokeWidth={1.75} aria-hidden="true" />
+            </IconButton>
+          }
+          items={actionsFor(u, onAction)}
+        />
       )}
-    </div>
+    </li>
   )
 }
 
+/** The phone's row: the whole row is the button that opens the member's sheet. */
+function PhoneRow({ u, showCost, currency, now, onOpen }: { u: AdminUser; showCost: boolean; currency: string; now: number; onOpen: (u: AdminUser) => void }) {
+  const inner = (
+    <>
+      <Avatar name={u.username} dim={u.disabled} />
+      <span className="flex min-w-0 flex-1 flex-col gap-2">
+        <span className="flex items-center gap-2">
+          <span className="t-label v-clip">{u.username}</span>
+          {u.admin ? <span className="t-small whitespace-nowrap text-text-muted">no limit</span> : null}
+          <Flag u={u} plain />
+        </span>
+        <MemberBar u={u} />
+      </span>
+      <span className="w-[104px] flex-none">
+        <Amount u={u} />
+      </span>
+    </>
+  )
+  return (
+    <li>
+      {u.admin ? (
+        <div className="flex h-[60px] items-center gap-3">{inner}</div>
+      ) : (
+        <button type="button" onClick={() => onOpen(u)} className="flex h-[60px] w-full cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left text-text">
+          {inner}
+        </button>
+      )}
+    </li>
+  )
+}
+
+function MemberSheet({ u, onAction, onClose }: { u: AdminUser; onAction: (a: MemberAction, u: AdminUser) => void; onClose: () => void }) {
+  const s = spaceState(u)
+  const f = flag(u)
+  const quota = u.quota === null ? null : formatBytes(u.quota)
+  return (
+    <Sheet
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={u.username}
+      actions={
+        <>
+          <Button
+            variant="glass"
+            size="lg"
+            block
+            icon={u.disabled ? <Play className="size-5" aria-hidden="true" /> : <Pause className="size-5" aria-hidden="true" />}
+            onClick={() => onAction(u.disabled ? 'resume' : 'pause', u)}
+          >
+            {u.disabled ? 'Resume account' : 'Pause account'}
+          </Button>
+          <Button size="lg" block icon={<ArrowUp className="size-5" aria-hidden="true" />} onClick={() => onAction('raise', u)}>
+            Raise space
+          </Button>
+        </>
+      }
+    >
+      <p className={f ? (f.kind === 'paused' ? 't-small' : 't-small !text-warn') : 't-small'}>{f ? f.label : 'Active'}</p>
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-baseline justify-between">
+          <span className="t-numeral !text-[34px]">{formatBytes(u.used)}</span>
+          {quota ? <span className="t-label text-text-muted">of {quota}</span> : null}
+        </div>
+        {s ? <Meter pct={s.pct} tone={s.tone} className="h-3 rounded-xl" /> : null}
+      </div>
+    </Sheet>
+  )
+}
+
+/**
+ * The members, one row each: the initial, the name, a bar of how full their own space is, the amount and, when there
+ * is something to say, one icon (almost full, paused) and the "…" menu with Raise space and Pause account. The
+ * admin has no limit: a dashed line instead of a bar, and no menu. On a computer the list scrolls inside its card; on a
+ * phone it flows with the page and a tap opens the member's sheet.
+ */
 export function Members({
   users,
   overview,
-  meId,
+  phone,
   onAction,
   onInvite,
   now = Date.now(),
 }: {
   users: AdminUser[]
   overview: AdminOverview
-  meId: number
+  phone: boolean
   onAction: (a: MemberAction, u: AdminUser) => void
   onInvite: () => void
   now?: number
 }) {
-  const others = users.filter((u) => !u.admin)
-  const cur = overview.box.currency
-  const totalFiles = users.reduce((n, u) => n + u.files, 0)
-  const totalUsed = users.reduce((n, u) => n + u.used, 0)
-  const totalCost = users.reduce((n, u) => n + u.cost_month, 0)
+  const [open, setOpen] = useState<AdminUser | null>(null)
+  const alone = users.every((u) => u.admin)
   const showCost = overview.box.price_month > 0
+  const currency = overview.box.currency
+  const fresh = open ? (users.find((u) => u.id === open.id) ?? open) : null
+  const count = `${overview.members} ${overview.members === 1 ? 'member' : 'members'}${overview.paused > 0 ? ` · ${overview.paused} paused` : ''}`
+  const rows = users.map((u) => (phone ? <PhoneRow key={u.id} u={u} showCost={showCost} currency={currency} now={now} onOpen={setOpen} /> : <Row key={u.id} u={u} showCost={showCost} currency={currency} now={now} onAction={onAction} />))
 
   return (
-    <Card
-      title="Members"
-      help={
-        <>
-          <p>Space can only go up: raise it with the arrow, never lower it.</p>
-          {showCost ? <p>Cost = each member&apos;s share of stored files × the box price.</p> : null}
-          <p>Pause stops a member adding files; they can still open, download and tidy their files.</p>
-        </>
-      }
-      helpLabel="About members"
-    >
-      {others.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-control border border-dashed border-border-strong p-5">
-          <strong className="text-lg">Only you so far</strong>
-          <p className="text-text-2">
-            Create an invite link for each person, with the space they get. They choose their own name and password.
-          </p>
-          <Button onClick={onInvite}>Invite someone</Button>
-        </div>
+    <Card className="md:col-span-2 max-md:h-auto! max-md:flex-none">
+      <CardHead icon={<Users size={24} strokeWidth={1.75} aria-hidden="true" />} title="Members" aside={count} />
+      <CardBody scroll={!phone}>
+        <ul aria-label="Members" className="m-0 flex list-none flex-col p-0">
+          {rows}
+        </ul>
+        {alone ? (
+          <Empty
+            className="h-[200px]"
+            icon={<Users size={24} strokeWidth={1.75} />}
+            title="Only you so far"
+            action={
+              <Button aria-label="Invite someone" icon={<Plus className="size-5" aria-hidden="true" />} onClick={onInvite}>
+                Invite
+              </Button>
+            }
+          />
+        ) : null}
+      </CardBody>
+      {fresh ? (
+        <MemberSheet
+          u={fresh}
+          onClose={() => setOpen(null)}
+          onAction={(a, u) => {
+            setOpen(null)
+            onAction(a, u)
+          }}
+        />
       ) : null}
-
-      {/* Computer: a table */}
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full border-collapse text-[0.9375rem]">
-          <thead>
-            <tr className="text-left text-small text-muted">
-              <th scope="col" className="py-2 pr-4 font-semibold">Name</th>
-              <th scope="col" className="py-2 pr-4 font-semibold">Space used</th>
-              <th scope="col" className="py-2 pr-4 text-right font-semibold">Files</th>
-              <th scope="col" className="py-2 pr-4 font-semibold">Last seen</th>
-              {showCost ? <th scope="col" className="py-2 pr-4 text-right font-semibold">Cost / month</th> : null}
-              <th scope="col" className="py-2 font-semibold"><span className="sr-only">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody className="tabular-nums">
-            {users.map((u) => {
-              const you = u.id === meId
-              const st = status(u, you)
-              return (
-                <tr key={u.id} className="border-t border-border align-middle">
-                  <td className="py-3 pr-4">
-                    <div className="flex items-center gap-3">
-                      <Avatar name={u.username} dim={u.disabled} />
-                      <div className="flex min-w-0 flex-col">
-                        <strong className="truncate">
-                          {u.username}
-                          {you ? ' (you)' : ''}
-                        </strong>
-                        <span className="flex flex-wrap items-center gap-1.5 text-caption text-muted">
-                          {st.chip}
-                          {st.note}
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 pr-4"><SpaceCell u={u} /></td>
-                  <td className="py-3 pr-4 text-right">{u.files.toLocaleString('en-GB')}</td>
-                  <td className="py-3 pr-4 whitespace-nowrap">{lastSeen(u.last_seen, now)}</td>
-                  {showCost ? <td className="py-3 pr-4 text-right">{formatMoney(u.cost_month, cur)}</td> : null}
-                  <td className="py-3"><Actions u={u} onAction={onAction} /></td>
-                </tr>
-              )
-            })}
-            <tr className="border-t border-border-strong font-semibold">
-              <td className="py-3 pr-4">Total</td>
-              <td className="py-3 pr-4">{formatBytes(totalUsed)}</td>
-              <td className="py-3 pr-4 text-right">{totalFiles.toLocaleString('en-GB')}</td>
-              <td className="py-3 pr-4" />
-              {showCost ? <td className="py-3 pr-4 text-right">{formatMoney(totalCost, cur)}</td> : null}
-              <td />
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      {/* Phone: one card per member */}
-      <ul className="flex flex-col gap-3 md:hidden" aria-label="Members">
-        {users.map((u) => {
-          const you = u.id === meId
-          const st = status(u, you)
-          return (
-            <li key={u.id} className="flex flex-col gap-3 rounded-control border border-border bg-bg/40 p-4">
-              <div className="flex items-center gap-3">
-                <Avatar name={u.username} dim={u.disabled} />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <strong className="truncate">
-                    {u.username}
-                    {you ? ' (you)' : ''}
-                  </strong>
-                  <span className="text-caption text-muted">{st.note ?? `Last seen ${lastSeen(u.last_seen, now).toLowerCase()}`}</span>
-                </div>
-                {st.chip}
-              </div>
-              <SpaceCell u={u} />
-              <div className="flex flex-wrap justify-between gap-2 text-small text-text-2 tabular-nums">
-                <span>{u.files.toLocaleString('en-GB')} files</span>
-                {showCost ? <span>{formatMoney(u.cost_month, cur)} / month</span> : null}
-              </div>
-              <Actions u={u} onAction={onAction} />
-            </li>
-          )
-        })}
-      </ul>
     </Card>
   )
 }
