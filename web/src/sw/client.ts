@@ -6,6 +6,7 @@ import { onClearLocalData } from '../lib/crypto/keystore'
 import { randomBytes } from '../lib/crypto/random'
 import { wellFormed } from '../lib/names'
 import { STREAM_MESSAGE, type StreamMessage } from './handlers'
+import { SKIP_WAITING } from './scope'
 import type { StreamInfo } from './tokens'
 
 export type FileStream = {
@@ -27,7 +28,8 @@ export class StreamUnavailableError extends Error {
 
 const RENEW_EVERY_MS = 4 * 60 * 1000
 const ACK_TIMEOUT_MS = 5000
-const CONTROLLER_TIMEOUT_MS = 8000
+// Long enough for the browser to fetch and install a newer worker when it has to (see activeController).
+const CONTROLLER_TIMEOUT_MS = 20000
 
 async function activeController(): Promise<ServiceWorker> {
   const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined
@@ -35,21 +37,39 @@ async function activeController(): Promise<ServiceWorker> {
   if (sw.controller) return sw.controller
   const reg = await sw.ready
   if (sw.controller) return sw.controller
-  // The worker is active but does not control this page: the first visit, or a hard refresh (Ctrl+Shift+R), which
-  // loads the page past the worker. Ask it to take the page over; until it does, no file can be opened.
+  // No worker controls this page: the first visit, or a hard refresh (Ctrl+Shift+R), which loads the page past the
+  // worker and also skips its update check. Files can only be opened through a worker that controls the page, so:
+  //  - the active worker is asked to claim the page (a worker from before this request existed ignores it);
+  //  - a newer worker, already waiting or found by an update check made now, is activated as soon as it is
+  //    installed: it matches this page (loaded past the worker, so it runs the newest build) and claims the open
+  //    pages when it activates. Another tab still on the old build then shows its update prompt as usual.
   return new Promise<ServiceWorker>((resolve, reject) => {
-    const timer = setTimeout(() => {
+    const promote = (w: ServiceWorker | null | undefined) => {
+      if (!w) return
+      if (w.state === 'installed') w.postMessage({ type: SKIP_WAITING })
+      else w.addEventListener('statechange', () => w.state === 'installed' && w.postMessage({ type: SKIP_WAITING }))
+    }
+    const onFound = () => promote(reg.installing)
+    const done = () => {
+      clearTimeout(timer)
       sw.removeEventListener('controllerchange', onChange)
+      reg.removeEventListener?.('updatefound', onFound)
+    }
+    const timer = setTimeout(() => {
+      done()
       reject(new StreamUnavailableError())
     }, CONTROLLER_TIMEOUT_MS)
     const onChange = () => {
       if (!sw.controller) return
-      clearTimeout(timer)
-      sw.removeEventListener('controllerchange', onChange)
+      done()
       resolve(sw.controller)
     }
     sw.addEventListener('controllerchange', onChange)
+    reg.addEventListener?.('updatefound', onFound)
     reg.active?.postMessage({ type: STREAM_MESSAGE, op: 'claim' } satisfies StreamMessage)
+    promote(reg.waiting)
+    promote(reg.installing)
+    if (!reg.waiting) void reg.update?.().catch(() => undefined)
   })
 }
 

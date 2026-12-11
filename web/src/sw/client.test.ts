@@ -122,4 +122,73 @@ describe('registerFileStream', () => {
     expect(stream.url).toMatch(/^\/stream\//)
     stream.forget()
   })
+
+  test('when a newer worker waits for the update prompt, it is the one asked to take the page over', async () => {
+    const { worker } = fakeWorker()
+    const listeners: (() => void)[] = []
+    const toActive: unknown[] = []
+    const toWaiting: unknown[] = []
+    const sw: Record<string, unknown> = {
+      controller: null,
+      addEventListener: (_: string, fn: () => void) => listeners.push(fn),
+      removeEventListener: () => {},
+    }
+    sw.ready = Promise.resolve({
+      // The old active worker does not understand the claim request: it would never answer.
+      active: { postMessage: (msg: unknown) => toActive.push(msg) },
+      waiting: {
+        state: 'installed',
+        postMessage(msg: unknown) {
+          toWaiting.push(msg)
+          sw.controller = worker
+          listeners.forEach((fn) => fn())
+        },
+      },
+    })
+    vi.stubGlobal('navigator', { serviceWorker: sw })
+    const stream = await registerFileStream(await info())
+    expect(toWaiting).toEqual([{ type: 'vault-skip-waiting' }])
+    expect(parseStreamMessage(toActive[0])).toEqual({ type: STREAM_MESSAGE, op: 'claim' })
+    stream.forget()
+  })
+
+  test('after a hard refresh with no newer worker known yet, it checks for one and activates it once installed', async () => {
+    const { worker } = fakeWorker()
+    const listeners: (() => void)[] = []
+    const sw: Record<string, unknown> = {
+      controller: null,
+      addEventListener: (_: string, fn: () => void) => listeners.push(fn),
+      removeEventListener: () => {},
+    }
+    const regListeners: Record<string, () => void> = {}
+    const fresh = {
+      state: 'installing',
+      onState: [] as (() => void)[],
+      addEventListener(_: string, fn: () => void) {
+        this.onState.push(fn)
+      },
+      postMessage() {
+        sw.controller = worker
+        listeners.forEach((fn) => fn())
+      },
+    }
+    const reg: Record<string, unknown> = {
+      active: { postMessage: () => {} }, // an old worker: ignores the claim request
+      waiting: null,
+      installing: null,
+      addEventListener: (type: string, fn: () => void) => (regListeners[type] = fn),
+      removeEventListener: () => {},
+      async update() {
+        reg.installing = fresh
+        regListeners.updatefound?.()
+        fresh.state = 'installed'
+        fresh.onState.forEach((fn) => fn())
+      },
+    }
+    sw.ready = Promise.resolve(reg)
+    vi.stubGlobal('navigator', { serviceWorker: sw })
+    const stream = await registerFileStream(await info())
+    expect(stream.url).toMatch(/^\/stream\//)
+    stream.forget()
+  })
 })
