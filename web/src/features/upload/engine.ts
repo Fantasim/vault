@@ -331,7 +331,7 @@ export async function addFiles(input: AddEntry[], target: AddTarget): Promise<vo
       continued: false,
       smaller: Boolean(e.smaller || e.source),
     }
-    if (e.file.size > MAX_FILE) {
+    if (e.file.size > MAX_FILE && !e.prepare) {
       item.state = 'too-big'
       item.message = `${e.file.name} is ${formatBytes(e.file.size)}: the limit is 20 GB.`
       item.canShrink = kind === 'video'
@@ -344,12 +344,14 @@ export async function addFiles(input: AddEntry[], target: AddTarget): Promise<vo
 
   const eligible = items.filter((i) => ui().items.find((x) => x.id === i.id)?.state === 'queued')
   const remaining = me && me.quota !== null ? me.quota - me.used : null
-  const needs = (list: UploadItem[]) => list.reduce((n, i) => n + sizeCt(i.size), 0)
+  // the size as it is now: a file made smaller in its row is counted at its new size
+  const sizeNow = (i: UploadItem) => ui().items.find((x) => x.id === i.id)?.size ?? i.size
+  const needs = (list: UploadItem[]) => list.reduce((n, i) => n + sizeCt(sizeNow(i)), 0)
 
   const laneFor = (i: UploadItem): Lane => (runtimes.get(i.id) ? laneOf(runtimes.get(i.id)!.entry) : 'big')
   if (remaining !== null && needs(eligible) > remaining) {
     // It may still fit once the files already here are skipped, so check everything before deciding.
-    await Promise.all(eligible.map((i) => checkQueue.add(() => stageCheck(i), laneFor(i))))
+    await Promise.all(eligible.map((i) => stagePrepare(i.id).then((ok) => (ok ? checkQueue.add(() => stageCheck(i), laneFor(i)) : undefined))))
     const survivors = eligible.filter((i) => ui().items.find((x) => x.id === i.id)?.state === 'ready')
     if (needs(survivors) > remaining) {
       const answer = await new Promise<'fit' | 'cancel'>((resolve) =>
@@ -361,7 +363,7 @@ export async function addFiles(input: AddEntry[], target: AddTarget): Promise<vo
       }
       let left = remaining
       for (const i of survivors) {
-        if (sizeCt(i.size) <= left) left -= sizeCt(i.size)
+        if (sizeCt(sizeNow(i)) <= left) left -= sizeCt(sizeNow(i))
         else ui().patch(i.id, { state: 'no-space', message: `Not enough space for ${i.name}.` })
       }
     }
@@ -370,8 +372,55 @@ export async function addFiles(input: AddEntry[], target: AddTarget): Promise<vo
   }
   // Enough room: each file goes on to sending as soon as its own check is done.
   for (const i of eligible) {
-    void checkQueue.add(() => stageCheck(i), laneFor(i)).then(() => afterCheck(i.id, laneFor(i)))
+    void stagePrepare(i.id).then((ok) => (ok ? checkQueue.add(() => stageCheck(i), laneFor(i)).then(() => afterCheck(i.id, laneFor(i))) : undefined))
   }
+}
+
+// ---------------------------------------------------------------- stage 0: make smaller
+
+// Making smaller is heavy: one video at a time (the encoder is the machine's), two photos at a time.
+const videoPrep = createSlots(1)
+const photoPrep = createSlots(2)
+
+/**
+ * A file the batch asked to make smaller is made smaller in its own row first ("Making smaller · 40 %"), while the app
+ * stays usable; the row can be cancelled. If it cannot be made smaller, the original goes on. false: the row was left out.
+ */
+async function stagePrepare(id: string): Promise<boolean> {
+  const rt = runtimes.get(id)
+  if (!rt) return false
+  const prepare = rt.entry.prepare
+  if (!prepare) return true
+  const { signal } = rt.abort
+  let release: (() => void) | undefined
+  try {
+    release = await (rt.entry.prepareKind === 'video' ? videoPrep : photoPrep).take(signal)
+    ui().patch(id, { state: 'smaller', message: 'Making smaller' })
+    const next = await prepare(signal, (f) => patchProgress(id, { message: `Making smaller · ${Math.round(Math.min(1, Math.max(0, f)) * 100)} %` }))
+    rt.entry = { ...next, prepare: undefined, prepareKind: undefined }
+  } catch {
+    if (signal.aborted) return false
+    rt.entry = { ...rt.entry, prepare: undefined, prepareKind: undefined } // keep the original
+  } finally {
+    release?.()
+    lastPatch.delete(id)
+  }
+  if (signal.aborted || !runtimes.has(id)) return false
+  const file = rt.entry.file
+  const smaller = Boolean(rt.entry.smaller || rt.entry.source)
+  if (file.size > MAX_FILE) {
+    ui().patch(id, {
+      state: 'too-big',
+      name: file.name,
+      size: file.size,
+      smaller,
+      message: `${file.name} is ${formatBytes(file.size)}: the limit is 20 GB.`,
+      canShrink: !smaller && kindForExt(extOf(file.name)) === 'video',
+    })
+    return false
+  }
+  ui().patch(id, { state: 'queued', name: file.name, size: file.size, smaller, message: undefined })
+  return true
 }
 
 // ---------------------------------------------------------------- stage 1: check
