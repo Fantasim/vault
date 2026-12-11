@@ -102,11 +102,12 @@ export interface PutRawOptions {
 }
 
 /**
- * Sends one raw body (an encrypted piece). In a browser it uses XMLHttpRequest, the only way to see how much of a
- * large body has left the machine (fetch cannot), so the adding panel moves while a piece is on its way even on a
+ * Sends one raw body (an encrypted piece: a flat array, or a Blob that joins its parts without a copy in the page).
+ * In a browser it uses XMLHttpRequest, the only way to see how much of a large body has left the machine (fetch cannot), so the adding panel moves while a piece is on its way even on a
  * slow line. Tests that swap fetch keep using fetch. Both give up with code "timeout" after `timeoutMs`.
  */
-export async function putRaw(path: string, body: Uint8Array<ArrayBuffer>, opts: PutRawOptions = {}): Promise<void> {
+export async function putRaw(path: string, body: Uint8Array<ArrayBuffer> | Blob, opts: PutRawOptions = {}): Promise<void> {
+  const length = body instanceof Blob ? body.size : body.length
   const timeoutMs = opts.timeoutMs ?? 120_000
   if (customFetch || typeof XMLHttpRequest === 'undefined') {
     const timer = new AbortController()
@@ -115,7 +116,7 @@ export async function putRaw(path: string, body: Uint8Array<ArrayBuffer>, opts: 
     opts.signal?.addEventListener('abort', onAbort)
     try {
       await request<void>('PUT', path, { raw: body, as: 'none', signal: timer.signal })
-      opts.onProgress?.(body.length, body.length)
+      opts.onProgress?.(length, length)
     } catch (e) {
       if (opts.signal?.aborted) throw e
       if (timer.signal.aborted) throw new ApiError(0, 'timeout', 'The connection is very slow.')
@@ -137,11 +138,11 @@ export async function putRaw(path: string, body: Uint8Array<ArrayBuffer>, opts: 
     const cleanup = () => opts.signal?.removeEventListener('abort', onAbort)
     if (opts.signal?.aborted) return reject(opts.signal.reason ?? new DOMException('Aborted', 'AbortError'))
     opts.signal?.addEventListener('abort', onAbort)
-    xhr.upload.onprogress = (e) => opts.onProgress?.(e.loaded, e.lengthComputable ? e.total : body.length)
+    xhr.upload.onprogress = (e) => opts.onProgress?.(e.loaded, e.lengthComputable ? e.total : length)
     xhr.onload = () => {
       cleanup()
       if (xhr.status >= 200 && xhr.status < 300) {
-        opts.onProgress?.(body.length, body.length)
+        opts.onProgress?.(length, length)
         return resolve()
       }
       let parsed: ApiErrorBody | undefined

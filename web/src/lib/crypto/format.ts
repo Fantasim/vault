@@ -34,10 +34,19 @@ function aad(kind: string, ...parts: (string | number)[]): Bytes {
   return toBytes(enc.encode(['vault/v1/' + kind, ...parts].join('|')))
 }
 
-async function seal(key: CryptoKey, plain: Uint8Array, additionalData: Bytes): Promise<Bytes> {
+/** The two parts of a locked item: `iv || ct` (ct ends with the 16-byte tag) is what is stored and sent. */
+export type SealedParts = { iv: Bytes; ct: Bytes }
+
+async function sealParts(key: CryptoKey, plain: Uint8Array, additionalData: Bytes): Promise<SealedParts> {
   const iv = newIv()
   // WebCrypto copies its input, so the plain bytes are handed over as they are (no extra 4 MiB copy per chunk).
   const ct = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv, additionalData }, key, asBytes(plain)))
+  return { iv, ct }
+}
+
+/** Small sealed things (names, keys, thumbnails) are one contiguous `iv || ct`. */
+async function seal(key: CryptoKey, plain: Uint8Array, additionalData: Bytes): Promise<Bytes> {
+  const { iv, ct } = await sealParts(key, plain, additionalData)
   return concat(iv, ct)
 }
 
@@ -127,6 +136,21 @@ export async function encryptChunk(
 ): Promise<Bytes> {
   if (plain.length > CS) throw new RangeError('a chunk holds at most 4 MiB')
   return seal(fileKey, plain, aad('chunk', fileId, i, n))
+}
+
+/**
+ * The same as `encryptChunk`, without joining the two parts: for sending a piece, where `iv` and `ct` go out as one body
+ * (no 4 MiB copy per piece). `concat(iv, ct)` is exactly what `encryptChunk` returns.
+ */
+export async function encryptChunkParts(
+  fileKey: CryptoKey,
+  plain: Uint8Array,
+  fileId: string,
+  i: number,
+  n: number,
+): Promise<SealedParts> {
+  if (plain.length > CS) throw new RangeError('a chunk holds at most 4 MiB')
+  return sealParts(fileKey, plain, aad('chunk', fileId, i, n))
 }
 
 export function decryptChunk(fileKey: CryptoKey, sealed: Uint8Array, fileId: string, i: number, n: number): Promise<Bytes> {
