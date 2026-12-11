@@ -2,49 +2,105 @@ import { HighlightStyle, defaultHighlightStyle, syntaxHighlighting } from '@code
 import { EditorView } from '@codemirror/view'
 import type { Extension } from '@codemirror/state'
 
-// Vault's dark look for CodeMirror. @lezer/highlight is not a direct dependency, so we reuse the tags of the default
-// style and swap its (light-theme) colours for the kind colours of the design system, sparingly.
+// Vault's look for CodeMirror, from the tokens of the document surface (--doc-* on .d-surface, set in
+// styles/components.css): gold keywords, green strings, blue numbers, grey comments, everything else in plain text.
+// @lezer/highlight is not a direct dependency, so we reuse the tags of the default style and swap its (light-theme)
+// colours for ours.
+const TEXT = 'var(--text)'
 const REMAP: Record<string, string> = {
-  '#708': '#7fe0b2', // keywords
-  '#219': '#8ec5ff', // atoms, booleans
-  '#164': '#e8d98b', // literals
-  '#a11': '#f4a58b', // strings
-  '#e40': '#f0b866', // regexps, escapes
-  '#00f': '#8ec5ff', // definitions
-  '#30a': '#c9a2ff', // local variables
-  '#085': '#8fe3e0', // types, namespaces
-  '#167': '#8fe3e0', // classes
-  '#256': '#8ec5ff', // properties, macros
-  '#940': '#9aaaa1', // comments
-  '#f00': '#ff8a80', // invalid
+  '#708': 'var(--doc-key)', // keywords
+  '#219': 'var(--doc-name)', // atoms, booleans
+  '#164': 'var(--doc-name)', // literals, numbers
+  '#a11': 'var(--doc-string)', // strings
+  '#e40': 'var(--doc-string)', // regexps, escapes
+  '#00f': TEXT, // definitions
+  '#30a': TEXT, // local variables
+  '#085': TEXT, // types, namespaces
+  '#167': TEXT, // classes
+  '#256': TEXT, // properties, macros
+  '#940': 'var(--doc-faint)', // comments
+  '#f00': 'var(--danger)', // invalid
 }
 
 export const vaultHighlight: Extension = syntaxHighlighting(
   HighlightStyle.define(
     defaultHighlightStyle.specs.map((s) => ({
       ...s,
-      color: s.color ? (REMAP[s.color.toLowerCase()] ?? '#e9f0eb') : undefined,
+      color: s.color ? (REMAP[s.color.toLowerCase()] ?? TEXT) : undefined,
     })),
   ),
 )
 
 export const vaultTheme: Extension = EditorView.theme(
   {
-    '&': { backgroundColor: 'transparent', color: '#e9f0eb', fontSize: '0.9375rem', height: '100%' },
-    '.cm-scroller': { fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', lineHeight: '1.6' },
-    '.cm-content': { caretColor: 'transparent', padding: '12px 0' },
-    '.cm-gutters': { backgroundColor: 'transparent', color: '#9aaaa1', border: 'none', paddingLeft: '8px' },
-    '.cm-lineNumbers .cm-gutterElement': { padding: '0 12px 0 8px', minWidth: '3ch' },
-    '.cm-activeLine': { backgroundColor: 'transparent' },
-    '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: '#1f5a43' },
-    '.cm-foldPlaceholder': { backgroundColor: '#22302a', border: '1px solid #3e4f46', color: '#b4c3ba' },
-    '.cm-panels': { backgroundColor: '#1a241f', color: '#e9f0eb', borderColor: '#3e4f46' },
-    '.cm-panels.cm-panels-top': { borderBottom: '1px solid #3e4f46' },
-    '.cm-panel input, .cm-panel button': { font: 'inherit', fontSize: '0.9375rem' },
-    '.cm-panel input': { backgroundColor: '#121a16', color: '#e9f0eb', border: '1px solid #3e4f46', borderRadius: '8px', padding: '4px 8px' },
-    '.cm-panel button': { backgroundColor: 'rgb(255 255 255 / 0.06)', color: '#e9f0eb', border: '1px solid #3e4f46', borderRadius: '8px', padding: '4px 10px', backgroundImage: 'none' },
-    '.cm-searchMatch': { backgroundColor: '#3a2e17', outline: '1px solid #5a4618' },
-    '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: '#1f5a43' },
+    '&': { backgroundColor: 'transparent', color: TEXT, fontSize: '15px', height: '100%' },
+    '&.cm-focused': { outline: 'none' },
+    '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.7', overflow: 'auto' },
+    '.cm-content': { caretColor: 'transparent', padding: '20px 0' },
+    '.cm-line': { padding: '0 24px 0 4px' },
+    '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--doc-faint)', border: 'none', paddingLeft: '8px' },
+    '.cm-lineNumbers .cm-gutterElement': { padding: '0 20px 0 0', minWidth: '56px', textAlign: 'right' },
+    '.cm-foldGutter .cm-gutterElement': { padding: '0 8px 0 0', cursor: 'pointer', color: 'var(--doc-faint)' },
+    '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'transparent' },
+    '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: 'var(--gold-line)' },
+    '.cm-foldPlaceholder': { backgroundColor: 'transparent', border: 'none', color: 'var(--doc-faint)', padding: '0 4px' },
+    '.cm-searchMatch': { backgroundColor: 'var(--gold-wash)', borderRadius: '4px' },
+    '.cm-searchMatch.cm-searchMatch-selected': { backgroundColor: 'var(--gold-line)' },
+    // The find bar of @codemirror/search, dressed like the find row of the boards.
+    '.cm-panels': { backgroundColor: 'transparent', color: TEXT, border: 'none' },
+    '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--hairline)' },
+    '.cm-panel.cm-search': {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: '8px',
+      padding: '8px 52px 8px 12px',
+      fontSize: '14px',
+    },
+    '.cm-panel.cm-search br': { display: 'none' },
+    '.cm-panel.cm-search input.cm-textfield': {
+      height: '44px',
+      width: '220px',
+      padding: '0 14px',
+      margin: '0',
+      font: 'inherit',
+      fontSize: '16px',
+      color: TEXT,
+      backgroundColor: 'var(--glass)',
+      border: '1px solid var(--control-border)',
+      borderRadius: '14px',
+      outline: 'none',
+    },
+    '.cm-panel.cm-search input.cm-textfield:focus': { outline: '2px solid var(--gold)', outlineOffset: '2px' },
+    '.cm-panel.cm-search button.cm-button': {
+      height: '44px',
+      margin: '0',
+      padding: '0 14px',
+      font: 'inherit',
+      fontSize: '14px',
+      color: TEXT,
+      backgroundColor: 'transparent',
+      backgroundImage: 'none',
+      border: '1px solid var(--hairline)',
+      borderRadius: '14px',
+      cursor: 'pointer',
+    },
+    '.cm-panel.cm-search button.cm-button:hover': { backgroundColor: 'var(--glass-hover)' },
+    '.cm-panel.cm-search label': { display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '14px', color: 'var(--text-muted)' },
+    '.cm-panel.cm-search [name=close]': {
+      position: 'absolute',
+      top: '10px',
+      right: '12px',
+      width: '40px',
+      height: '40px',
+      fontSize: '22px',
+      color: TEXT,
+      backgroundColor: 'transparent',
+      border: 'none',
+      borderRadius: '14px',
+      cursor: 'pointer',
+    },
+    '.cm-panel.cm-search [name=close]:hover': { backgroundColor: 'var(--glass-hover)' },
   },
   { dark: true },
 )

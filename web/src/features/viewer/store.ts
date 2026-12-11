@@ -21,3 +21,9 @@ export const useViewer = create<ViewerState>((set, get) => ({
     if (next >= 0 && next < fileIds.length) set({ index: next })
   },
 }))
+
+/** Whether the details panel is shown beside the picture on a computer; it stays as the user left it from file to file. */
+export const useDetailsPanel = create<{ open: boolean; toggle(): void }>((set) => ({
+  open: true,
+  toggle: () => set((s) => ({ open: !s.open })),
+}))

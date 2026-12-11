@@ -1,16 +1,31 @@
 import 'yet-another-react-lightbox/styles.css'
-import 'yet-another-react-lightbox/plugins/thumbnails.css'
-import Lightbox, { useLightboxState, type Slide } from 'yet-another-react-lightbox'
-import Thumbnails from 'yet-another-react-lightbox/plugins/thumbnails'
+import Lightbox, { ACTION_SWIPE, useController, useLightboxDispatch, useLightboxState, type Slide, type ZoomRef } from 'yet-another-react-lightbox'
 import Zoom from 'yet-another-react-lightbox/plugins/zoom'
-import { Download, FolderInput, Info, Trash2 } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
-import { FileTile, Tip, toast } from '@/components/ui'
+import { Download, Maximize, ZoomIn, ZoomOut } from 'lucide-react'
+import { useMemo, useRef, useState, type SyntheticEvent } from 'react'
+import { cn } from '@/components/ui/cn'
 import type { LibFile } from '@/features/library/types'
+import {
+  BarActions,
+  BarIcon,
+  CloseButton,
+  DetailsPanel,
+  DetailsSheet,
+  FloatingBar,
+  Filmstrip,
+  ViewerRoot,
+  ICON,
+  PhoneDock,
+  StepButton,
+  standardActions,
+  useFileActions,
+  useIsPhone,
+} from '../chrome'
 import * as lib from '../lib'
+import { useDetailsPanel } from '../store'
 import { useThumb } from '../useThumb'
-import { InfoPanel } from './InfoPanel'
 import { PhotoSlide } from './PhotoSlide'
+import { ControlsSlot } from './VideoControls'
 import { VideoSlide } from './VideoSlide'
 
 declare module 'yet-another-react-lightbox' {
@@ -20,95 +35,140 @@ declare module 'yet-another-react-lightbox' {
   }
 }
 
-function clock(sec: number): string {
-  const s = Math.round(sec)
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
-
 function fileOf(slide: Slide | undefined): LibFile | undefined {
   return slide && (slide.type === 'vault-photo' || slide.type === 'vault-video') ? slide.file : undefined
 }
 
-function Thumb({ file }: { file: LibFile }) {
+/** The pointer and wheel belong to the buttons of the chrome: they must not start a swipe or a zoom of the picture. */
+const KEEP: Partial<Record<'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onWheel', (e: SyntheticEvent) => void>> = {
+  onPointerDown: (e) => e.stopPropagation(),
+  onPointerMove: (e) => e.stopPropagation(),
+  onPointerUp: (e) => e.stopPropagation(),
+  onPointerCancel: (e) => e.stopPropagation(),
+  onWheel: (e) => e.stopPropagation(),
+}
+
+/** The darkened, blurred copy of the picture that fills the whole window behind it. */
+function Ground({ file }: { file: LibFile }) {
   const url = useThumb(file)
   return (
-    <div className="relative size-full overflow-hidden bg-raise">
-      {url ? <img src={url} alt="" className="size-full object-cover" draggable={false} /> : <FileTile kind={file.kind} ext={file.ext} size="fill" />}
-      {file.kind === 'video' && file.dur ? (
-        <span className="absolute bottom-0.5 left-0.5 rounded-chip bg-bg/80 px-1 text-caption font-semibold text-text tabular-nums">{clock(file.dur)}</span>
-      ) : null}
+    <div className="vw-ground" aria-hidden="true">
+      {url ? <img src={url} alt="" /> : null}
     </div>
   )
 }
 
-function Action({ label, onClick, children, text, pressed }: { label: string; onClick: () => void; children: ReactNode; text?: string; pressed?: boolean }) {
-  return (
-    <Tip label={label}>
-      <button
-        type="button"
-        aria-label={label}
-        aria-pressed={pressed}
-        onClick={onClick}
-        className="yarl__button inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[0.9375rem] font-semibold"
-      >
-        {children}
-        {text ? <span className="hidden md:inline">{text}</span> : null}
-      </button>
-    </Tip>
-  )
-}
-
-function Toolbar({
-  infoOpen,
-  toggleInfo,
-  onDownload,
-  onDelete,
+function Chrome({
+  file,
+  files,
+  zoomRef,
+  zoom,
+  setSlot,
+  setRoot,
 }: {
-  infoOpen: boolean
-  toggleInfo: () => void
-  onDownload: (f: LibFile) => void
-  onDelete: (f: LibFile) => void
+  file: LibFile
+  files: LibFile[]
+  zoomRef: { current: ZoomRef | null }
+  zoom: number
+  setSlot: (el: HTMLElement | null) => void
+  setRoot: (el: HTMLElement | null) => void
 }) {
-  const { currentSlide } = useLightboxState()
-  const file = fileOf(currentSlide)
-  if (!file) return null
+  const { currentIndex } = useLightboxState()
+  const dispatch = useLightboxDispatch()
+  const { prev, next, close } = useController()
+  const phone = useIsPhone()
+  const panelOpen = useDetailsPanel((s) => s.open)
+  const togglePanel = useDetailsPanel((s) => s.toggle)
+  const [sheet, setSheet] = useState(false)
+  const act = useFileActions(file)
+  const path = lib.useFolderPath(file.folder)
+  const where = ['My files', ...path.map((f) => f.name)].join(' › ')
+  const video = file.kind === 'video'
+  const position = { n: currentIndex + 1, of: files.length }
+  const details = phone ? { open: sheet, toggle: () => setSheet((o) => !o) } : { open: panelOpen, toggle: togglePanel }
+  const pick = (i: number) => {
+    if (i !== currentIndex) dispatch({ type: ACTION_SWIPE, increment: i - currentIndex })
+  }
+  const download = { id: 'download', label: 'Download', icon: <Download {...ICON} aria-hidden="true" />, onClick: act.download }
+  const zoomed = zoom > 1.001 && !video
+
   return (
     <>
-      <Action label="Download" text="Download" onClick={() => onDownload(file)}>
-        <Download className="size-5" aria-hidden="true" />
-      </Action>
-      <Action label="Details" pressed={infoOpen} onClick={toggleInfo}>
-        <Info className="size-5" aria-hidden="true" />
-      </Action>
-      <Action label="Move to…" onClick={() => lib.requestMove([file.id])}>
-        <FolderInput className="size-5" aria-hidden="true" />
-      </Action>
-      <Action label="Delete" onClick={() => onDelete(file)}>
-        <Trash2 className="size-5" aria-hidden="true" />
-      </Action>
+      <Ground file={file} />
+      <div className="vw-chrome" ref={(el) => setRoot(el?.closest<HTMLElement>('.v-viewer') ?? null)} {...KEEP}>
+        <div className="sr-only" data-testid="gallery-header">
+          <span>{file.name}</span>
+          <span>
+            {where} · {position.n} of {position.of}
+          </span>
+        </div>
+        <CloseButton onClick={close} />
+        {phone ? <span className="vw-chip v-tip v-float">{video ? file.name : `${position.n} of ${position.of}`}</span> : null}
+        {phone ? null : (
+          <>
+            {currentIndex > 0 ? <StepButton dir={-1} label="Previous" onClick={() => prev()} /> : null}
+            {currentIndex < files.length - 1 ? <StepButton dir={1} label="Next" onClick={() => next()} /> : null}
+          </>
+        )}
+        {phone ? (
+          <>
+            {video ? (
+              <div className="vw-scrubbar v-viewerbar v-float">
+                <div ref={setSlot} className="vw-slot" />
+              </div>
+            ) : files.length > 1 ? (
+              <div className="vw-strip-row">
+                <Filmstrip files={files} index={currentIndex} onPick={pick} reach={3} />
+              </div>
+            ) : null}
+            <PhoneDock onDownload={act.download} onMove={act.move} onDelete={() => void act.remove()} details={details} />
+          </>
+        ) : (
+          <FloatingBar wide={video}>
+            {video ? (
+              <>
+                <div ref={setSlot} className="vw-slot" />
+                <BarActions actions={[...(panelOpen ? [] : [download]), ...standardActions(act, details)]} lead />
+              </>
+            ) : zoomed ? (
+              <>
+                <BarIcon action={{ id: 'zoom-out', label: 'Zoom out', icon: <ZoomOut {...ICON} aria-hidden="true" />, onClick: () => zoomRef.current?.zoomOut() }} />
+                <span className="v-time min-w-12 text-center">{Math.round(zoom * 100)}%</span>
+                <BarIcon action={{ id: 'fit', label: 'Fit to screen', icon: <Maximize {...ICON} aria-hidden="true" />, onClick: () => zoomRef.current?.changeZoom(1) }} />
+                <BarActions actions={[...(panelOpen ? [] : [download]), standardActions(act, details)[2]!]} lead />
+              </>
+            ) : (
+              <>
+                {files.length > 1 ? <Filmstrip files={files} index={currentIndex} onPick={pick} reach={12} /> : null}
+                <BarActions
+                  lead={files.length > 1}
+                  actions={[
+                    { id: 'zoom-in', label: 'Zoom in', icon: <ZoomIn {...ICON} aria-hidden="true" />, onClick: () => zoomRef.current?.zoomIn(), disabled: false },
+                    ...(panelOpen ? [] : [download]),
+                    ...standardActions(act, details),
+                  ]}
+                />
+              </>
+            )}
+          </FloatingBar>
+        )}
+        {!phone && panelOpen ? <DetailsPanel file={file} position={position} extra={null} onDownload={act.download} /> : null}
+        {phone && sheet ? <DetailsSheet file={file} extra={null} onDownload={act.download} onClose={() => setSheet(false)} /> : null}
+      </div>
     </>
   )
 }
 
-function Header({ total }: { total: number }) {
-  const { currentSlide, currentIndex } = useLightboxState()
+function GalleryChrome(props: Omit<Parameters<typeof Chrome>[0], 'file'>) {
+  const { currentSlide } = useLightboxState()
   const file = fileOf(currentSlide)
-  const path = lib.useFolderPath(file?.folder ?? '')
-  if (!file) return null
-  const where = ['My files', ...path.map((f) => f.name)].join(' › ')
-  return (
-    <div className="pointer-events-none absolute top-14 left-0 z-10 flex max-w-full flex-col px-4 py-2 md:top-0 md:max-w-[45%]" data-testid="gallery-header">
-      <span className="truncate text-lg font-semibold text-text">{file.name}</span>
-      <span className="truncate text-small text-text-2">
-        {where} · <span className="tabular-nums">{currentIndex + 1} of {total}</span>
-      </span>
-    </div>
-  )
+  return file ? <Chrome file={file} {...props} /> : null
 }
 
 /**
- * The photo and video gallery (yet-another-react-lightbox): swipe, arrows, zoom, filmstrip, Escape.
- * The slides are the photos and videos of the sequence the user opened from (a folder, or Photos).
+ * The photo and video gallery (yet-another-react-lightbox): swipe, arrows, zoom, Escape. The picture fills a stage on a
+ * blurred copy of itself; the filmstrip and the actions share ONE floating bar, the facts are in a panel on the right
+ * (a sheet on a phone). The slides are the photos and videos of the sequence the user opened from.
  */
 export function Gallery({
   files,
@@ -121,68 +181,59 @@ export function Gallery({
   onIndex: (i: number) => void
   onClose: () => void
 }) {
-  const [infoOpen, setInfoOpen] = useState(false)
+  const phone = useIsPhone()
+  const panelOpen = useDetailsPanel((s) => s.open)
+  const zoomRef = useRef<ZoomRef>(null)
+  const [zoom, setZoom] = useState(1)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const [root, setRoot] = useState<HTMLElement | null>(null)
   const slides = useMemo<Slide[]>(
     () => files.map((file) => (file.kind === 'video' ? { type: 'vault-video' as const, file } : { type: 'vault-photo' as const, file })),
     [files],
   )
-
-  async function remove(file: LibFile) {
-    try {
-      await lib.trashItems({ files: [file.id], folders: [] })
-      toast('Moved to Recently deleted', {
-        action: { label: 'Undo', onClick: () => void lib.restoreItems({ files: [file.id], folders: [] }) },
-      })
-    } catch {
-      toast("Couldn't delete it. Try again.")
-    }
-  }
+  const kind = files[index]?.kind === 'video' ? 'vw--video' : 'vw--photo'
 
   return (
-    <Lightbox
-      open
-      close={onClose}
-      index={index}
-      slides={slides}
-      on={{ view: ({ index: i }) => onIndex(i) }}
-      plugins={[Zoom, Thumbnails]}
-      carousel={{ preload: 1, finite: true, padding: 0, spacing: 0 }}
-      animation={{ fade: 150, swipe: 250 }}
-      controller={{ closeOnBackdropClick: false, closeOnPullDown: true }}
-      zoom={{ supports: ['vault-photo'], maxZoom: 6, doubleClickMaxStops: 2, scrollToZoom: true }}
-      thumbnails={{ position: 'bottom', width: 88, height: 66, gap: 10, border: 0, borderRadius: 8, padding: 0, vignette: false, showToggle: false }}
-      styles={{ container: { backgroundColor: '#050806' }, thumbnailsContainer: { backgroundColor: '#050806' } }}
-      labels={{ Close: 'Close', Previous: 'Previous', Next: 'Next' }}
-      toolbar={{
-        buttons: [
-          <Toolbar key="vault-actions" infoOpen={infoOpen} toggleInfo={() => setInfoOpen((o) => !o)} onDownload={(f) => void lib.downloadFile(f)} onDelete={(f) => void remove(f)} />,
-          'close',
-        ],
-      }}
-      render={{
-        slide: ({ slide, offset, rect }) => {
-          const file = fileOf(slide)
-          if (!file) return undefined
-          const onDownload = () => void lib.downloadFile(file)
-          return slide.type === 'vault-video' ? (
-            <VideoSlide file={file} rect={rect} active={offset === 0} onDownload={onDownload} />
-          ) : (
-            <PhotoSlide file={file} rect={rect} active={offset === 0} near={Math.abs(offset) <= 1} onDownload={onDownload} />
-          )
-        },
-        thumbnail: ({ slide }) => {
-          const file = fileOf(slide)
-          return file ? <Thumb file={file} /> : null
-        },
-        controls: () => (
-          <>
-            <Header total={files.length} />
-            {infoOpen ? <InfoPanel onClose={() => setInfoOpen(false)} onLeave={onClose} /> : null}
-          </>
-        ),
-        iconLoading: () => null,
-      }}
-    />
+    <ViewerRoot.Provider value={root}>
+    <ControlsSlot.Provider value={slot}>
+      <Lightbox
+        open
+        close={onClose}
+        index={index}
+        slides={slides}
+        className={cn('v-viewer vw vw--gallery', kind, !phone && panelOpen && 'vw--panel')}
+        on={{
+          view: ({ index: i }) => {
+            setZoom(1)
+            onIndex(i)
+          },
+          zoom: ({ zoom: z }) => setZoom(z),
+        }}
+        plugins={[Zoom]}
+        carousel={{ preload: 1, finite: true, padding: 0, spacing: 0 }}
+        animation={{ fade: 150, swipe: 250 }}
+        controller={{ closeOnBackdropClick: false, closeOnPullDown: true }}
+        zoom={{ ref: zoomRef, supports: ['vault-photo'], maxZoom: 6, doubleClickMaxStops: 2, scrollToZoom: true }}
+        labels={{ Close: 'Close', Previous: 'Previous', Next: 'Next' }}
+        toolbar={{ buttons: [] }}
+        render={{
+          buttonPrev: () => null,
+          buttonNext: () => null,
+          slide: ({ slide, offset, rect, zoom: level }) => {
+            const file = fileOf(slide)
+            if (!file) return undefined
+            const onDownload = () => void lib.downloadFile(file)
+            return slide.type === 'vault-video' ? (
+              <VideoSlide file={file} rect={rect} active={offset === 0} onDownload={onDownload} />
+            ) : (
+              <PhotoSlide file={file} rect={rect} active={offset === 0} near={Math.abs(offset) <= 1} zoom={offset === 0 ? (level ?? 1) : 1} onDownload={onDownload} />
+            )
+          },
+          controls: () => <GalleryChrome files={files} zoomRef={zoomRef} zoom={zoom} setSlot={setSlot} setRoot={setRoot} />,
+          iconLoading: () => null,
+        }}
+      />
+    </ControlsSlot.Provider>
+    </ViewerRoot.Provider>
   )
 }
-

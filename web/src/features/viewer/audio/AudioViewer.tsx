@@ -1,12 +1,13 @@
-import '@videojs/react/audio/skin.css'
-import { Audio, AudioPlayer, AudioSkin } from '@videojs/react/audio'
-import { Music } from 'lucide-react'
+import { Container } from '@videojs/react'
+import { Audio, AudioPlayer } from '@videojs/react/audio'
+import { Download, Music } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { LibFile } from '@/features/library/types'
-import { formatBytes } from '@/components/format'
-import { Message, Opening, ProblemScreen } from '../Screens'
+import { Button } from '@/components/ui'
+import { DocHead, DocMessage, Opening, ProblemScreen } from '../Screens'
 import { probeProblem, type OpenProblem } from '../errors'
 import { useFileStream } from '../useFileStream'
+import { AudioKeys, VideoControls } from '../gallery/VideoControls'
 import { readAudioTags, titleFromName, type AudioTags } from './tags'
 
 /** One music file opened from a folder: cover and tags from the file itself, the player below. */
@@ -31,43 +32,59 @@ export function AudioViewer({ file, onDownload }: { file: LibFile; onDownload: (
     return () => URL.revokeObjectURL(u)
   }, [tags.cover])
 
-  if (stream.status === 'error') return <ProblemScreen problem={stream.problem} onRetry={stream.retry} onDownload={onDownload} />
+  if (stream.status === 'error') return <ProblemScreen problem={stream.problem} file={file} onRetry={stream.retry} onDownload={onDownload} />
   if (fault) {
     return fault === 'codec' ? (
-      <Message testId="cannot-play" tone="amber" icon={<Music className="size-10" aria-hidden="true" />} title="This browser can't play this music">
-        <p>Download it to play it in another app.</p>
-      </Message>
+      <DocMessage
+        file={file}
+        testId="cannot-play"
+        icon={<Music />}
+        title="This browser can't play this music"
+        action={
+          <Button variant="primary" onClick={onDownload} icon={<Download size={22} strokeWidth={2} aria-hidden="true" />}>
+            Download
+          </Button>
+        }
+      >
+        Download it to play it in another app.
+      </DocMessage>
     ) : (
-      <ProblemScreen problem={fault} onRetry={() => (setFault(null), stream.retry())} onDownload={onDownload} />
+      <ProblemScreen problem={fault} file={file} onRetry={() => (setFault(null), stream.retry())} onDownload={onDownload} />
     )
   }
-  if (!url) return <Opening />
+  if (!url) return <Opening file={file} />
   const title = tags.title ?? titleFromName(file.name)
   return (
-    <div className="mx-auto flex min-h-full max-w-xl flex-col items-center justify-center gap-6 px-5 py-8">
-      <div className="flex aspect-square w-full max-w-72 items-center justify-center overflow-hidden rounded-panel bg-music-tint text-music">
-        {cover ? <img src={cover} alt="" className="size-full object-cover" /> : <Music className="size-20" aria-hidden="true" />}
+    <>
+      <DocHead file={file} />
+      <div className="d-scroll v-scroll">
+        <div className="vw-audio">
+          <div className="vw-cover">
+            {cover ? <img src={cover} alt="" className="size-full object-cover" /> : <Music size={64} strokeWidth={1.25} aria-hidden="true" />}
+          </div>
+          <div className="flex flex-col items-center gap-1 text-center">
+            <h2 className="t-title text-balance" data-testid="audio-title">
+              {title}
+            </h2>
+            {tags.artist ? <p className="t-body-lg v-muted">{tags.artist}</p> : null}
+            {tags.album || tags.year ? <p className="v-muted">{[tags.album, tags.year].filter(Boolean).join(' · ')}</p> : null}
+          </div>
+          <div className="w-full">
+            <AudioPlayer>
+              <Container className="vw-audio-player v-viewerbar v-float">
+                <Audio
+                  src={url}
+                  preload="metadata"
+                  aria-label={title}
+                  onError={() => void probeProblem(url).then((p) => setFault(p === 'other' ? 'codec' : p))}
+                />
+                <VideoControls speed={false} fullscreen={false} />
+                <AudioKeys />
+              </Container>
+            </AudioPlayer>
+          </div>
+        </div>
       </div>
-      <div className="flex flex-col items-center gap-1 text-center">
-        <h2 className="text-2xl font-bold text-balance" data-testid="audio-title">{title}</h2>
-        {tags.artist ? <p className="text-lg text-text-2">{tags.artist}</p> : null}
-        {tags.album || tags.year ? (
-          <p className="text-text-2">{[tags.album, tags.year].filter(Boolean).join(' · ')}</p>
-        ) : null}
-        <p className="text-small text-muted">{file.ext.toUpperCase()} · {formatBytes(file.size)}</p>
-      </div>
-      <div className="w-full">
-        <AudioPlayer>
-          <AudioSkin>
-            <Audio
-              src={url}
-              preload="metadata"
-              aria-label={title}
-              onError={() => void probeProblem(url).then((p) => setFault(p === 'other' ? 'codec' : p))}
-            />
-          </AudioSkin>
-        </AudioPlayer>
-      </div>
-    </div>
+    </>
   )
 }
