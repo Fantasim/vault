@@ -35,6 +35,7 @@ vi.mock('./gallery/Gallery', () => ({
 import ViewerHost, { neighbourId } from './ViewerHost'
 import { useUi } from '@/lib/state'
 import { useDetailsPanel, useViewer } from './store'
+import { setVisitorViewer } from './mode'
 
 const a = makeFile({ id: 'a'.repeat(22), name: 'notes.txt' })
 const b = makeFile({ id: 'b'.repeat(22), name: 'budget.csv' })
@@ -55,6 +56,25 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('ViewerHost', () => {
+  it('for a visitor of a shared link: the name and size top left, one labelled Save, nothing of the owner\'s', async () => {
+    const user = userEvent.setup()
+    setVisitorViewer(true)
+    try {
+      render(<ViewerHost />)
+      act(() => useViewer.getState().open([a.id], 0))
+      expect(screen.getByTestId('visitor-file').textContent).toBe('notes.txt1 KB')
+      const save = screen.getByRole('button', { name: 'Save' })
+      expect(save.textContent).toBe('Save')
+      for (const owner of ['Download', 'Share', 'Move to…', 'Delete', 'Details']) expect(screen.queryByRole('button', { name: owner })).toBeNull()
+      expect(screen.queryByRole('complementary', { name: 'Details' })).toBeNull()
+      expect(screen.getByTestId('viewer-where').textContent).toBe('Shared › Family')
+      await user.click(save)
+      expect(h.downloads).toEqual([a.id])
+    } finally {
+      setVisitorViewer(false)
+    }
+  })
+
   it('shows nothing until something is opened', () => {
     render(<ViewerHost />)
     expect(screen.queryByRole('dialog')).toBeNull()

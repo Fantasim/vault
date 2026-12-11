@@ -28,6 +28,7 @@ export async function decodeFile(metaKey: CryptoKey, row: FileRow): Promise<LibF
       smaller: m.smaller,
       thumb: row.thumb,
       keyWrap: row.key_wrap,
+      rev: row.rev,
       deletedAt: row.deleted_at,
     }
   } catch {

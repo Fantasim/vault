@@ -377,7 +377,7 @@ type Download struct {
 	LastAt    int64
 	IP        string
 	Device    string
-	How       string // single, folder, page
+	How       string // single, folder, page, link
 	Sent      int64
 	Size      int64
 	Complete  bool

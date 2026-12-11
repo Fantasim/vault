@@ -1,5 +1,6 @@
 import { registerFileStream, type FileStream } from '@/sw/client'
 import { getFileKey } from './keys'
+import { shareSource } from './source'
 import type { LibFile } from './types'
 
 /**
@@ -8,7 +9,10 @@ import type { LibFile } from './types'
  */
 export async function openStream(file: LibFile): Promise<FileStream> {
   const fileKey = await getFileKey(file)
+  const shared = shareSource()
   return registerFileStream({
+    // A visitor of a shared link: the worker reads through the share with its grant (PROTOCOL 7).
+    ...(shared ? { share: { id: shared.id, grant: shared.grant() } } : {}),
     fileId: file.id,
     fileKey,
     size: file.size,

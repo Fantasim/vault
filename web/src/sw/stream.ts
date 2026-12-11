@@ -36,6 +36,7 @@ const MSG = {
   unreachable: "Couldn't reach Vault. Check your connection and try again.",
   storage: "Vault's storage did not answer. Try again in a moment.",
   damaged: 'This file failed its check: part of it was changed or damaged.',
+  shareAgain: 'This link needs to be opened again.',
 }
 
 const SECURITY_HEADERS: Record<string, string> = {
@@ -65,7 +66,25 @@ type ReadOptions = { download: boolean; via: string | null }
 function loadChunk(info: StreamInfo, i: number, opts: ReadOptions, deps: StreamDeps): Promise<Uint8Array> {
   // A download neither reads nor fills the cache (it goes through once, and must not push out what is being viewed).
   if (opts.download || !deps.cache) return fetchChunk(info, i, opts, deps)
-  return deps.cache.load(`${info.fileId}:${i}`, () => fetchChunk(info, i, opts, deps))
+  // A shared link's chunks are kept apart from the member's (a sign-out clears both anyway).
+  const key = info.share ? `s:${info.share.id}:${info.fileId}:${i}` : `${info.fileId}:${i}`
+  return deps.cache.load(key, () => fetchChunk(info, i, opts, deps))
+}
+
+/**
+ * Where a chunk comes from: the member's own route with the session cookie, or a shared link's route with its grant
+ * and no cookie at all (PROTOCOL 6.6, 7). A shared link answers 401 for a grant that ran out (the page renews it: the
+ * viewer's Try again reads with the new one) and 404 when the share or the file is gone; both say "open it again".
+ */
+function chunkRequest(info: StreamInfo, i: number, headers: Record<string, string>, download: boolean): [string, RequestInit] {
+  const cache: RequestCache = download ? 'no-store' : 'default'
+  if (info.share) {
+    return [
+      `/api/s/${encodeURIComponent(info.share.id)}/files/${encodeURIComponent(info.fileId)}/chunks/${i}`,
+      { credentials: 'omit', cache: 'no-store', headers: { ...headers, 'X-Vault-Share': info.share.grant } },
+    ]
+  }
+  return [`/api/files/${encodeURIComponent(info.fileId)}/chunks/${i}`, { credentials: 'same-origin', cache, headers }]
 }
 
 async function fetchChunk(info: StreamInfo, i: number, opts: ReadOptions, deps: StreamDeps): Promise<Uint8Array> {
@@ -75,16 +94,16 @@ async function fetchChunk(info: StreamInfo, i: number, opts: ReadOptions, deps: 
     if (opts.via === 'folder' || opts.via === 'single') headers['X-Vault-Via'] = opts.via
   }
   let resp: Response
+  const [url, init] = chunkRequest(info, i, headers, opts.download)
   try {
-    resp = await (deps.fetch ?? fetch)(`/api/files/${encodeURIComponent(info.fileId)}/chunks/${i}`, {
-      credentials: 'same-origin',
-      cache: opts.download ? 'no-store' : 'default',
-      headers,
-    })
+    resp = await (deps.fetch ?? fetch)(url, init)
   } catch {
     throw new StreamError(503, MSG.unreachable)
   }
-  if (!resp.ok) throw statusToError(resp.status)
+  if (!resp.ok) {
+    if (info.share && (resp.status === 401 || resp.status === 404)) throw new StreamError(404, MSG.shareAgain)
+    throw statusToError(resp.status)
+  }
   let sealed: Uint8Array
   try {
     sealed = new Uint8Array(await resp.arrayBuffer())

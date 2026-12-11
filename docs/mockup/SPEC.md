@@ -38,7 +38,8 @@ No fake phone status bars. Never `100vh`. Inputs need a stable unique `id` (pref
 - Post-quantum HTTPS: later (after v1, by upgrading OpenSSL on the server). Not shown in the UI.
 - Already decided: 12 h bin; 20 GB per file; per-member duplicates by content; invite-only; first account is the
   admin; quotas only go up, min 100 MB; admin has no quota; hard service cap (4.5 TB on a 5 TB box); admin pauses or
-  resumes accounts (paused = can open, download, rename, move, delete, but not add); no sharing, no links; no
+  resumes accounts (paused = can open, download, rename, move, delete, but not add); sharing by link was added on
+  11 Dec 2026 (a file or a folder, optional end date and password, "Shared links" to stop them; see PROTOCOL 4.6); no
   account deletion; no ending sessions; no alerts; nested folders; drag and drop (folders too); Home Screen app.
 
 ## Navigation

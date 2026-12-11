@@ -919,3 +919,36 @@
   border-radius: var(--radius-chip);
   padding: 4px 12px;
 }
+
+/* ---------- a visitor of a shared link (computer): the file's name and size top left, the stage below them ---------- */
+@media (min-width: 48rem) {
+  .vw--visitor {
+    --vw-t: 96px;
+  }
+}
+.vw-file {
+  position: absolute;
+  left: 92px;
+  right: 96px;
+  top: 28px;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--text);
+  pointer-events: none;
+}
+.vw-file b {
+  font: 500 18px/1.25 var(--font-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-block: 0.16em;
+  margin-block: -0.16em;
+}
+.vw-file span {
+  font: 400 14px/1.3 var(--font-text);
+  color: var(--text-muted);
+}

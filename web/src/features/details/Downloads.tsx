@@ -59,7 +59,11 @@ function MonthTip({ name, entries }: { name: string; entries: DownloadEntry[] })
       {entries.slice(0, TIP_ROWS).map((e, i) => (
         <span key={i} className="flex items-center gap-2 font-normal">
           {e.this_device ? <span aria-hidden="true" className="size-2 flex-none" /> : <OtherDeviceDot className="flex-none" />}
-          <span>{[TIME(e.at), e.device, e.this_device ? 'This device' : '', outcome(e).label].filter(Boolean).join(' · ')}</span>
+          <span>
+            {[TIME(e.at), e.how === 'link' ? 'Shared link' : '', e.device, e.this_device ? 'This device' : '', outcome(e).label]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
         </span>
       ))}
       {entries.length > TIP_ROWS ? <span className="font-normal text-text-muted">and {entries.length - TIP_ROWS} more</span> : null}
@@ -103,6 +107,7 @@ export function DownloadsSection({
         <Help label="About the download list">
           <p>Only you see this list, not even Louis. It shows the last 10 downloads.</p>
           <p>A download from another device has a gold dot. If it wasn&apos;t you, change your password.</p>
+          <p>Someone who opened a link you shared shows as &quot;Through a shared link&quot;.</p>
           <p>Opening it in the page doesn&apos;t count.</p>
         </Help>
       </h3>

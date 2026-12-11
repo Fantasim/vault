@@ -21,6 +21,19 @@ import {
   importFileKey,
 } from './format'
 import { __setIvSourceForTests } from './random'
+import {
+  createShareKeys,
+  deriveShareKeys,
+  openOwnerWrap,
+  openShareFileKey,
+  openShareLink,
+  openShareMeta,
+  openShareTitle,
+  sealShareMeta,
+  sealShareTitle,
+  stretchSharePassword,
+  wrapFileKeyForShare,
+} from './share'
 
 const PASSWORD = 'correct horse battery staple 42!'
 const KDF = { salt: 'AAECAwQFBgcICQoLDA0ODw', iter: 600_000 }
@@ -116,4 +129,74 @@ describe('known answers', () => {
       'AAECAwQFBgcICQoLv3cKKiJ_p7--7x0swVSReQGua_G49oyirz_RAI7HuA4_EspB2Jq3aWr96cBjC_O0',
     )
   })
+
+  // PROTOCOL 4.6: a shared link. Computed by Node (pbkdf2Sync, hkdfSync sha512, aes-256-gcm) from the secret SK, the
+  // salt SALT, the password (its "ﬁ" ligature checks NFKC), the same master key (0x07 * 32) and file key (0x11 * 32).
+  const SHARE_ID = 'CCCCCCCCCCCCCCCCCCCCCA'
+  const SK = 'AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw'
+  const SALT = '8O_u7ezr6uno5-bl5OPi4Q'
+  const SHARE_PASSWORD = 'Grand-mère ﬁne 2026'
+  const PW = 'p9QLrvblDhczBNny2sqMCy_L2xb_5ZIA6hjnhRs-Ub4'
+  const SHARE_META = { name: 'Plage.jpg', type: 'image/jpeg', size: 11, path: ['Été 2026', 'Photos'] }
+  const NO_PW = {
+    auth: '-YCL8SIYZDOO6s8IVctTXGsa8tAjPajn3ucYHgVIX2I',
+    keyWrapS: 'AAECAwQFBgcICQoLxmvOlJ1otrH9BFkmVnKr3WrG4vO0kdl5ivEBNSg7FkumNX-TxK2mc1EIqHfh6ZVM',
+    metaS:
+      'AAECAwQFBgcICQoLrFix5OEchZrORSRWIAaUpguw0c6H9LEY_sIqBlBHZj0AJyEYJByxq1_ob91qCIAW_X8kIO4r3TNZykAWGa3msL7600dy4Zqg_UmuH2LofJS22A4kfn2gGnybzTJtv1IPloPUePosmK6g2-eol2-jx_LebsZyTC_XNPM9UqwCfmZeUpS1wpyXU-cbVlaDPQ-C',
+    titleS: 'AAECAwQFBgcICQoLFPOrRiVZlZDeI2gXZ0Oa7Fv308KFoOhIu8AwBBkKJ3pFKGtIYVuzp127JocvCpoH7HMmcK9_lTFDsUL1sPkFOc7RdNpJgpHi7B6nkBLMJm8',
+    ownerWrap: 'AAECAwQFBgcICQoLrWwKIyxIm5qUvEVthxvlBGPF-2gmcQAXFZx50VgYfMNWb5hLSjsI9WGOSWbOU6Bg',
+  }
+  const WITH_PW = {
+    auth: 'VKdB1vSAfsK8WDV7jZd5S564B3nCqRQu5XgjQPpFEHI',
+    keyWrapS: 'AAECAwQFBgcICQoL8lHylTGWCoKCNaw7swhzxsxTICNNX7PWBzMVluU6J0zQ7xHGxZmCzL8utjm4gFvh',
+    metaS:
+      'AAECAwQFBgcICQoLmGKN5U3iOamxdNFLxXxMva0lEx5-Otu3cwA-pZ1GVzo_D1p3HWELs4mK2odIIWZ0d300UgjkuCatNx8qXosGokbaTP7EL8zuOYizvDDEgT-zf5uPn79u-TdBcYobKUN9sBLhv4MXeVNMdjZQGTtF9AYWP7DAKynTx6uQVcyOK98vijFbE-SM2re1qOsq9muP',
+    titleS: 'AAECAwQFBgcICQoLIMmXR4mnKaOhEp0KgjlC9_1iERJ8boLnNgIkp9QLFn16ABAnWCYJv4vZk90NI3xlZnE2Akmw8CS3TB3J99_lKwxOsZ_yMK0WHKp6QMwftWE',
+    ownerWrap:
+      'AAECAwQFBgcICQoLrWwKIyxIm5qUvEVthxvlBGPF-2gmcQAXFZx50VgYfMNqPoWLs8rf0nydGmorjhgcfklUxksOZH3PfjK5_Vr3bmAYPTrToAdSvjpl8nkHSHI',
+  }
+  // The member's key_wrap of the file key 0x11 * 32 (sealed by the password's metaKey in the first test).
+  const KEY_WRAP = 'AAECAwQFBgcICQoLv3cKKiJ_p7--7x0swVSReQGua_G49oyirz_RAI7HuA4_EspB2Jq3aWr96cBjC_O0'
+
+  test('shared link: password stretching, proof and every sealed piece match Node crypto', async () => {
+    const keys = await (await startLogin('marie', PASSWORD, KDF)).unlock(WRAP_MASTER)
+    expect(b64u.encode(await stretchSharePassword(SHARE_PASSWORD, SALT))).toBe(PW)
+    // NFKC: the same password typed with a plain "fi" gives the same key.
+    expect(b64u.encode(await stretchSharePassword('Grand-mère fine 2026', SALT))).toBe(PW)
+
+    const sk = b64u.decode(SK)
+    for (const [ikm, want] of [
+      [sk, NO_PW],
+      [new Uint8Array([...sk, ...b64u.decode(PW)]), WITH_PW],
+    ] as const) {
+      const share = await deriveShareKeys(ikm)
+      expect(share.auth).toBe(want.auth)
+      expect(share.shareKey.extractable).toBe(false)
+      __setIvSourceForTests(fixedIv)
+      expect(await wrapFileKeyForShare(keys.metaKey, KEY_WRAP, FILE_ID, share.shareKey, SHARE_ID)).toBe(want.keyWrapS)
+      expect(await sealShareMeta(share.shareKey, SHARE_META, SHARE_ID, FILE_ID)).toBe(want.metaS)
+      expect(await sealShareTitle(share.shareKey, 'Été 2026', SHARE_ID)).toBe(want.titleS)
+      __setIvSourceForTests(null)
+      // ...and they open again.
+      expect(await openShareMeta(share.shareKey, want.metaS, SHARE_ID, FILE_ID)).toEqual(SHARE_META)
+      expect(await openShareTitle(share.shareKey, want.titleS, SHARE_ID)).toBe('Été 2026')
+      const fileKey = await openShareFileKey(share.shareKey, want.keyWrapS, SHARE_ID, FILE_ID)
+      expect(fileKey.extractable).toBe(false)
+      // The file key the link opens locks a chunk exactly as the member's own key does.
+      __setIvSourceForTests(fixedIv)
+      expect(b64u.encode(await encryptChunk(fileKey, enc.encode('hello vault'), FILE_ID, 0, 1))).toBe('AAECAwQFBgcICQoLe4bafxSDQ5Vh1KcQUIDyfC4gOGEF1YC79HsF')
+      // owner_wrap: what any of the member's devices opens to show the link again.
+      const opened = await openOwnerWrap(keys.metaKey, want.ownerWrap, SHARE_ID)
+      expect(opened.secret).toBe(SK)
+      expect(opened.keys.auth).toBe(want.auth)
+    }
+    // The visitor reaches the same proof from the link and the password.
+    expect((await openShareLink(sk)).auth).toBe(NO_PW.auth)
+    expect((await openShareLink(sk, { password: SHARE_PASSWORD, salt: SALT })).auth).toBe(WITH_PW.auth)
+    // owner_wrap as the member's browser makes it (random secret, so only its shape and its round trip here).
+    const made = await createShareKeys(keys.metaKey, SHARE_ID)
+    expect(b64u.decode(made.ownerWrap)).toHaveLength(12 + 32 + 16)
+    expect((await openOwnerWrap(keys.metaKey, made.ownerWrap, SHARE_ID)).secret).toBe(made.secret)
+  })
 })
+

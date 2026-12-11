@@ -30,6 +30,7 @@ export interface LibFile {
   smaller?: boolean // made smaller before adding
   thumb: boolean // server holds a thumbnail
   keyWrap: string // key_wrap as stored; unwrap with getFileKey()
+  rev?: number // the server's change counter of this row (a shared folder resends a file's row when it moved on)
   deletedAt?: number
 }
 

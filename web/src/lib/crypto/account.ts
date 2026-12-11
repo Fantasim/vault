@@ -82,7 +82,8 @@ export async function hkdfBits(ikm: Uint8Array, info: string, bits = 256): Promi
   return toBytes(await subtle.deriveBits(hkdfParams(info), await hkdfKey(ikm), bits))
 }
 
-async function hkdfAesKey(ikm: Uint8Array, info: string): Promise<CryptoKey> {
+/** A non-extractable AES-GCM key from HKDF-SHA-512 (empty salt). The copy of `ikm` handed to WebCrypto is wiped. */
+export async function hkdfAesKey(ikm: Uint8Array, info: string): Promise<CryptoKey> {
   return subtle.deriveKey(hkdfParams(info), await hkdfKey(ikm), { name: 'AES-GCM', length: 256 }, false, [
     'encrypt',
     'decrypt',

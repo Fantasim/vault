@@ -4,6 +4,7 @@ import { decryptThumb, encryptThumb } from '@/lib/crypto'
 import { onSignOut } from './cleanup'
 import { makeThumbnail } from '@/features/thumbs'
 import { getFileKey } from './keys'
+import { shareSource } from './source'
 import { readWhole } from './read'
 import { mutateLibrary } from './store'
 import type { LibFile } from './types'
@@ -49,7 +50,8 @@ export function loadThumbUrl(file: LibFile): Promise<string | undefined> {
   if (!p) {
     p = thumbQueue()
       .add(async () => {
-        const [sealed, key] = await Promise.all([api.thumb(file.id), getFileKey(file)])
+        const shared = shareSource()
+        const [sealed, key] = await Promise.all([shared ? shared.thumb(file.id) : api.thumb(file.id), getFileKey(file)])
         const plain = await decryptThumb(key, new Uint8Array(sealed), file.id)
         const url = URL.createObjectURL(new Blob([plain as Uint8Array<ArrayBuffer>], { type: sniff(plain) }))
         thumbUrls.set(k, url)
@@ -75,6 +77,7 @@ const BACKFILL_MAX: Partial<Record<LibFile['kind'], number>> = { photo: 64 * 102
  */
 export async function backfillThumb(file: LibFile): Promise<boolean> {
   const max = BACKFILL_MAX[file.kind]
+  if (shareSource()) return false // a visitor of a shared link never adds anything
   if (file.thumb || !max || file.size > max || backfilled.has(file.id)) return false
   backfilled.add(file.id)
   try {

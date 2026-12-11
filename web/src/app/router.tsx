@@ -73,6 +73,11 @@ const howItWorksRoute = createRoute({
   path: '/how-it-works',
   component: lazyRouteComponent(() => import('@/routes/how-it-works')),
 })
+const sharedRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/shared',
+  component: lazyRouteComponent(() => import('@/routes/shared')),
+})
 const moreRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/more',
@@ -109,6 +114,7 @@ const routeTree = rootRoute.addChildren([
   downloadsRoute,
   settingsRoute,
   howItWorksRoute,
+  sharedRoute,
   moreRoute,
   adminRoute,
   joinRoute,

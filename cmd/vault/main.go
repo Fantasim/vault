@@ -99,7 +99,11 @@ func backupNow() error {
 	defer be.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	return server.New(cfg, st, be, nil, nil, log).RunBackup(ctx)
+	srv, err := server.New(cfg, st, be, nil, nil, log)
+	if err != nil {
+		return err
+	}
+	return srv.RunBackup(ctx)
 }
 
 // restoreBackup decrypts a nightly database copy (downloaded from the storage under backups/) to a database file.
@@ -164,7 +168,10 @@ func serve() error {
 		static = os.DirFS(cfg.WebDir) // tests only (validated: dev mode)
 		log.Warn("serving the browser app from a folder (tests only)", "dir", cfg.WebDir)
 	}
-	srv := server.New(cfg, st, be, ca, static, log)
+	srv, err := server.New(cfg, st, be, ca, static, log)
+	if err != nil {
+		return err
+	}
 	srv.Version = version
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

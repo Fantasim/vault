@@ -22,6 +22,8 @@ func TestCSRFHeaderIsRequiredOnEveryMutation(t *testing.T) {
 		{"POST", "/api/login"}, {"POST", "/api/register"}, {"POST", "/api/join"}, {"POST", "/api/logout"},
 		{"POST", "/api/me/password"}, {"POST", "/api/me/device-link"}, {"DELETE", "/api/me/device-link"},
 		{"POST", "/api/device-link/claim"}, {"PUT", "/api/anything"}, {"PATCH", "/api/anything"}, {"DELETE", "/api/anything"},
+		{"POST", "/api/shares"}, {"PUT", "/api/shares/AAAAAAAAAAAAAAAAAAAAAA/items"}, {"DELETE", "/api/shares/AAAAAAAAAAAAAAAAAAAAAA"},
+		{"POST", "/api/s/AAAAAAAAAAAAAAAAAAAAAA/open"},
 	} {
 		req, _ := http.NewRequest(c.method, e.ts.URL+c.path, strings.NewReader("{}"))
 		req.Header.Set("Content-Type", "application/json")
@@ -152,7 +154,10 @@ func TestAddressLockoutSurvivesARestartAndNamesLockAcrossAddresses(t *testing.T)
 		}
 	}
 	// A brand-new server on the same database (a restart) still refuses that address and says how long.
-	srv2 := New(e.cfg, e.st, e.srv.backend, e.srv.cache, fstest.MapFS{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	srv2, err := New(e.cfg, e.st, e.srv.backend, e.srv.cache, fstest.MapFS{}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
 	ts2 := httptest.NewServer(srv2.Handler())
 	defer ts2.Close()
 	e2 := &env{t: t, ts: ts2, st: e.st, srv: srv2, cfg: e.cfg}
@@ -434,7 +439,10 @@ func TestStaticETagAndGzip(t *testing.T) {
 func TestFrontendNotBuiltPage(t *testing.T) {
 	dir := t.TempDir()
 	e := newEnv(t)
-	srv := New(e.cfg, e.st, e.srv.backend, e.srv.cache, fstest.MapFS{".gitkeep": {}}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	srv, err := New(e.cfg, e.st, e.srv.backend, e.srv.cache, fstest.MapFS{".gitkeep": {}}, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
 	_ = dir
 	ts := httptest.NewServer(srv.Handler())
 	defer ts.Close()

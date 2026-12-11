@@ -18,7 +18,7 @@ describe('How it works', () => {
       'Who can see what',
       'What to know',
     ])
-    expect(screen.getByText('Only you can open your files.')).toBeTruthy()
+    expect(screen.getByText('Only you can open your files, and whoever has a link you shared.')).toBeTruthy()
     expect(screen.getAllByLabelText('Sealed: only you can open your files').length).toBeGreaterThan(0)
   })
 
@@ -54,6 +54,7 @@ describe('How it works', () => {
       ),
     ).toBeTruthy()
     expect(screen.getByText('Vault keeps one copy of your files, with a snapshot every day kept for 7 days.')).toBeTruthy()
+    expect(screen.getByText('If you share a link, anyone who has that link can open what you shared, until you stop it.')).toBeTruthy()
   })
 
   it('has a way back', async () => {

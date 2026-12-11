@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PortalContainer } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import type { LibFile } from '@/features/library/types'
-import { BarActions, BarIcon, CloseButton, DetailsPanel, DetailsSheet, FloatingBar, ICON, PhoneDock, StepButton, standardActions, useFileActions } from './chrome'
+import { BarActions, BarIcon, CloseButton, DetailsPanel, DetailsSheet, FloatingBar, ICON, PhoneDock, StepButton, VisitorDock, VisitorFileName, VisitorSave, standardActions, useFileActions } from './chrome'
+import { useVisitor } from './mode'
 import { useIsPhone } from '@/lib/viewport'
 import { ViewerSlotsContext, type BarAction } from './extras'
 import type { Extra } from './facts'
@@ -65,9 +66,12 @@ export function ViewerFrame({
   const slots = useMemo(() => ({ setExtra, setActions: (key: string, list: BarAction[]) => setLists((l) => ({ ...l, [key]: list })) }), [])
   const actions = Object.values(lists).flat()
   const path = lib.useFolderPath(file.folder)
-  const where = ['My files', ...path.map((f) => f.name)].join(' › ')
+  const visitor = useVisitor()
+  const where = [visitor ? 'Shared' : 'My files', ...path.map((f) => f.name)].join(' › ')
   const act = useFileActions(file)
-  const showPanel = !phone && panelOpen
+  // A visitor of a shared link only looks and saves: no Details (the owner's facts and download history), no Share,
+  // Move or Delete.
+  const showPanel = !phone && panelOpen && !visitor
   const details = phone ? { open: sheet, toggle: () => setSheet((o) => !o) } : { open: panelOpen, toggle: togglePanel }
   const hasPrev = !!position && !!onStep && position.n > 1
   const hasNext = !!position && !!onStep && position.n < position.of
@@ -79,7 +83,7 @@ export function ViewerFrame({
           ref={setRoot}
           aria-describedby={undefined}
           data-testid="viewer-frame"
-          className={cn('v-viewer vw vw--doc vault-fade fixed inset-0 z-[var(--z-viewer)] outline-none', showPanel && 'vw--panel')}
+          className={cn('v-viewer vw vw--doc vault-fade fixed inset-0 z-[var(--z-viewer)] outline-none', showPanel && 'vw--panel', visitor && 'vw--visitor')}
         >
           <Dialog.Title className={phone ? 'vw-title t-title' : 'sr-only'}>{file.name}</Dialog.Title>
           <span className="sr-only" data-testid="viewer-where">
@@ -93,24 +97,38 @@ export function ViewerFrame({
               </div>
             </div>
           <Dialog.Close render={<CloseButton />} />
+          {visitor && !phone ? <VisitorFileName file={file} /> : null}
           {phone ? null : (
             <>
               {hasPrev ? <StepButton dir={-1} label="Previous file" onClick={() => onStep?.(-1)} /> : null}
               {hasNext ? <StepButton dir={1} label="Next file" onClick={() => onStep?.(1)} /> : null}
               <FloatingBar>
-                {panelOpen ? null : (
+                {showPanel || visitor ? null : (
                   <BarIcon action={{ id: 'download', label: 'Download', icon: <Download {...ICON} aria-hidden="true" />, onClick: onDownload }} />
                 )}
                 {actions.map((a) => (
                   <BarIcon key={a.id} action={a} />
                 ))}
-                <BarActions actions={standardActions(act, details)} lead={actions.length > 0 || !panelOpen} />
+                {visitor ? (
+                  <>
+                    {actions.length ? <span className="v-sep" aria-hidden="true" /> : null}
+                    <VisitorSave onSave={onDownload} />
+                  </>
+                ) : (
+                  <BarActions actions={standardActions(act, details)} lead={actions.length > 0 || !panelOpen} />
+                )}
               </FloatingBar>
             </>
           )}
-          {phone ? <PhoneDock onDownload={onDownload} onMove={act.move} onDelete={() => void act.remove()} details={details} /> : null}
+          {phone ? (
+            visitor ? (
+              <VisitorDock onSave={onDownload} />
+            ) : (
+              <PhoneDock onDownload={onDownload} onShare={act.share} onMove={act.move} onDelete={() => void act.remove()} details={details} />
+            )
+          ) : null}
           {showPanel ? <DetailsPanel file={file} position={position} extra={extra} onDownload={onDownload} /> : null}
-          {phone && sheet ? <DetailsSheet file={file} extra={extra} onDownload={onDownload} onClose={() => setSheet(false)} /> : null}
+          {phone && sheet && !visitor ? <DetailsSheet file={file} extra={extra} onDownload={onDownload} onClose={() => setSheet(false)} /> : null}
           </PortalContainer.Provider>
         </Dialog.Popup>
       </Dialog.Portal>

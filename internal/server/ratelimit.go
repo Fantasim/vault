@@ -58,6 +58,12 @@ func (s *Server) limitRate(next http.Handler) http.Handler {
 		switch {
 		case !strings.HasPrefix(r.URL.Path, "/api/"):
 			class, perSec, burst = "static", 200.0, 1000
+		// Shared links (PROTOCOL.md 6.6) have buckets of their own: reading through a link (a folder's thumbnails, a
+		// video) like the general bucket, asking about a link and opening it like sign-in.
+		case strings.HasPrefix(r.URL.Path, "/api/s/") && strings.Contains(r.URL.Path, "/files/"):
+			class, perSec, burst = "share-read", 80.0, 300
+		case strings.HasPrefix(r.URL.Path, "/api/s/"):
+			class, perSec, burst = "share", 5.0, 20
 		case r.URL.Path == "/api/login" || r.URL.Path == "/api/register" || r.URL.Path == "/api/join" ||
 			r.URL.Path == "/api/kdf" || r.URL.Path == "/api/me/password" || r.URL.Path == "/api/device-link/claim":
 			class, perSec, burst = "auth", 5.0, 20

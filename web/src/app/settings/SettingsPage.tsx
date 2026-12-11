@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, Download, Info, KeyRound, LogOut, Minimize2, QrCode, Sun } from 'lucide-react'
+import { ChevronRight, Download, Info, KeyRound, Link2, LogOut, Minimize2, QrCode, Sun } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { BackButton, Page, PageHeader, SealedLink } from '@/components/page'
 import { SpaceUsage } from '@/components/space-usage'
@@ -13,6 +13,8 @@ import { APPEARANCE, DEVICE_LINK_SUB, OFFLINE_SUB, PASSWORD_HELP, SMALLER, SMALL
 import { PasswordDialog } from './PasswordDialog'
 import { SignOutDialog } from './SignOutDialog'
 import { SpaceCard } from './SpaceCard'
+import { useStandingCount } from '@/features/share/queries'
+import { linksSub } from '@/features/share/words'
 
 function memberSince(ms?: number): string {
   if (!ms) return ''
@@ -73,6 +75,7 @@ function DesktopSettings({ me }: { me: Me }) {
   const { smaller, setSmaller, appearance, setAppearance } = usePrefs()
   const dialogs = useSettingsDialogs(me)
   const online = useOnline()
+  const links = useStandingCount()
   return (
     <>
       {/* Two columns, each card as tall as its rows, tops aligned, bottoms free */}
@@ -146,6 +149,16 @@ function DesktopSettings({ me }: { me: Me }) {
               }
             />
             <SettingRow
+              icon={<Link2 {...ICON} />}
+              label="Shared links"
+              sub={linksSub(links)}
+              control={
+                <IconButton variant="quiet" aria-label="Open Shared links" render={<Link to="/shared" />}>
+                  <ChevronRight size={24} aria-hidden="true" />
+                </IconButton>
+              }
+            />
+            <SettingRow
               icon={<LogOut {...ICON} />}
               label="Sign out of this device"
               sub="You'll need your password to come back."
@@ -213,6 +226,7 @@ function PhoneSettings({ me }: { me: Me }) {
   const { smaller, setSmaller, appearance, setAppearance } = usePrefs()
   const dialogs = useSettingsDialogs(me)
   const online = useOnline()
+  const links = useStandingCount()
   const [picker, setPicker] = useState<'smaller' | 'appearance' | null>(null)
   const appearanceLabel = APPEARANCE.find((o) => o.value === appearance)?.label
   return (
@@ -236,6 +250,9 @@ function PhoneSettings({ me }: { me: Me }) {
           disabled={!online}
           onClick={dialogs.openDeviceLink}
         />
+        <Link to="/shared" className={PHONE_ROW}>
+          <RowBody icon={<Link2 {...ICON} />} label="Shared links" sub={linksSub(links)} />
+        </Link>
         <PhoneRow icon={<LogOut {...ICON} />} label="Sign out of this device" sub="You'll need your password to come back." arrow={false} onClick={dialogs.openSignOut} />
       </Group>
       <Group label="This device">

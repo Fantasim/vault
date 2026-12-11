@@ -7,11 +7,13 @@ import { Button } from '@/components/ui'
 import { DocHead, DocMessage, Opening, ProblemScreen } from '../Screens'
 import { probeProblem, type OpenProblem } from '../errors'
 import { useFileStream } from '../useFileStream'
+import { useSaveWord } from '../mode'
 import { AudioKeys, VideoControls } from '../gallery/VideoControls'
 import { readAudioTags, titleFromName, type AudioTags } from './tags'
 
 /** One music file opened from a folder: cover and tags from the file itself, the player below. */
 export function AudioViewer({ file, onDownload }: { file: LibFile; onDownload: () => void }) {
+  const word = useSaveWord()
   const stream = useFileStream(file)
   const [tags, setTags] = useState<AudioTags>({})
   const [cover, setCover] = useState<string>()
@@ -42,11 +44,11 @@ export function AudioViewer({ file, onDownload }: { file: LibFile; onDownload: (
         title="This browser can't play this music"
         action={
           <Button variant="primary" onClick={onDownload} icon={<Download size={22} strokeWidth={2} aria-hidden="true" />}>
-            Download
+            {word}
           </Button>
         }
       >
-        Download it to play it in another app.
+        {word} it to play it in another app.
       </DocMessage>
     ) : (
       <ProblemScreen problem={fault} file={file} onRetry={() => (setFault(null), stream.retry())} onDownload={onDownload} />

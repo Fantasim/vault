@@ -11,6 +11,7 @@ export const qk = {
   downloads: (fileId: string) => ['downloads', fileId] as const,
   allDownloads: ['downloads'] as const,
   recentDownloads: ['downloads', 'recent'] as const,
+  shares: ['shares'] as const,
   admin: {
     all: ['admin'] as const,
     overview: ['admin', 'overview'] as const,

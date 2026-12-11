@@ -79,7 +79,10 @@ func newEnv(t testing.TB, mut ...func(*config.Config)) *env {
 		m(&cfg)
 	}
 	logs := &lockedBuf{}
-	srv := New(cfg, st, be, ca, testFS(), slog.New(slog.NewTextHandler(logs, nil)))
+	srv, err := New(cfg, st, be, ca, testFS(), slog.New(slog.NewTextHandler(logs, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
 	srv.cacheOnLocal = true // exercise the cache even on a local folder; TestLocalFolderBackendSkipsCache covers the real default
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(ts.Close)

@@ -22,8 +22,11 @@ const (
 	pageDetectMinChunk = 2
 )
 
+// readKey is who read what: a member's session, or one grant of a shared link (link = a hash of the grant, never
+// the grant itself), and the file.
 type readKey struct {
 	session int64
+	link    string
 	file    string
 }
 
@@ -100,7 +103,8 @@ func (t *readTracker) Sweep() int {
 
 // served is what the handler tells the tracker after a chunk went out in full.
 type served struct {
-	sess   *store.Session
+	sess   *store.Session // nil for a read through a shared link
+	link   string         // for a read through a shared link: a hash of its grant (one entry per grant and file)
 	file   *store.File
 	idx    int
 	size   int64 // stored size of that chunk
@@ -112,11 +116,37 @@ type served struct {
 
 // record updates the history for one served chunk. Failures are returned for logging; they never affect the read.
 func (s *Server) recordRead(ctx context.Context, e served) error {
-	st := s.reads.get(readKey{e.sess.ID, e.file.ID})
+	key := readKey{link: e.link, file: e.file.ID}
+	if e.sess != nil {
+		key.session = e.sess.ID
+	}
+	st := s.reads.get(key)
 	st.mu.Lock()
 	defer st.mu.Unlock()
 	now := s.now()
 	n := e.file.Chunks
+
+	// Through a shared link (PROTOCOL.md 4.6): one entry per grant and file, how = "link", written by the same rules
+	// (a save from its first chunk, or 90 % of a file of two chunks or more read in the page) and moved forward by
+	// every new chunk the grant is served, whatever the intent.
+	if e.link != "" {
+		if st.view == nil {
+			st.view = newBitset(n)
+		}
+		fresh := st.view.mark(e.idx, e.size)
+		if st.viewEntry == 0 {
+			// No entry yet: a save makes one at once (even for chunks the page had already shown), a read in the page
+			// once 90 % of a file of two chunks or more went out.
+			if !e.intent && (n < pageDetectMinChunk || st.view.count*10 < n*9) {
+				return nil
+			}
+			return s.writeEntry(ctx, e, st.view, &st.viewEntry, "link", now)
+		}
+		if !fresh {
+			return nil
+		}
+		return s.writeEntry(ctx, e, st.view, &st.viewEntry, "link", now)
+	}
 
 	if e.intent {
 		if st.dl == nil || st.dl.full() || now.Sub(st.dlLast) > downloadIdle {
@@ -149,7 +179,11 @@ func (s *Server) recordRead(ctx context.Context, e served) error {
 func (s *Server) writeEntry(ctx context.Context, e served, b *bitset, entry *int64, how string, now time.Time) error {
 	ms := now.UnixMilli()
 	if *entry == 0 {
-		d := &store.Download{FileID: e.file.ID, UserID: e.file.UserID, SessionID: e.sess.ID, At: ms, LastAt: ms,
+		var sid int64 // 0 for a shared link: no session, never "This device"
+		if e.sess != nil {
+			sid = e.sess.ID
+		}
+		d := &store.Download{FileID: e.file.ID, UserID: e.file.UserID, SessionID: sid, At: ms, LastAt: ms,
 			IP: e.ip, Device: e.device, How: how, Sent: b.bytes, Size: e.file.SizeCT, Complete: b.full()}
 		if err := s.st.CreateDownload(ctx, d); err != nil {
 			return err

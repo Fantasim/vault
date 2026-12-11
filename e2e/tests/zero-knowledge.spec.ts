@@ -106,6 +106,39 @@ test('a stored piece is only ciphertext: 28 bytes longer than the file, and not 
   expect(metaBytes.toString('latin1').toLowerCase().includes('zebra')).toBe(false)
 })
 
+test('sharing the folder by link (with a password) adds nothing readable: no name, no password, no key', async ({ admin, phone, server }) => {
+  await goHome(admin)
+  await itemAction(admin, phone, FOLDER, 'Share')
+  const dialog = admin.getByRole('dialog', { name: 'Share' })
+  await dialog.getByRole('switch', { name: 'Ask for a password' }).click()
+  const linkPassword = 'zebra-link-password-QX7'
+  await dialog.getByLabel('Password for the link').fill(linkPassword)
+  await dialog.getByRole('button', { name: 'Create link' }).click()
+  const ready = admin.getByRole('dialog', { name: 'Link ready' })
+  const link = await ready.getByLabel('Link').inputValue()
+  await ready.getByRole('button', { name: 'Done' }).click()
+  const secret = new URL(link).hash.slice(1)
+  const everything = readAll([...walk(server.dataDir), ...walk(server.filesDir)]).toString('latin1')
+  for (const needle of [...NEEDLES, 'zebra-link-password-qx7']) expect(everything.toLowerCase().includes(needle), `found "${needle}"`).toBe(false)
+  for (const s of [secret, Buffer.from(secret, 'base64url').toString('hex'), Buffer.from(secret, 'base64url').toString('base64')]) {
+    expect(everything.includes(s), 'the link\'s secret is on the server').toBe(false)
+  }
+  const db = new DatabaseSync(`${server.dataDir}/vault.db`, { readOnly: true })
+  try {
+    const rows = [...(db.prepare('SELECT * FROM shares').all() as Record<string, unknown>[]), ...(db.prepare('SELECT * FROM share_items').all() as Record<string, unknown>[])]
+    expect(rows.length).toBe(4) // the share and one row per file
+    for (const row of rows) {
+      for (const [k, v] of Object.entries(row)) {
+        const t = v instanceof Uint8Array ? Buffer.from(v).toString('latin1') : String(v)
+        for (const needle of NEEDLES) expect(t.toLowerCase().includes(needle), `${k} holds "${needle}"`).toBe(false)
+      }
+    }
+  } finally {
+    db.close()
+  }
+  expect(server.log().includes(secret)).toBe(false)
+})
+
 test('a device with the wrong password gets nothing; the right password shows the names', async ({ newPage }) => {
   const { page, context } = await newPage()
   await page.goto('/')

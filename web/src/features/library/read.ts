@@ -1,6 +1,7 @@
 import { api } from '@/lib/api'
 import { decryptChunk } from '@/lib/crypto'
 import { getFileKey } from './keys'
+import { shareSource } from './source'
 import type { LibFile } from './types'
 
 export interface ReadOptions {
@@ -15,7 +16,12 @@ export interface ReadOptions {
 }
 
 async function plainChunk(file: LibFile, key: CryptoKey, i: number, o: ReadOptions): Promise<Uint8Array> {
-  const sealed = new Uint8Array(await api.chunk(file.id, i, { download: o.download, via: o.via, signal: o.signal }))
+  const shared = shareSource()
+  const sealed = new Uint8Array(
+    shared
+      ? await shared.chunk(file.id, i, { download: o.download, signal: o.signal })
+      : await api.chunk(file.id, i, { download: o.download, via: o.via, signal: o.signal }),
+  )
   return decryptChunk(key, sealed, file.id, i, file.chunks)
 }
 
