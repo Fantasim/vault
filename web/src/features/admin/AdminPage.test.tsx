@@ -274,7 +274,7 @@ describe('Admin page: the Server switch', () => {
     expect(within(section).getByText('87 %')).toBeTruthy()
     expect(within(section).getByText('found in the cache')).toBeTruthy()
     expect(within(section).getByText('16,050 pieces held')).toBeTruthy()
-    expect(within(section).getByText('Files over 1 GB are not cached')).toBeTruthy()
+    expect(within(section).queryByText(/not cached/)).toBeNull()
   })
 
   it('ranks the top file types, the biggest in the warm gold', async () => {

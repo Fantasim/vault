@@ -1,5 +1,6 @@
 import { SpacePanel } from '@/components/space-panel'
 import { RecentDownloadsPanel } from '@/features/downloads/RecentDownloads'
+import { SharedPanel } from '@/features/share/SharedPanel'
 import type { Me } from '@/lib/api'
 
 /** "Your space": the shared panel (components/space-panel), as tall as its ring and legend, no more. */
@@ -11,12 +12,13 @@ function SpaceColumn({ me }: { me: Me }) {
   )
 }
 
-/** The 336 px right column of the folder screen (computers): the space at its natural height, then the list of downloads, which takes what is left and scrolls. */
+/** The 336 px right column of the folder screen (computers): the space at its natural height, then the downloads and, when something is shared, the shared links: the two split what is left in equal halves and scroll. */
 export function SidePanels({ me }: { me: Me }) {
   return (
     <>
       <SpaceColumn me={me} />
       <RecentDownloadsPanel />
+      <SharedPanel />
     </>
   )
 }

@@ -359,12 +359,14 @@ function SharedView({ onHow }: { onHow: () => void }) {
       <div className="mx-auto flex min-h-full w-full max-w-[1200px] flex-col gap-5 px-4 pt-4 pb-6 md:gap-6 md:px-8 md:pt-7">
         <header className="flex min-h-12 items-center gap-3 md:gap-3.5">
           <LogoMark />
-          <h1 className="v-page-title v-clip min-w-0 flex-1" title={title}>
+          {/* A single file says its name on its card, centred: the header only keeps the mark and the seal. */}
+          <h1 className={cn('v-page-title v-clip min-w-0 flex-1', kind !== 'folder' && 'sr-only')} title={title}>
             {title}
           </h1>
+          {kind !== 'folder' ? <span className="flex-1" /> : null}
           <Sealed variant={phone ? 'icon' : 'badge'} onClick={onHow} label={SEALED_LABEL} />
         </header>
-        <main className="flex flex-1 flex-col">{kind === 'folder' ? <FolderView title={title} /> : <FileView />}</main>
+        <main className={cn('flex flex-1 flex-col', kind !== 'folder' && 'items-center justify-center md:pb-16')}>{kind === 'folder' ? <FolderView title={title} /> : <FileView />}</main>
         <footer className="t-small pt-4 text-center text-text-muted">Shared from Vault. Only people with this link can open it.</footer>
       </div>
       <DownloadsPanel />
