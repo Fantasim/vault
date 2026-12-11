@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo } from 'react'
 import type { LibFile } from '@/features/library/types'
-import { Opening, ProblemScreen, TooLarge, Unsupported } from './Screens'
+import { Empty, Opening, ProblemScreen, TooLarge, Unsupported } from './Screens'
 import { streamSource } from './useBytes'
 import { useFileStream } from './useFileStream'
 import { tooLargeToShow, viewerType } from './limits'
@@ -18,10 +18,11 @@ const AudioViewer = lazy(() => import('./audio/AudioViewer').then((m) => ({ defa
 export function DocContent({ file, onDownload }: { file: LibFile; onDownload: () => void }) {
   const type = viewerType(file)
   if (type === 'unsupported') return <Unsupported file={file} onDownload={onDownload} />
+  if (file.size === 0 && type !== 'audio') return <Empty file={file} onDownload={onDownload} />
   if (tooLargeToShow(file)) return <TooLarge file={file} onDownload={onDownload} />
   if (type === 'audio') {
     return (
-      <Suspense fallback={<Opening />}>
+      <Suspense fallback={<Opening file={file} />}>
         <AudioViewer file={file} onDownload={onDownload} />
       </Suspense>
     )
@@ -33,11 +34,11 @@ function Streamed({ file, onDownload }: { file: LibFile; onDownload: () => void 
   const stream = useFileStream(file)
   const url = stream.status === 'ready' ? stream.stream.url : null
   const source = useMemo(() => (url ? streamSource(url, file.size) : undefined), [url, file.size])
-  if (stream.status === 'error') return <ProblemScreen problem={stream.problem} onRetry={stream.retry} onDownload={onDownload} />
-  if (!url || !source) return <Opening />
+  if (stream.status === 'error') return <ProblemScreen problem={stream.problem} file={file} onRetry={stream.retry} onDownload={onDownload} />
+  if (!url || !source) return <Opening file={file} />
   const type = viewerType(file)
   return (
-    <Suspense fallback={<Opening />}>
+    <Suspense fallback={<Opening file={file} />}>
       {type === 'pdf' ? (
         <PdfViewer file={file} url={url} onDownload={onDownload} />
       ) : type === 'zip' ? (

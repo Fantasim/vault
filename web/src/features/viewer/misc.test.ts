@@ -14,8 +14,10 @@ describe('what a failed read means', () => {
     expect(problemForStatus(418)).toBe('other')
   })
   it('words them as agreed, with no jargon', () => {
-    expect(PROBLEM_TEXT.damaged.body).toBe('This file failed its check: part of it was changed or damaged. Download it to try anyway, or ask Louis.')
-    expect(PROBLEM_TEXT.unreachable.body).toBe("Couldn't reach where your files are kept. Check your connection and try again.")
+    expect(PROBLEM_TEXT.damaged.title).toBe('This file failed its check')
+    expect(PROBLEM_TEXT.damaged.body).toBe('Part of it was changed or damaged. Download it to try anyway, or ask Louis.')
+    expect(PROBLEM_TEXT.unreachable.title).toBe("Couldn't reach where your files are kept")
+    expect(PROBLEM_TEXT.unreachable.body).toBe('Check your connection and try again. Nothing was lost.')
     expect(PROBLEM_TEXT.unreachable.retry).toBe(true)
   })
 })

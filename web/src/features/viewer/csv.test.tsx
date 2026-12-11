@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
-import { beforeAll, describe, expect, it } from 'vitest'
-import { CsvTableView } from './CsvViewer'
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { CsvBody } from './CsvViewer'
 import { columnWidths, delimiterWords, numericColumns, parseCsv } from './csv'
 import { CSV_ROW_LIMIT } from './limits'
 
@@ -46,7 +47,7 @@ describe('parseCsv', () => {
   })
 })
 
-describe('CsvTableView (virtualized)', () => {
+describe('CsvBody (virtualized)', () => {
   beforeAll(() => {
     // A real browser measures the scroll box; jsdom has no layout, so give every element a size.
     Object.defineProperty(Element.prototype, 'clientHeight', { configurable: true, get: () => 400 })
@@ -57,20 +58,31 @@ describe('CsvTableView (virtualized)', () => {
       disconnect() {}
     }
   })
+  afterEach(cleanup)
 
-  it('draws only the rows on screen out of 100 000, with the count in the footer', () => {
-    const rows = Array.from({ length: CSV_ROW_LIMIT }, (_, i) => [String(i), `row ${i}`])
-    render(<CsvTableView table={{ header: ['id', 'label'], rows, delimiter: ',', truncated: false }} />)
+  const file = { ext: 'csv', name: 'orders.csv', size: 1000 }
+  const bytes = (rows: number) => new TextEncoder().encode(['id,label', ...Array.from({ length: rows }, (_, i) => `${i},row ${i}`)].join('\n'))
+
+  it('draws only the rows on screen out of 100 000, with the count and the columns on the top line', async () => {
+    render(<CsvBody file={file} bytes={bytes(CSV_ROW_LIMIT)} />)
+    const count = await screen.findByTestId('csv-count')
+    expect(count.textContent).toBe('100\u00a0000 rows · 2 columns')
     const drawn = document.querySelectorAll('[role="row"]').length
     expect(drawn).toBeGreaterThan(5)
     expect(drawn).toBeLessThan(80)
-    expect(screen.getByTestId('csv-count').textContent).toBe('100,000 rows · comma-separated')
+    // The header is a row of its own, outside the rows that scroll.
+    expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toContain('label')
   })
 
-  it('says when only the first rows are shown', () => {
-    render(<CsvTableView table={{ header: ['a'], rows: [['1']], delimiter: ';', truncated: true }} />)
-    expect(screen.getByText(/Showing the first 100.000 rows/)).toBeTruthy()
-    expect(screen.getByTestId('csv-count').textContent).toContain('semicolon-separated')
+  it('says when only the first rows are shown', async () => {
+    render(<CsvBody file={file} bytes={bytes(CSV_ROW_LIMIT + 1)} />)
+    expect(await screen.findByText(/Showing the first 100\s000 rows. Download the file to see all of them./)).toBeTruthy()
+  })
+
+  it('shows the text it was read from under Source', async () => {
+    render(<CsvBody file={file} bytes={bytes(3)} />)
+    await screen.findByTestId('csv-count')
+    await userEvent.click(screen.getByRole('radio', { name: 'Source' }))
+    expect(await screen.findByTestId('code-view')).toBeTruthy()
   })
 })
-

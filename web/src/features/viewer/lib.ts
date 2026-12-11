@@ -3,6 +3,7 @@
 export { useLibrary, useFolderPath, usePhotos, useMusicFolders } from '@/features/library/hooks'
 export { openStream, loadThumbUrl, getFileKey, downloadFile, downloadMany, backfillThumb } from '@/features/library/access'
 export { trashItems, restoreItems } from '@/features/library/ops'
+export { useDownloads } from '@/lib/api'
 
 import type { LibFile } from '@/features/library/types'
 import { useLibraryStore } from '@/features/library/store'
@@ -10,11 +11,6 @@ import { useLibraryStore } from '@/features/library/store'
 /** A file by id, outside React (the music engine). */
 export function getFile(id: string): LibFile | undefined {
   return useLibraryStore.getState().files.get(id)
-}
-
-/** The files fork listens for this and shows its Details panel (last downloads). */
-export function openDetails(file: Pick<LibFile, 'id'>): void {
-  window.dispatchEvent(new CustomEvent('vault:details', { detail: { fileId: file.id } }))
 }
 
 /** The files fork listens for this and shows its "Move to…" dialog. */

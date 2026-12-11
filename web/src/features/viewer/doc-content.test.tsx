@@ -44,9 +44,8 @@ describe('DocContent: what a file shows', () => {
     const onDownload = vi.fn()
     render(<DocContent file={makeFile({ name: 'Orders 2019-2026.csv', size: 1200 * MB })} onDownload={onDownload} />)
     expect(screen.getByTestId('too-large')).toBeTruthy()
-    expect(screen.getByText(/too large to scroll through here \(1\.2 GB\)/)).toBeTruthy()
-    expect(screen.getByText(/spreadsheet app/)).toBeTruthy()
-    expect(screen.getByText(/Vault keeps no copy on its server/)).toBeTruthy()
+    expect(screen.getByText('Too large to scroll through here')).toBeTruthy()
+    expect(screen.getByText('Download it to open it in a spreadsheet app.')).toBeTruthy()
     expect(h.state.calls).toBe(0)
     screen.getByRole('button', { name: /Download 1\.2 GB/ }).click()
     expect(onDownload).toHaveBeenCalled()
@@ -55,7 +54,22 @@ describe('DocContent: what a file shows', () => {
   it('a Word file is download only, with the agreed words', () => {
     render(<DocContent file={makeFile({ name: 'Tax return.docx', size: 40_000 })} onDownload={() => undefined} />)
     expect(screen.getByText("Vault can't show this kind of file yet")).toBeTruthy()
+    expect(screen.getByText('Download it to open it in Word or LibreOffice.')).toBeTruthy()
     expect(h.state.calls).toBe(0)
+  })
+
+  it('an empty file says so and is not opened', () => {
+    render(<DocContent file={makeFile({ name: 'notes.txt', size: 0 })} onDownload={() => undefined} />)
+    expect(screen.getByText('This file is empty')).toBeTruthy()
+    expect(screen.getByText('There is nothing to show. It is 0 B.')).toBeTruthy()
+    expect(h.state.calls).toBe(0)
+  })
+
+  it('a photo or a text over the limit says how big it is in one sentence', () => {
+    render(<DocContent file={makeFile({ name: 'export.log', size: 64 * MB })} onDownload={() => undefined} />)
+    expect(screen.getByText('Too large to show here')).toBeTruthy()
+    expect(screen.getByText('export.log is 64 MB. Download it to open it.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Download 64 MB' })).toBeTruthy()
   })
 
   it('a text file just under the limit is opened', async () => {
@@ -67,7 +81,8 @@ describe('DocContent: what a file shows', () => {
   it('when storage cannot be reached it says so and tries again on request', async () => {
     h.state.queue.push(() => Promise.reject(new OpenError('unreachable')))
     render(<DocContent file={makeFile({ name: 'a.txt' })} onDownload={() => undefined} />)
-    expect(await screen.findByText("Couldn't reach where your files are kept. Check your connection and try again.")).toBeTruthy()
+    expect(await screen.findByText("Couldn't reach where your files are kept")).toBeTruthy()
+    expect(screen.getByText('Check your connection and try again. Nothing was lost.')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(h.state.calls).toBe(2))
   })
@@ -75,7 +90,8 @@ describe('DocContent: what a file shows', () => {
   it('a damaged file offers to download it anyway and does not offer a retry', async () => {
     h.state.fallback = () => Promise.reject(new OpenError('damaged'))
     render(<DocContent file={makeFile({ name: 'a.pdf' })} onDownload={() => undefined} />)
-    expect(await screen.findByText(/failed its check: part of it was changed or damaged/)).toBeTruthy()
+    expect(await screen.findByText('This file failed its check')).toBeTruthy()
+    expect(screen.getByText('Part of it was changed or damaged. Download it to try anyway, or ask Louis.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Download anyway' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
   })
