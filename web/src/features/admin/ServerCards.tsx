@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Calendar, Database, FileText, HardDrive, History, Image, Info, Laptop, LayoutGrid, Server, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { Calendar, Database, FileText, HardDrive, History, Image, Laptop, LayoutGrid, Server, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { cn } from '@/components/ui/cn'
 import { Button, Card, CardBody, CardFoot, CardHead, HoverTip, Message, Ring } from '@/components/ui'
 import { formatBytes, formatDate } from '@/components/format'
@@ -91,13 +91,10 @@ export function CacheCard({ c, phone, onChangeSize, onClear }: { c: AdminCache; 
         </div>
         <FactRow
           icon={<LayoutGrid {...ICON} />}
-          tip="Locked pieces only: a copy of this disk shows nothing. The oldest pieces leave first when the cache is full. Downloads are never kept."
-          className="col-span-2 sm:col-span-1"
+          tip={`Locked pieces only: a copy of this disk shows nothing. The oldest pieces leave first when the cache is full. Files over ${formatBytes(c.max_file)} and downloads are never kept.`}
+          className="col-span-2"
         >
           <span className="v-clip">{c.pieces.toLocaleString('en-GB')} pieces held</span>
-        </FactRow>
-        <FactRow icon={<Info {...ICON} />} className="col-span-2 !font-normal sm:col-span-1">
-          <span className="v-clip">Files over {formatBytes(c.max_file)} are not cached</span>
         </FactRow>
       </CardBody>
       <CardFoot>

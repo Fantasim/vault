@@ -231,10 +231,21 @@ export default function ShareDialog({ target, onClose }: { target: ShareTarget; 
         {error ? <Banner tone="danger">{error}</Banner> : null}
         <LinkBox link={link} />
         {step.s === 'done' ? null : (
-          <p className="v-hint">
-            Works {untilText(share)}
-            {share.has_password ? ', with a password' : ''} · {opensText(share.opens)}
-          </p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="v-hint min-w-0">
+              Works {untilText(share)}
+              {share.has_password ? ', with a password' : ''} · {opensText(share.opens)}
+            </p>
+            <Button
+              variant="quiet"
+              size="sm"
+              className="flex-none text-danger"
+              icon={<Unlink className="size-5" aria-hidden="true" />}
+              onClick={() => setStep({ s: 'stop', share })}
+            >
+              Stop sharing
+            </Button>
+          </div>
         )}
         <Banner tone="warn">Anyone with this link can open it. You can stop it at any time.</Banner>
       </div>
@@ -256,9 +267,6 @@ export default function ShareDialog({ target, onClose }: { target: ShareTarget; 
         </>
       ) : (
         <>
-          <Button key="stop" variant="quiet" className="text-danger" onClick={() => setStep({ s: 'stop', share })}>
-            Stop sharing
-          </Button>
           <Button key="another" variant="glass" disabled={!online} onClick={() => setAnother(true)}>
             Make another
           </Button>
