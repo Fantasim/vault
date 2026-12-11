@@ -1,6 +1,6 @@
 import { useRouterState } from '@tanstack/react-router'
 import { useCounts } from '@/lib/state'
-import { Ellipsis, Folder, Image, Music, Settings, Shield, Trash2, type LucideIcon } from 'lucide-react'
+import { Ellipsis, Folder, Image, Music, Settings, Trash2, Users, type LucideIcon } from 'lucide-react'
 
 export type Section = 'files' | 'photos' | 'music' | 'bin' | 'admin' | 'settings' | 'more'
 
@@ -12,17 +12,17 @@ export interface NavItem {
   adminOnly?: boolean
 }
 
-/** Desktop sidebar items, in order (docs/mockup SHELL). */
+/** Desktop rail items, in order: icon-only, the label is the accessible name and the tooltip (docs/mockup/obsidian Main). */
 export const SIDEBAR: NavItem[] = [
   { section: 'files', to: '/', label: 'My files', icon: Folder },
   { section: 'photos', to: '/photos', label: 'Photos', icon: Image },
   { section: 'music', to: '/music', label: 'Music', icon: Music },
   { section: 'bin', to: '/bin', label: 'Recently deleted', icon: Trash2 },
-  { section: 'admin', to: '/admin', label: 'Admin', icon: Shield, adminOnly: true },
+  { section: 'admin', to: '/admin', label: 'Admin', icon: Users, adminOnly: true },
   { section: 'settings', to: '/settings', label: 'Settings', icon: Settings },
 ]
 
-/** Phone bottom bar: four tabs; Recently deleted, Settings and Admin live under More. */
+/** Phone dock: four tabs around the Add button; Recently deleted, Settings and Admin live under More. */
 export const TABS: NavItem[] = [
   { section: 'files', to: '/', label: 'Files', icon: Folder },
   { section: 'photos', to: '/photos', label: 'Photos', icon: Image },

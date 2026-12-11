@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { cn } from './cn'
 import { Help } from './help'
 
-/** A titled group of rows in one rounded box (like Commu's settings). */
+/** A glass panel of setting rows, with an optional title (22 px) and an (i) for the long explanation. */
 export function SettingGroup({
   title,
   help,
@@ -11,7 +11,7 @@ export function SettingGroup({
   children,
   className,
 }: {
-  title: string
+  title?: string
   /** Long explanation: opens from an (i) next to the title */
   help?: ReactNode
   helpLabel?: string
@@ -19,23 +19,27 @@ export function SettingGroup({
   className?: string
 }) {
   return (
-    <section className={cn('flex flex-col gap-2', className)}>
-      <h2 className="flex items-center gap-1 px-1 text-small font-bold tracking-wide text-muted uppercase">
-        {title}
-        {help ? <Help label={helpLabel ?? `About ${title.toLowerCase()}`}>{help}</Help> : null}
-      </h2>
-      <div className="divide-y divide-border overflow-hidden rounded-panel border border-border bg-surface">{children}</div>
+    <section className={cn('v-glass v-panel flex flex-col gap-2 py-3', className)}>
+      {title ? (
+        <h2 className="t-heading flex items-center gap-1 pt-2">
+          {title}
+          {help ? <Help label={helpLabel ?? `About ${title.toLowerCase()}`}>{help}</Help> : null}
+        </h2>
+      ) : null}
+      <div>{children}</div>
     </section>
   )
 }
 
 /**
- * One row: label (16 px, bold) with an optional (i), one quiet line under it, then the control on the right
- * (stacks under the text on a phone). With `onClick` the whole row is a button that ends with an arrow.
+ * One row: an optional icon in a chip, the label (17 px) with an optional (i), one quiet line under it, then the
+ * control on the right (under the text on a phone, unless `inline`). With `onClick` the whole row is a button that
+ * ends with an arrow and shows its current value as the quiet line.
  */
 export function SettingRow({
   label,
   sub,
+  icon,
   help,
   helpLabel,
   control,
@@ -47,6 +51,8 @@ export function SettingRow({
   label: string
   /** One short line, muted */
   sub?: ReactNode
+  /** A 24 px lucide icon: it sits in a square chip at the start of the row */
+  icon?: ReactNode
   help?: ReactNode
   helpLabel?: string
   control?: ReactNode
@@ -56,29 +62,42 @@ export function SettingRow({
   inline?: boolean
   className?: string
 }) {
+  const chip = icon ? (
+    <span aria-hidden="true" className={cn('v-chip', tone === 'danger' && 'text-danger')}>
+      {icon}
+    </span>
+  ) : null
   const text = (
-    <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-      <span className={cn('flex items-center gap-1 text-[1rem] font-semibold', tone === 'danger' && 'text-danger')}>
+    <span className="min-w-0 text-left">
+      <b className={cn('flex items-center gap-1', tone === 'danger' && 'text-danger')}>
         {label}
         {help && !onClick ? <Help label={helpLabel ?? `About ${label.toLowerCase()}`}>{help}</Help> : null}
-      </span>
-      {sub ? <span className="text-small text-muted">{sub}</span> : null}
+      </b>
+      {sub ? <small>{sub}</small> : null}
     </span>
   )
-  const base = cn('flex min-h-16 w-full items-center gap-4 px-5 py-3.5', !inline && 'max-sm:flex-wrap')
+  const base = cn('v-setting', !icon && 'grid-cols-[minmax(0,1fr)_auto]')
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={cn(base, 'cursor-pointer text-left hover:bg-raise', className)}>
+      <button type="button" onClick={onClick} className={cn(base, 'w-full cursor-pointer rounded-control text-left transition-colors hover:bg-glass-hover', className)}>
+        {chip}
         {text}
-        {control}
-        <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />
+        <span className="flex items-center gap-2">
+          {control}
+          <ChevronRight className="size-5 text-text-muted" aria-hidden="true" />
+        </span>
       </button>
     )
   }
   return (
     <div className={cn(base, className)}>
+      {chip}
       {text}
-      {control ? <div className={cn('flex shrink-0 items-center gap-2', !inline && 'max-sm:w-full')}>{control}</div> : null}
+      {control ? (
+        <div className={cn('flex shrink-0 items-center gap-2', !inline && (icon ? 'max-sm:col-start-2 max-sm:col-span-2 max-sm:row-start-2' : 'max-sm:col-span-full max-sm:row-start-2'))}>
+          {control}
+        </div>
+      ) : null}
     </div>
   )
 }

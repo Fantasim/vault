@@ -23,8 +23,9 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#0B110E',
-        theme_color: '#0B110E',
+        // The manifest cannot follow the theme: the installed app starts on the dark ground (tokens `bg`).
+        background_color: '#070809',
+        theme_color: '#070809',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -35,7 +36,8 @@ export default defineConfig({
       injectManifest: {
         // Small files only: the heavy viewers (PDF.js, HEIC, video) stay lazy network chunks. The size filter is a
         // transform (not the plugin's own limit), because that limit makes the build fail instead of skipping.
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // The self-hosted fonts (woff2) are small and precached, so text keeps its look offline.
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
         maximumFileSizeToCacheInBytes: 64 * 1024 * 1024,
         manifestTransforms: [
           async (entries) => ({ manifest: entries.filter((e) => e.size <= 1024 * 1024), warnings: [] }),

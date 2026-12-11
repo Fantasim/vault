@@ -1,14 +1,32 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react'
 import { cn } from './cn'
 
-export const inputStyles =
-  'min-h-12 w-full rounded-control border bg-surface px-4 text-base text-text placeholder:text-muted disabled:opacity-60 aria-[invalid=true]:border-danger'
+export type InputProps = InputHTMLAttributes<HTMLInputElement> & {
+  /** A 20 px icon at the start (a key, a magnifier) */
+  icon?: ReactNode
+  /** Something at the end inside the box: a quiet icon button (show the password), a unit */
+  trailing?: ReactNode
+  /** The look of the box (width, margin) goes in `className`; classes for the <input> itself go here */
+  inputClassName?: string
+  /** The glass search box of the page header */
+  search?: boolean
+}
 
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
-  { className, ...rest },
+/**
+ * The glass text box (.v-input): an optional icon, the field, an optional trailing control. It turns red by itself
+ * when the input has aria-invalid="true" and wears the gold focus ring when the field has the focus.
+ */
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
+  { className, inputClassName, icon, trailing, search, ...rest },
   ref,
 ) {
-  return <input ref={ref} className={cn(inputStyles, 'border-border-strong', className)} {...rest} />
+  return (
+    <div className={cn('v-input', search && 'v-input--search', className)}>
+      {icon}
+      <input ref={ref} className={inputClassName} {...rest} />
+      {trailing}
+    </div>
+  )
 })
 
 type FieldRender = (p: { id: string; describedBy: string | undefined; invalid: boolean }) => ReactNode
@@ -37,21 +55,21 @@ export function Field({
   const errId = error ? `${fid}-err` : undefined
   const describedBy = [errId, hintId].filter(Boolean).join(' ') || undefined
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('v-field', className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={fid} className="text-[0.9375rem] font-semibold">
+        <label htmlFor={fid} className="v-label">
           {label}
         </label>
         {labelAside}
       </div>
       {children({ id: fid, describedBy, invalid: Boolean(error) })}
       {error ? (
-        <p id={errId} role="alert" className="text-small text-danger">
+        <p id={errId} role="alert" className="v-hint v-hint--error">
           {error}
         </p>
       ) : null}
       {hint ? (
-        <p id={hintId} className="text-small text-muted">
+        <p id={hintId} className="v-hint">
           {hint}
         </p>
       ) : null}
@@ -65,12 +83,24 @@ export type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> &
   error?: ReactNode
   id?: string
   fieldClassName?: string
+  icon?: ReactNode
+  trailing?: ReactNode
 }
 
-export function TextField({ label, hint, error, id, fieldClassName, ...input }: TextFieldProps) {
+/** Label + glass text box + hint and error in one. */
+export function TextField({ label, hint, error, id, fieldClassName, icon, trailing, ...input }: TextFieldProps) {
   return (
     <Field label={label} hint={hint} error={error} id={id} className={fieldClassName}>
-      {(p) => <Input id={p.id} aria-describedby={p.describedBy} aria-invalid={p.invalid || undefined} {...input} />}
+      {(p) => (
+        <Input
+          id={p.id}
+          icon={icon}
+          trailing={trailing}
+          aria-describedby={p.describedBy}
+          aria-invalid={p.invalid || undefined}
+          {...input}
+        />
+      )}
     </Field>
   )
 }

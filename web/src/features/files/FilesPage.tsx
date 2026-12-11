@@ -11,13 +11,12 @@ import { addFiles } from '@/features/upload/engine'
 import { entriesFromFiles } from '@/features/upload/entries'
 import { useMe } from '@/lib/api'
 import { useUi } from '@/lib/state'
-import { AddFab, AddSheet, useAddPickers } from './AddControls'
+import { AddSheet, useAddPickers } from './AddControls'
 import { downloadItems, selectedItems } from './actions'
 import { openDialog } from './dialogs-store'
 import { FileCard, FileRow, FolderCard, FolderRow, useMoveDrop, type ItemCtx } from './ItemViews'
 import { SearchView } from './Search'
 import { SORT_LABEL, sortFiles, sortFolders, useIsPhone, useSort, type SortKey } from './shared'
-import { useMusicBarOffset } from './useMusicBarOffset'
 import { ItemGrid } from './Virtual'
 
 /** My files (folderId "") and any folder: the heart of the app (docs/mockup D-Files, D-Search, D-FilesStates, M-Files). */
@@ -37,7 +36,6 @@ export function FilesPage({ folderId }: { folderId: string }) {
   const anchor = useRef<string | null>(null)
   const pickers = useAddPickers(folderId)
   const paused = Boolean(me?.disabled)
-  const offset = useMusicBarOffset()
 
   const folders = useMemo(() => sortFolders(contents.folders, sort.key, sort.desc), [contents.folders, sort.key, sort.desc])
   const files = useMemo(() => sortFiles(contents.files, sort.key, sort.desc), [contents.files, sort.key, sort.desc])
@@ -283,7 +281,6 @@ export function FilesPage({ folderId }: { folderId: string }) {
         </div>
       ) : null}
 
-      <AddFab onClick={() => openDialog({ type: 'add' })} disabled={paused} raised={offset} />
       <AddSheet folderId={folderId} openPickers={pickers.open} />
     </div>
   )

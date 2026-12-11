@@ -1,4 +1,4 @@
-/** File kinds, as sent to the server (docs/PROTOCOL.md 4.5) and drawn in docs/mockup/DS-FileTypes. */
+/** File kinds, as sent to the server (docs/PROTOCOL.md 4.5). Each one is drawn by its icon: see KindIcon. */
 export const KINDS = ['photo', 'video', 'music', 'pdf', 'text', 'data', 'code', 'archive', 'other'] as const
 export type Kind = (typeof KINDS)[number]
 
@@ -12,19 +12,6 @@ export const KIND_LABEL: Record<Kind, string> = {
   code: 'Code',
   archive: 'Archives',
   other: 'Other',
-}
-
-/** Tailwind classes per kind: tinted background and kind-coloured text. */
-export const KIND_CLASS: Record<Kind, { tile: string; text: string }> = {
-  photo: { tile: 'bg-photo-tint', text: 'text-photo' },
-  video: { tile: 'bg-video-tint', text: 'text-video' },
-  music: { tile: 'bg-music-tint', text: 'text-music' },
-  pdf: { tile: 'bg-pdf-tint', text: 'text-pdf' },
-  text: { tile: 'bg-text-kind-tint', text: 'text-text-kind' },
-  data: { tile: 'bg-data-tint', text: 'text-data' },
-  code: { tile: 'bg-code-tint', text: 'text-code' },
-  archive: { tile: 'bg-archive-tint', text: 'text-archive' },
-  other: { tile: 'bg-other-tint', text: 'text-other' },
 }
 
 const EXT: Record<Exclude<Kind, 'other' | 'pdf'>, string> = {

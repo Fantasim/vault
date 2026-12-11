@@ -1,12 +1,15 @@
-// Renders Vault's app icons (the mint square with the ink padlock, as in docs/mockup) to PNG files.
+// Renders Vault's app icons (the Obsidian mark: a gold gradient square with a dark padlock, docs/mockup/obsidian) to PNG files.
 // Node built-ins only: signed-distance shapes, 3x3 supersampling, hand-written PNG (zlib). Run: node scripts/make-icons.mjs
 import { deflateSync } from 'node:zlib'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const MINT = [0x7f, 0xe0, 0xb2]
-const INK = [0x06, 0x14, 0x0d]
+// Tokens gold-fill-a, gold-fill-b (top to bottom of the mark, 160 degrees) and on-gold (the lock), dark theme.
+const GOLD_A = [0xf3, 0xe2, 0xbf]
+const GOLD_B = [0xb9, 0x9a, 0x66]
+const INK = [0x14, 0x11, 0x0a]
+const ANGLE = (160 * Math.PI) / 180
 
 const crcTable = (() => {
   const t = new Uint32Array(256)
@@ -108,9 +111,11 @@ function render(size, { rounded, glyph }) {
       const i = (y * size + x) * 4
       if (cover === 0) continue
       const t = ink / cover
-      buf[i] = Math.round(MINT[0] * (1 - t) + INK[0] * t)
-      buf[i + 1] = Math.round(MINT[1] * (1 - t) + INK[1] * t)
-      buf[i + 2] = Math.round(MINT[2] * (1 - t) + INK[2] * t)
+      const along = 0.5 + ((x + 0.5 - size / 2) * Math.sin(ANGLE) - (y + 0.5 - size / 2) * Math.cos(ANGLE)) / (size * (Math.abs(Math.sin(ANGLE)) + Math.abs(Math.cos(ANGLE))))
+      const gold = GOLD_A.map((a, k) => a * (1 - along) + GOLD_B[k] * along)
+      buf[i] = Math.round(gold[0] * (1 - t) + INK[0] * t)
+      buf[i + 1] = Math.round(gold[1] * (1 - t) + INK[1] * t)
+      buf[i + 2] = Math.round(gold[2] * (1 - t) + INK[2] * t)
       buf[i + 3] = Math.round((255 * cover) / (S * S))
     }
   }

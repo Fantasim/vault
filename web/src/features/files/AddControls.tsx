@@ -1,4 +1,4 @@
-import { Camera, FilePlus2, FolderPlus, Image as ImageIcon, Plus } from 'lucide-react'
+import { Camera, FilePlus2, FolderPlus, Image as ImageIcon } from 'lucide-react'
 import { useRef, type ChangeEvent } from 'react'
 import { Sheet } from '@/components/ui'
 import { addFiles } from '@/features/upload/engine'
@@ -36,7 +36,7 @@ export function useAddPickers(folderId: string) {
   }
 }
 
-/** The phone's Add sheet (docs/mockup M-Adding). */
+/** The phone's Add sheet (docs/mockup M-Adding), opened by the Add button of the dock (app/shell/TabBar.tsx) with `openDialog({ type: 'add' })`. */
 export function AddSheet({ folderId, openPickers }: { folderId: string; openPickers: ReturnType<typeof useAddPickers>['open'] }) {
   const main = useDialogs((s) => s.main)
   if (main?.type !== 'add') return null
@@ -67,20 +67,5 @@ export function AddSheet({ folderId, openPickers }: { folderId: string; openPick
       </div>
       <p className="text-small text-muted">Whole folders can be added from a computer.</p>
     </Sheet>
-  )
-}
-
-/** The round Add button floating over the phone's tab bar. */
-export function AddFab({ onClick, disabled, raised }: { onClick: () => void; disabled?: boolean; raised?: boolean }) {
-  return (
-    <button
-      type="button"
-      aria-label="Add files"
-      disabled={disabled}
-      onClick={onClick}
-      className={`fixed right-5 z-30 inline-flex size-14 items-center justify-center rounded-full bg-mint text-ink shadow-float hover:bg-mint-hover disabled:bg-track disabled:text-muted md:hidden ${raised ? 'bottom-44' : 'bottom-28'}`}
-    >
-      <Plus className="size-7" strokeWidth={2.4} aria-hidden="true" />
-    </button>
   )
 }

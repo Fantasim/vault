@@ -7,6 +7,7 @@ import { setFetch, type Me } from '@/lib/api'
 import { useAppUpdate, useCounts, usePrefs, useSession } from '@/lib/state'
 import { queryClient } from '@/app/query'
 import { captureInviteFromLocation, parseJoinFragment } from './invite'
+import { closeDialog } from '@/features/files/dialogs-store'
 import { createAppRouter } from './router'
 import { SettingsPage } from './settings/SettingsPage'
 import { mockFetch, meFixture, renderApp, type Call } from './test-utils'
@@ -39,6 +40,7 @@ beforeEach(() => {
   useSession.setState({ keys: null, keysChecked: false, invite: null, signedOut: false, expired: false })
   useCounts.setState({ bin: 0 })
   useAppUpdate.setState({ reload: null })
+  closeDialog()
   localStorage.clear()
 })
 afterEach(() => {
@@ -47,31 +49,28 @@ afterEach(() => {
 })
 
 describe('shell and routes', () => {
-  it('shows the sidebar for a member and loads the Photos screen lazily', async () => {
+  it('shows the rail for a member and loads the Photos screen lazily', async () => {
     renderAt('/photos', meFixture())
     expect((await screen.findByRole('heading', { name: 'Photos' })).isConnected).toBe(true)
-    const [sidebar] = screen.getAllByRole('navigation', { name: 'Main' })
-    const labels = within(sidebar!).getAllByRole('link').map((a) => a.textContent)
-    expect(labels).toEqual(['My files', 'Photos', 'Music', 'Recently deleted', 'Settings'])
-    expect(within(sidebar!).getByRole('link', { name: 'Photos' }).getAttribute('aria-current')).toBe('page')
-    expect(sidebar!.textContent).toContain('312 GB')
-    expect(sidebar!.textContent).toContain('of 500 GB used')
+    const [rail] = screen.getAllByRole('navigation', { name: 'Main' })
+    const names = within(rail!).getAllByRole('link').map((a) => a.getAttribute('aria-label'))
+    expect(names).toEqual(['My files', 'Photos', 'Music', 'Recently deleted', 'Settings', 'marie, your account'])
+    expect(within(rail!).getByRole('link', { name: 'Photos' }).getAttribute('aria-current')).toBe('page')
   })
 
   it('gives the admin an Admin entry and the Admin screen', async () => {
     renderAt('/admin', meFixture({ admin: true, username: 'louis', quota: null, used: 2.31 * 1e12 }))
     expect((await screen.findByRole('heading', { name: 'Admin' })).isConnected).toBe(true)
-    const [sidebar] = screen.getAllByRole('navigation', { name: 'Main' })
-    expect(within(sidebar!).getByRole('link', { name: 'Admin' }).isConnected).toBe(true)
-    expect(sidebar!.textContent).toContain('used · no limit')
+    const [rail] = screen.getAllByRole('navigation', { name: 'Main' })
+    expect(within(rail!).getByRole('link', { name: 'Admin' }).isConnected).toBe(true)
   })
 
   it('sends a member who opens /admin back to My files', async () => {
     const { router } = renderAt('/admin', meFixture())
     expect((await screen.findByRole('heading', { name: 'My files' })).isConnected).toBe(true)
     expect(router.state.location.pathname).toBe('/')
-    const [sidebar] = screen.getAllByRole('navigation', { name: 'Main' })
-    expect(within(sidebar!).queryByRole('link', { name: 'Admin' })).toBeNull()
+    const [rail] = screen.getAllByRole('navigation', { name: 'Main' })
+    expect(within(rail!).queryByRole('link', { name: 'Admin' })).toBeNull()
   })
 
   it('opens a folder route', async () => {
@@ -79,20 +78,41 @@ describe('shell and routes', () => {
     expect((await screen.findByRole('heading', { name: 'My files' })).isConnected).toBe(true)
   })
 
-  it('shows the four phone tabs and keeps More active under Settings', async () => {
+  it('shows the four phone tabs around the Add button and keeps More active under Settings', async () => {
     renderAt('/settings', meFixture())
     await screen.findByRole('heading', { name: 'Settings' })
-    const tabs = screen.getAllByRole('navigation', { name: 'Main' })[1]!
-    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual(['Files', 'Photos', 'Music', 'More'])
-    expect(within(tabs).getByRole('link', { name: 'More' }).getAttribute('aria-current')).toBe('page')
+    const dock = screen.getAllByRole('navigation', { name: 'Main' })[1]!
+    expect(within(dock).getAllByRole('link').map((a) => a.textContent)).toEqual(['Files', 'Photos', 'Music', 'More'])
+    expect(within(dock).getByRole('link', { name: 'More' }).getAttribute('aria-current')).toBe('page')
+    const add = within(dock).getByRole('button', { name: 'Add files' }) as HTMLButtonElement
+    expect(add.disabled).toBe(false)
+    // Add sits in the middle: two tabs, then Add, then two tabs
+    const order = [...dock.querySelectorAll('a, button')].map((e) => e.textContent || e.getAttribute('aria-label'))
+    expect(order).toEqual(['Files', 'Photos', 'Add files', 'Music', 'More'])
   })
 
-  it('shows the bin count next to Recently deleted when the files screen reports one', async () => {
+  it('opens the Add sheet from the dock on a screen that is not the files screen', async () => {
+    const user = userEvent.setup()
+    renderAt('/settings', meFixture())
+    await screen.findByRole('heading', { name: 'Settings' })
+    const dock = screen.getAllByRole('navigation', { name: 'Main' })[1]!
+    await user.click(within(dock).getByRole('button', { name: 'Add files' }))
+    expect((await screen.findByRole('dialog', { name: 'Add to this folder' })).isConnected).toBe(true)
+  })
+
+  it('dims the dock Add button for a paused account', async () => {
+    renderAt('/settings', meFixture({ disabled: true }))
+    await screen.findByRole('heading', { name: 'Settings' })
+    const dock = screen.getAllByRole('navigation', { name: 'Main' })[1]!
+    expect((within(dock).getByRole('button', { name: 'Add files' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('shows the bin count on the Recently deleted rail icon when the files screen reports one', async () => {
     useCounts.setState({ bin: 3 })
     renderAt('/', meFixture())
     await screen.findByRole('heading', { name: 'My files' })
-    const [sidebar] = screen.getAllByRole('navigation', { name: 'Main' })
-    expect(within(sidebar!).getByRole('link', { name: /Recently deleted/ }).textContent).toContain('3')
+    const [rail] = screen.getAllByRole('navigation', { name: 'Main' })
+    expect(within(rail!).getByRole('link', { name: 'Recently deleted' }).textContent).toBe('3')
   })
 
   it('lists the phone More page with Admin for the admin only', async () => {

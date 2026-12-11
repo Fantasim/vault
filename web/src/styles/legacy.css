@@ -1,0 +1,82 @@
+/* LEGACY ALIASES: removed at the end of the redesign.
+ *
+ * The screens that are not yet restyled still use the old (mint, dark-only) token names. Each one keeps resolving
+ * here, to its nearest Obsidian value, so the app compiles and looks coherent in both themes meanwhile.
+ * A feature agent restyling a screen replaces every old name it meets with the new one (right column) and does not
+ * add any new use of an old name. When no old name is left in src/, delete this file and its import in index.css.
+ *
+ *   old utility                     becomes                      note
+ *   ------------------------------  ---------------------------  ------------------------------------------------
+ *   bg-surface                      bg-glass                     panel on the ground (add the glass class .v-glass for the look)
+ *   bg-raise                        bg-glass-float               here an opaque mix, so popups stay readable without blur
+ *   border-border                   border-hairline
+ *   border-border-strong            border-hairline-strong       inputs: border-control-border
+ *   text-text-2, text-muted         text-text-muted
+ *   text-faint                      text-text-muted              nothing is fainter than muted now
+ *   text-mint, border-mint          text-gold                    accent: only for the Sealed mark, folders, selection
+ *   bg-mint (+ text-ink)            bg-primary (+ text-on-primary)  alias is gold for now; the main button is .v-btn--primary
+ *   bg-mint-hover, text-mint-hover  bg-glass-hover / text-gold
+ *   bg-mint-deep                    bg-gold-wash                 selected row, tinted background
+ *   border-mint-line                border-gold-line
+ *   text-ink                        text-on-gold / text-on-primary
+ *   text-amber, text-amber-text     text-warn
+ *   bg-amber                        bg-warn
+ *   bg-amber-deep                   bg-warn-wash
+ *   border-amber-line               border-warn-line
+ *   bg-danger-deep                  bg-danger-wash
+ *   text-danger-text                text-danger
+ *   text-info                       text-text-muted
+ *   text-photo, text-video ...      use KindIcon (one lucide icon per kind); the old per-kind colours are gone
+ *   bg-photo-tint, bg-video-tint... bg-track
+ *   rounded-sm                      rounded-chip (14)
+ *   rounded-dialog                  rounded-sheet (30)
+ *   rounded-chip (was 8)            now 14: same name, new value
+ *   rounded-control (was 14)        now 18; rounded-panel (was 16) now 26
+ *   shadow-float                    same name, new themed value
+ *   text-small, text-caption        same names; now 14/500 and 13/500 (type tokens)
+ */
+@theme inline {
+  --color-surface: var(--glass);
+  --color-raise: color-mix(in srgb, var(--bg) 90%, var(--text) 10%);
+  --color-border: var(--hairline);
+  --color-border-strong: var(--hairline-strong);
+  --color-text-2: var(--text-muted);
+  --color-muted: var(--text-muted);
+  --color-faint: var(--text-muted);
+  --color-mint: var(--gold);
+  --color-mint-hover: var(--gold);
+  --color-mint-deep: var(--gold-wash);
+  --color-mint-line: var(--gold-line);
+  --color-ink: var(--on-gold);
+  --color-amber: var(--warn);
+  --color-amber-deep: var(--warn-wash);
+  --color-amber-line: var(--warn-line);
+  --color-amber-text: var(--warn);
+  --color-danger-deep: var(--danger-wash);
+  --color-danger-text: var(--danger);
+  --color-info: var(--text-muted);
+
+  --color-photo: var(--text-muted);
+  --color-video: var(--text-muted);
+  --color-music: var(--text-muted);
+  --color-pdf: var(--text-muted);
+  --color-text-kind: var(--text-muted);
+  --color-data: var(--text-muted);
+  --color-code: var(--text-muted);
+  --color-archive: var(--text-muted);
+  --color-other: var(--text-muted);
+  --color-photo-tint: var(--track);
+  --color-video-tint: var(--track);
+  --color-music-tint: var(--track);
+  --color-pdf-tint: var(--track);
+  --color-text-kind-tint: var(--track);
+  --color-data-tint: var(--track);
+  --color-code-tint: var(--track);
+  --color-archive-tint: var(--track);
+  --color-other-tint: var(--track);
+}
+
+@theme static {
+  --radius-sm: var(--radius-chip);
+  --radius-dialog: var(--radius-sheet);
+}

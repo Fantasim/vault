@@ -10,21 +10,24 @@ export interface DialogProps {
   title: string
   description?: ReactNode
   children?: ReactNode
-  /** Buttons row; right-aligned on a computer, stacked full width on a phone */
+  /** Buttons row, pinned at the bottom; right-aligned on a computer, stacked full width on a phone. Quiet "Cancel" first, the one primary last. */
   actions?: ReactNode
-  /** "dialog" is centred on computers and a bottom sheet on phones; "sheet" is a bottom sheet everywhere */
+  /** "dialog" is a floating glass card on computers and a bottom sheet on phones; "sheet" is a bottom sheet everywhere */
   variant?: 'dialog' | 'sheet'
   size?: 'md' | 'lg' | 'xl'
+  /** Same height for every dialog of a screen: title on top, the body scrolls if long, the actions stay in the same place */
+  fixed?: boolean
   /** Keep it open on outside click (forms with typed text) */
   persistent?: boolean
   className?: string
 }
 
-const WIDTH = { md: 'sm:max-w-md', lg: 'sm:max-w-2xl', xl: 'sm:max-w-5xl' } as const
+const SIZE = { md: '', lg: 'v-dialog--lg', xl: 'v-dialog--xl' } as const
 
 /**
- * Modal with a focus trap, Escape to close and a title read out by screen readers.
- * On phones it slides up as a bottom sheet (docs/mockup M-Files, M-Cases).
+ * Modal with a focus trap, Escape to close and a title read out by screen readers: floating glass (radius 30,
+ * title 30 px). On a phone it slides up as a bottom sheet with a grab handle. The body scrolls and fades at its edges
+ * when it is longer than the screen. `fixed` gives the 460 px height of the boards, so dialogs of one screen match.
  */
 export function Dialog({
   open,
@@ -35,6 +38,7 @@ export function Dialog({
   actions,
   variant = 'dialog',
   size = 'md',
+  fixed,
   persistent,
   className,
 }: DialogProps) {
@@ -42,35 +46,21 @@ export function Dialog({
   return (
     <BaseDialog.Root open={open} onOpenChange={(o) => onOpenChange(o)} disablePointerDismissal={persistent}>
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className="vault-backdrop fixed inset-0 z-50" />
-        <BaseDialog.Viewport
-          className={cn('fixed inset-0 z-50 flex items-end justify-center', !sheet && 'sm:items-center sm:p-4')}
-        >
+        <BaseDialog.Backdrop className="v-scrim fixed inset-0 z-50" />
+        <BaseDialog.Viewport className={cn('fixed inset-0 z-50 flex items-end justify-center', !sheet && 'sm:items-center sm:p-4')}>
           <BaseDialog.Popup
-            className={cn(
-              'vault-popup flex max-h-[92dvh] w-full flex-col gap-5 overflow-y-auto border border-border-strong bg-raise p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-float sm:p-7',
-              sheet ? 'rounded-t-dialog' : cn('rounded-t-dialog sm:rounded-dialog', WIDTH[size]),
-              className,
-            )}
+            className={cn('v-dialog v-float', SIZE[size], sheet && 'v-dialog--sheet', fixed && 'v-dialog--fixed', className)}
           >
-            {sheet ? <span aria-hidden="true" className="mx-auto -mt-1 h-1.5 w-10 rounded-full bg-border-strong" /> : null}
-            <div className="flex flex-col gap-2">
-              <div className="flex items-start justify-between gap-3">
-                <BaseDialog.Title className="text-[1.375rem] leading-snug font-bold">{title}</BaseDialog.Title>
-                <BaseDialog.Close render={<IconButton aria-label="Close" className="-mr-2 -mt-2" />}>
-                  <X className="size-5" aria-hidden="true" />
-                </BaseDialog.Close>
-              </div>
-              {description ? (
-                <BaseDialog.Description className="text-text-2">{description}</BaseDialog.Description>
-              ) : null}
+            <span aria-hidden="true" className={cn('v-grab', !sheet && 'sm:hidden')} />
+            <div className="v-dialog-head">
+              <BaseDialog.Title>{title}</BaseDialog.Title>
             </div>
-            {children}
-            {actions ? (
-              <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
-                {actions}
-              </div>
-            ) : null}
+            {description ? <BaseDialog.Description>{description}</BaseDialog.Description> : null}
+            {children ? <div className="v-dialog-body v-scroll">{children}</div> : null}
+            {actions ? <div className="v-actions">{actions}</div> : null}
+            <BaseDialog.Close render={<IconButton variant="quiet" aria-label="Close" className="v-dialog-close size-10" />}>
+              <X className="size-5" aria-hidden="true" />
+            </BaseDialog.Close>
           </BaseDialog.Popup>
         </BaseDialog.Viewport>
       </BaseDialog.Portal>

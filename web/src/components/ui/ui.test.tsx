@@ -39,13 +39,14 @@ describe('StrengthMeter', () => {
 })
 
 describe('SpaceMeter', () => {
-  it('turns amber from 90 % and red at 100 %', () => {
+  it('is neutral, turns amber from 90 % and red at 100 %', () => {
     const { rerender } = render(<SpaceMeter used={50} total={100} />)
-    expect(document.querySelector('.bg-mint')).not.toBeNull()
+    expect(document.querySelector('.v-progress')).not.toBeNull()
+    expect(document.querySelector('.v-progress--warn')).toBeNull()
     rerender(<SpaceMeter used={94} total={100} />)
-    expect(document.querySelector('.bg-amber')).not.toBeNull()
+    expect(document.querySelector('.v-progress--warn')).not.toBeNull()
     rerender(<SpaceMeter used={100} total={100} />)
-    expect(document.querySelector('.bg-danger')).not.toBeNull()
+    expect(document.querySelector('.v-progress--danger')).not.toBeNull()
   })
 })
 

@@ -1,28 +1,39 @@
 import { Meter } from '@base-ui/react/meter'
-import { Progress } from '@base-ui/react/progress'
-import { AlertTriangle, Info, OctagonAlert } from 'lucide-react'
+import { Check, CircleAlert, Info, OctagonAlert, TriangleAlert, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Toaster as Sonner, toast } from 'sonner'
+import { useTheme } from '@/lib/state/appearance'
 import { cn } from './cn'
+import { Progress, type ProgressTone } from './progress'
 
 export { toast }
 
-export type BannerTone = 'info' | 'warn' | 'error'
+/**
+ * neutral: glass, for information. gold: Sealed things. warn: amber, the account paused, space nearly full, no
+ * connection. danger: red, something failed or is full. `info` and `error` are the old names for neutral and danger.
+ */
+export type BannerTone = 'neutral' | 'gold' | 'warn' | 'danger' | 'info' | 'error'
 
 const BANNER: Record<BannerTone, { box: string; Icon: typeof Info }> = {
-  info: { box: 'border-border-strong bg-raise text-text', Icon: Info },
-  warn: { box: 'border-amber-line bg-amber-deep text-amber-text', Icon: AlertTriangle },
-  error: { box: 'border-danger-line bg-danger-deep text-danger-text', Icon: OctagonAlert },
+  neutral: { box: '', Icon: Info },
+  info: { box: '', Icon: Info },
+  gold: { box: 'v-banner--gold', Icon: Info },
+  warn: { box: 'v-banner--warn', Icon: TriangleAlert },
+  danger: { box: 'v-banner--danger', Icon: OctagonAlert },
+  error: { box: 'v-banner--danger', Icon: OctagonAlert },
 }
 
 /** Full-width message with an icon and an optional action. Errors are announced at once. */
 export function Banner({
-  tone = 'info',
+  tone = 'neutral',
+  icon,
   children,
   action,
   className,
 }: {
   tone?: BannerTone
+  /** Replaces the icon of the tone (a pause, a wifi-off, a database) */
+  icon?: ReactNode
   children: ReactNode
   action?: ReactNode
   className?: string
@@ -30,32 +41,50 @@ export function Banner({
   const { box, Icon } = BANNER[tone]
   return (
     <div
-      role={tone === 'error' ? 'alert' : 'status'}
-      className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control border px-4 py-3 text-[0.9375rem]', box, className)}
+      role={tone === 'danger' || tone === 'error' ? 'alert' : 'status'}
+      className={cn('v-banner flex-wrap gap-y-2', box, className)}
     >
-      <Icon className="size-5 shrink-0" aria-hidden="true" />
-      <div className="min-w-0 flex-1">{children}</div>
+      {icon ?? <Icon className="size-5" aria-hidden="true" />}
+      <div className="v-banner-text min-w-0 flex-1">{children}</div>
       {action}
     </div>
   )
 }
 
+/** The toast stack: floating glass above the phone dock (or at the bottom centre of a computer), sonner underneath. */
 export function Toaster() {
+  const theme = useTheme()
   return (
     <Sonner
-      theme="dark"
+      theme={theme}
       position="bottom-center"
+      offset={{ bottom: 'var(--toast-bottom)', left: 16, right: 16 }}
+      mobileOffset={{ bottom: 'var(--toast-bottom)', left: 16, right: 16 }}
+      icons={{
+        success: <Check className="size-5" aria-hidden="true" />,
+        error: <OctagonAlert className="size-5" aria-hidden="true" />,
+        warning: <TriangleAlert className="size-5" aria-hidden="true" />,
+        info: <CircleAlert className="size-5" aria-hidden="true" />,
+        close: <X className="size-5" aria-hidden="true" />,
+      }}
       toastOptions={{
+        unstyled: true,
         classNames: {
-          toast: '!rounded-control !border !border-border-strong !bg-raise !text-text !font-sans !text-[0.9375rem]',
-          actionButton: '!bg-transparent !font-semibold !text-mint',
+          toast: 'v-toast v-float',
+          title: 'min-w-0 flex-1',
+          icon: 'v-chip !size-9 !rounded-icon',
+          actionButton: '',
+          cancelButton: '',
         },
       }}
     />
   )
 }
 
-/** Space meter: mint, amber from 90 %, danger at 100 %. `total` null means "no limit" (no fill colour change). */
+/**
+ * Space meter: a neutral bar, amber from 90 %, red at 100 %. `total` null means "no limit". For the big figure of a
+ * space use <Ring>; this bar is for a row (a member, a dialog).
+ */
 export function SpaceMeter({
   used,
   total,
@@ -72,35 +101,30 @@ export function SpaceMeter({
 }) {
   const pct = total ? Math.min(100, (used / total) * 100) : 0
   const addPct = total ? Math.min(100 - pct, (adding / total) * 100) : 0
-  const tone = total === null ? 'bg-mint' : pct >= 100 ? 'bg-danger' : pct >= 90 ? 'bg-amber' : 'bg-mint'
+  const tone: ProgressTone = total === null ? 'neutral' : pct >= 100 ? 'danger' : pct >= 90 ? 'warn' : 'neutral'
   return (
     <Meter.Root value={total === null ? 0 : pct} min={0} max={100} aria-label={label} className={className}>
-      <Meter.Track className="relative block h-2 overflow-hidden rounded-full bg-track">
-        <Meter.Indicator className={cn('block h-full rounded-full transition-[width]', tone)} />
-        {addPct > 0 ? <span aria-hidden="true" className="absolute inset-y-0 bg-mint/40 transition-[width]" style={{ left: `${pct}%`, width: `${addPct}%` }} /> : null}
+      <Meter.Track className={cn('v-progress relative', tone !== 'neutral' && `v-progress--${tone}`)}>
+        <Meter.Indicator render={<span />} />
+        {addPct > 0 ? (
+          <span aria-hidden="true" className="absolute inset-y-0 bg-text-muted/40 transition-[width]" style={{ left: `${pct}%`, width: `${addPct}%` }} />
+        ) : null}
       </Meter.Track>
     </Meter.Root>
   )
 }
 
+/** The old progress bar: `mint` is neutral and `amber` is warn. New code uses <Progress>. */
 export function ProgressBar({
   value,
-  tone = 'mint',
+  tone = 'neutral',
   label,
   className,
 }: {
-  /** 0 to 100, or null for "working, no figure" */
   value: number | null
-  tone?: 'mint' | 'amber' | 'danger'
+  tone?: ProgressTone | 'mint' | 'amber'
   label: string
   className?: string
 }) {
-  const color = tone === 'amber' ? 'bg-amber' : tone === 'danger' ? 'bg-danger' : 'bg-mint'
-  return (
-    <Progress.Root value={value} aria-label={label} className={className}>
-      <Progress.Track className="block h-1.5 overflow-hidden rounded-full bg-track">
-        <Progress.Indicator className={cn('block h-full rounded-full transition-[width]', color, value === null && 'w-1/3 animate-[vault-pulse_1.2s_ease-in-out_infinite]')} />
-      </Progress.Track>
-    </Progress.Root>
-  )
+  return <Progress value={value} tone={tone === 'mint' ? 'neutral' : tone === 'amber' ? 'warn' : tone} label={label} className={className} />
 }

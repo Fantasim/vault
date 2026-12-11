@@ -13,7 +13,10 @@ export type MenuEntry =
     }
   | { type: 'separator' }
 
-/** Dropdown menu opened by `trigger` (a button element). Arrow keys, Home/End, type-ahead and Escape come from Base UI. */
+/**
+ * Dropdown menu opened by `trigger` (a button element): floating glass, 48 px items, the danger item in red. Arrow keys,
+ * Home/End, type-ahead and Escape come from Base UI.
+ */
 export function Menu({
   trigger,
   items,
@@ -26,29 +29,28 @@ export function Menu({
   /** Accessible name of the menu itself */
   label?: string
 }) {
+  const icons = items.some((it) => it.type !== 'separator' && it.icon)
   return (
     <BaseMenu.Root>
       <BaseMenu.Trigger render={trigger} />
       <BaseMenu.Portal>
-        <BaseMenu.Positioner align={align} sideOffset={6} className="z-50">
-          <BaseMenu.Popup
-            aria-label={label}
-            className="vault-menu min-w-52 rounded-control border border-border-strong bg-raise p-1.5 shadow-float outline-none"
-          >
+        <BaseMenu.Positioner align={align} sideOffset={8} className="z-50">
+          <BaseMenu.Popup aria-label={label} className="v-menu v-float">
             {items.map((it, i) =>
               it.type === 'separator' ? (
-                <BaseMenu.Separator key={`sep-${i}`} className="my-1.5 h-px bg-border" />
+                <BaseMenu.Separator key={`sep-${i}`} className="v-menu-sep" />
               ) : (
                 <BaseMenu.Item
                   key={it.label}
                   disabled={it.disabled}
                   onClick={it.onSelect}
-                  className={cn(
-                    'flex min-h-11 cursor-default items-center gap-3 rounded-sm px-3 text-[0.9375rem] outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-white/10',
-                    it.tone === 'danger' ? 'text-danger' : 'text-text',
-                  )}
+                  className={cn('v-menu-item', it.tone === 'danger' && 'v-menu-danger')}
                 >
-                  {it.icon ? <span aria-hidden="true" className="flex size-5 items-center justify-center">{it.icon}</span> : null}
+                  {icons ? (
+                    <span aria-hidden="true" className="flex size-6 items-center justify-center">
+                      {it.icon}
+                    </span>
+                  ) : null}
                   {it.label}
                 </BaseMenu.Item>
               ),

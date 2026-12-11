@@ -1,0 +1,147 @@
+/*
+ * Vault Obsidian: colour and shadow tokens, per theme. SOURCE OF TRUTH: docs/mockup/obsidian/tokens.json
+ * (tokens.test.ts fails when this file drifts from it). Every colour is a CSS variable with a dark and a light value:
+ *
+ *   :root, [data-theme="dark"], .v-viewer   dark values (the reference theme; .v-viewer pins them: the viewer is dark in both themes)
+ *   [data-theme="light"]                    light values
+ *   :root:not([data-theme]) in a light OS   the same light values, so there is no flash before main.tsx sets data-theme
+ *
+ * Use them as Tailwind colours (bg-glass, text-text-muted, border-hairline, text-gold: see theme.css) or as
+ * var(--glass) in CSS. Shadows: shadow-glass, shadow-float, shadow-primary, shadow-gold, shadow-photo (see theme.css).
+ * Roles and rules for each token: docs/mockup/obsidian/DESIGN.md. Keep the two light blocks identical.
+ */
+:root,
+[data-theme="dark"],
+.v-viewer {
+  color-scheme: dark;
+    --bg: #070809;
+    --glow-cool: rgba(170,190,220,0.20);
+    --glow-warm: rgba(227,201,154,0.13);
+    --glass: rgba(255,255,255,0.05);
+    --glass-hover: rgba(255,255,255,0.09);
+    --glass-active: rgba(255,255,255,0.12);
+    --glass-float: rgba(14,15,17,0.62);
+    --hairline: rgba(255,255,255,0.10);
+    --hairline-strong: rgba(255,255,255,0.16);
+    --control-border: rgba(255,255,255,0.40);
+    --text: #f4f5f6;
+    --text-muted: #b4b8bd;
+    --primary: #f4f5f6;
+    --on-primary: #070809;
+    --gold: #e3c99a;
+    --gold-fill-a: #f3e2bf;
+    --gold-fill-b: #b99a66;
+    --on-gold: #14110a;
+    --gold-wash: rgba(227,201,154,0.10);
+    --gold-line: rgba(227,201,154,0.30);
+    --track: rgba(255,255,255,0.10);
+    --chart-1: #9b8cff;
+    --chart-2: #f2c879;
+    --chart-3: #7c838c;
+    --chart-4: #4fd6c4;
+    --chart-5: #ff8fb6;
+    --danger: #ff8a80;
+    --danger-wash: rgba(255,138,128,0.12);
+    --danger-line: rgba(255,138,128,0.35);
+    --warn: #f0b866;
+    --warn-wash: rgba(240,184,102,0.12);
+    --warn-line: rgba(240,184,102,0.35);
+    --ok: #7fd9a8;
+    --scrim: rgba(0,0,0,0.55);
+    --viewer-bg: #050506;
+    --shadow-glass: inset 0 1px 0 rgba(255,255,255,0.14), 0 24px 60px rgba(0,0,0,0.45);
+    --shadow-float: inset 0 1px 0 rgba(255,255,255,0.16), 0 24px 60px rgba(0,0,0,0.60);
+    --shadow-primary: 0 10px 30px rgba(255,255,255,0.14);
+    --shadow-gold: inset 0 1px 0 rgba(255,255,255,0.60), 0 0 34px rgba(227,201,154,0.45);
+    --shadow-photo: 0 20px 40px rgba(0,0,0,0.40);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+    --bg: #f2f2f0;
+    --glow-cool: rgba(120,140,170,0.16);
+    --glow-warm: rgba(201,168,102,0.20);
+    --glass: rgba(255,255,255,0.62);
+    --glass-hover: rgba(255,255,255,0.88);
+    --glass-active: rgba(11,12,14,0.08);
+    --glass-float: rgba(255,255,255,0.84);
+    --hairline: rgba(11,12,14,0.10);
+    --hairline-strong: rgba(11,12,14,0.16);
+    --control-border: rgba(11,12,14,0.48);
+    --text: #0b0c0e;
+    --text-muted: #4c5157;
+    --primary: #0b0c0e;
+    --on-primary: #ffffff;
+    --gold: #7a5b22;
+    --gold-fill-a: #ecd7ab;
+    --gold-fill-b: #b8935a;
+    --on-gold: #14110a;
+    --gold-wash: rgba(184,147,90,0.14);
+    --gold-line: rgba(122,91,34,0.35);
+    --track: rgba(11,12,14,0.10);
+    --chart-1: #6a58d6;
+    --chart-2: #b98a2e;
+    --chart-3: #8a9097;
+    --chart-4: #14958a;
+    --chart-5: #c9457c;
+    --danger: #b3261e;
+    --danger-wash: rgba(179,38,30,0.08);
+    --danger-line: rgba(179,38,30,0.35);
+    --warn: #8a5a00;
+    --warn-wash: rgba(138,90,0,0.08);
+    --warn-line: rgba(138,90,0,0.35);
+    --ok: #1e7a4c;
+    --scrim: rgba(11,12,14,0.35);
+    --viewer-bg: #050506;
+    --shadow-glass: inset 0 1px 0 rgba(255,255,255,0.95), 0 18px 40px rgba(20,24,30,0.10);
+    --shadow-float: inset 0 1px 0 rgba(255,255,255,1), 0 24px 60px rgba(20,24,30,0.20);
+    --shadow-primary: 0 10px 26px rgba(11,12,14,0.24);
+    --shadow-gold: inset 0 1px 0 rgba(255,255,255,0.70), 0 8px 26px rgba(184,147,90,0.45);
+    --shadow-photo: 0 14px 30px rgba(20,24,30,0.18);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg: #f2f2f0;
+    --glow-cool: rgba(120,140,170,0.16);
+    --glow-warm: rgba(201,168,102,0.20);
+    --glass: rgba(255,255,255,0.62);
+    --glass-hover: rgba(255,255,255,0.88);
+    --glass-active: rgba(11,12,14,0.08);
+    --glass-float: rgba(255,255,255,0.84);
+    --hairline: rgba(11,12,14,0.10);
+    --hairline-strong: rgba(11,12,14,0.16);
+    --control-border: rgba(11,12,14,0.48);
+    --text: #0b0c0e;
+    --text-muted: #4c5157;
+    --primary: #0b0c0e;
+    --on-primary: #ffffff;
+    --gold: #7a5b22;
+    --gold-fill-a: #ecd7ab;
+    --gold-fill-b: #b8935a;
+    --on-gold: #14110a;
+    --gold-wash: rgba(184,147,90,0.14);
+    --gold-line: rgba(122,91,34,0.35);
+    --track: rgba(11,12,14,0.10);
+    --chart-1: #6a58d6;
+    --chart-2: #b98a2e;
+    --chart-3: #8a9097;
+    --chart-4: #14958a;
+    --chart-5: #c9457c;
+    --danger: #b3261e;
+    --danger-wash: rgba(179,38,30,0.08);
+    --danger-line: rgba(179,38,30,0.35);
+    --warn: #8a5a00;
+    --warn-wash: rgba(138,90,0,0.08);
+    --warn-line: rgba(138,90,0,0.35);
+    --ok: #1e7a4c;
+    --scrim: rgba(11,12,14,0.35);
+    --viewer-bg: #050506;
+    --shadow-glass: inset 0 1px 0 rgba(255,255,255,0.95), 0 18px 40px rgba(20,24,30,0.10);
+    --shadow-float: inset 0 1px 0 rgba(255,255,255,1), 0 24px 60px rgba(20,24,30,0.20);
+    --shadow-primary: 0 10px 26px rgba(11,12,14,0.24);
+    --shadow-gold: inset 0 1px 0 rgba(255,255,255,0.70), 0 8px 26px rgba(184,147,90,0.45);
+    --shadow-photo: 0 14px 30px rgba(20,24,30,0.18);
+  }
+}

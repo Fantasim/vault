@@ -74,6 +74,8 @@ func newStaticFile(name string, body []byte) *staticFile {
 		f.ctype = "application/manifest+json"
 	case ".wasm":
 		f.ctype = "application/wasm"
+	case ".woff2":
+		f.ctype = "font/woff2"
 	case ".json", ".map":
 		f.ctype = "application/json; charset=utf-8"
 	default:
@@ -127,7 +129,7 @@ func etagMatches(header, etag string) bool {
 }
 
 const notBuiltPage = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Vault</title>
-<body style="font-family:system-ui;background:#0B110E;color:#E9F0EB;padding:2rem"><h1>Vault</h1>
+<body style="font-family:system-ui;background:#070809;color:#F4F5F6;padding:2rem"><h1>Vault</h1>
 <p>The web app is not built yet. Run <code>make build</code> (or <code>make dev-web</code> for development).</p></body></html>`
 
 func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {

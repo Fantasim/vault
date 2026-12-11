@@ -1,32 +1,65 @@
-import type { ReactNode } from 'react'
+import { ChevronLeft } from 'lucide-react'
+import type { ReactElement, ReactNode } from 'react'
+import { IconButton } from './ui'
 import { cn } from './ui/cn'
 
-/** Page frame: consistent padding and a heading. Screens start from this. */
-export function Page({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-5 md:px-8', className)}>{children}</div>
+/**
+ * The frame of a screen: the page margin (32 px on a computer, 16 px on a phone), 16 px between its parts, and room
+ * under the header. Screens start from this. `fill` makes it exactly as tall as the content area, for a screen whose
+ * panels share the height (dashboards): the parts then scroll inside themselves instead of the page scrolling.
+ */
+export function Page({ children, className, fill }: { children: ReactNode; className?: string; fill?: boolean }) {
+  return (
+    <div className={cn('mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 pt-3 pb-6 md:px-8 md:pt-7', fill && 'h-full min-h-0 pb-4 md:pb-7', className)}>
+      {children}
+    </div>
+  )
 }
 
+/** The back button of a header: a glass square with a chevron. Give it `onClick`, or `render={<Link to="/" />}`. */
+export function BackButton({ label, onClick, render }: { label: string; onClick?: () => void; render?: ReactElement }) {
+  return (
+    <IconButton aria-label={label} size="auto" onClick={onClick} render={render}>
+      <ChevronLeft size={24} aria-hidden="true" />
+    </IconButton>
+  )
+}
+
+/**
+ * The header of a screen (docs/mockup/obsidian Main): an optional back button, the title (46 px on a computer, 26 px
+ * on a phone, one line), something next to it (`aside`: a Segmented, a count), then the actions on the right: search,
+ * Sealed, and the one primary button last. Phone actions are icon buttons (size="auto" IconButton, Sealed variant
+ * icon). `description` is one quiet line under the header.
+ */
 export function PageHeader({
   title,
   description,
+  back,
+  aside,
   actions,
 }: {
   title: string
   description?: ReactNode
+  /** <BackButton /> */
+  back?: ReactNode
+  aside?: ReactNode
   actions?: ReactNode
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-[1.875rem] leading-tight font-bold text-balance">{title}</h1>
-        {description ? <p className="flex max-w-prose items-center gap-1 text-text-2">{description}</p> : null}
-      </div>
-      {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}
-    </header>
+    <>
+      <header className="flex min-h-12 items-center gap-3 md:min-h-[52px] md:gap-3.5">
+        {back}
+        <h1 className="v-page-title">{title}</h1>
+        {aside}
+        <span className="flex-1" />
+        {actions ? <div className="flex shrink-0 items-center gap-2 md:gap-3.5">{actions}</div> : null}
+      </header>
+      {description ? <p className="flex max-w-prose items-center gap-1 text-text-muted">{description}</p> : null}
+    </>
   )
 }
 
-/** A titled card, the building block of Settings and Admin. */
+/** A titled glass panel: the building block of Settings and Admin pages that are not dashboards. */
 export function Section({
   title,
   description,
@@ -39,10 +72,10 @@ export function Section({
   className?: string
 }) {
   return (
-    <section className={cn('flex flex-col gap-4 rounded-panel border border-border bg-surface p-5 md:p-6', className)}>
+    <section className={cn('v-glass v-panel flex flex-col gap-4', className)}>
       <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-bold">{title}</h2>
-        {description ? <p className="text-text-2">{description}</p> : null}
+        <h2 className="t-heading">{title}</h2>
+        {description ? <p className="text-text-muted">{description}</p> : null}
       </div>
       {children}
     </section>
@@ -54,7 +87,7 @@ export function Placeholder({ title, children }: { title: string; children: Reac
   return (
     <Page>
       <PageHeader title={title} />
-      <div className="rounded-panel border border-dashed border-border-strong p-6 text-text-2" data-testid="placeholder">
+      <div className="v-glass rounded-panel border-dashed p-6 text-text-muted" data-testid="placeholder">
         {children}
       </div>
     </Page>
