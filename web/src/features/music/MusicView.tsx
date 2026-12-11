@@ -1,15 +1,14 @@
-import { ArrowLeft, Download, Ellipsis, ListPlus, Music, Play, Shuffle } from 'lucide-react'
+import { ArrowLeft, Download, Ellipsis, Folder, ListPlus, Music, Play, Shuffle } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Button, EmptyState, IconButton, Menu, toast } from '@/components/ui'
+import { Button, EmptyState, HoverTip, IconButton, Menu, ScrollArea, Sealed, toast } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import { Page, PageHeader } from '@/components/page'
+import { useIsPhone } from '@/features/files/shared'
 import type { LibFile, LibFolder } from '@/features/library/types'
 import * as lib from '@/features/viewer/lib'
-import { useThumb } from '@/features/viewer/useThumb'
 import { useTrackInfo, usePrefetchInfo } from './info'
-import { NowPlayingPanel } from './NowPlaying'
-import { Cover, Equalizer, clock, totalLength, trackSeconds } from './parts'
-import { selectCurrentId, usePlayer } from './store'
+import { Equalizer, clock, totalLength, trackSeconds } from './parts'
+import { selectCurrentId, usePlayer, usePlayerActive } from './store'
 
 type Playlist = { folder: LibFolder; tracks: LibFile[] }
 
@@ -23,24 +22,26 @@ function countLabel(p: Playlist): string {
   return `${p.tracks.length} ${p.tracks.length === 1 ? 'track' : 'tracks'}${len ? ` · ${totalLength(len)}` : ''}`
 }
 
-function AlbumButton({ p, active, onPick }: { p: Playlist; active: boolean; onPick: () => void }) {
-  const art = useThumb(p.tracks.find((t) => t.thumb))
+/** A playlist: a folder card with its number of tracks; the length shows on hover. */
+function PlaylistCard({ p, active, phone, onPick }: { p: Playlist; active: boolean; phone: boolean; onPick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onPick}
-      aria-pressed={active}
-      className={cn(
-        'flex min-h-16 w-full items-center gap-3 rounded-control border p-2.5 text-left',
-        active ? 'border-mint-line bg-mint-deep' : 'border-border bg-surface hover:bg-raise',
-      )}
-    >
-      <Cover info={{ cover: art }} className="size-14 rounded-sm" iconClass="size-6" />
-      <span className="flex min-w-0 flex-col">
-        <strong className="truncate">{p.folder.name}</strong>
-        <span className="truncate text-small text-muted">{countLabel(p)}</span>
-      </span>
-    </button>
+    <HoverTip content={countLabel(p)} disabled={phone}>
+      <button
+        type="button"
+        onClick={onPick}
+        aria-pressed={active}
+        aria-label={`${p.folder.name}, ${countLabel(p)}`}
+        className={cn('v-folder v-glass w-full text-left max-md:h-[104px] max-md:rounded-[22px] max-md:px-4 max-md:py-3.5', active && 'outline-2 outline-offset-3 outline-gold')}
+      >
+        <span className="v-folder-top">
+          <Folder size={34} strokeWidth={1.5} aria-hidden="true" />
+          <span className="v-folder-count" aria-hidden="true">
+            {p.tracks.length}
+          </span>
+        </span>
+        <span className="v-folder-name">{p.folder.name}</span>
+      </button>
+    </HoverTip>
   )
 }
 
@@ -50,92 +51,109 @@ function TrackRow({ file, n, tracks, playing }: { file: LibFile; n: number; trac
   const play = usePlayer((s) => s.play)
   const toggle = usePlayer((s) => s.toggle)
   const enqueue = usePlayer((s) => s.enqueue)
+  const title = info?.title ?? file.name
   return (
-    <tr className={cn('border-t border-border', playing && 'bg-mint-deep/60')} aria-current={playing ? 'true' : undefined}>
-      <td className="w-12 py-1 pl-3 text-right text-muted tabular-nums">{playing ? <Equalizer active={isPlaying} className="ml-auto" /> : n}</td>
-      <td className="max-w-0 py-1 pl-4">
+    <div
+      role="row"
+      aria-current={playing ? 'true' : undefined}
+      className={cn(
+        'v-row group relative h-14 flex-none grid-cols-[28px_minmax(0,1fr)_auto_44px] gap-2 rounded-chip px-1 md:h-11 md:grid-cols-[48px_minmax(0,1fr)_auto] md:gap-4 md:px-4',
+        playing && 'bg-glass-active',
+      )}
+    >
+      <span role="cell" className="v-row-meta flex justify-center">
+        {playing ? <Equalizer active={isPlaying} /> : n}
+      </span>
+      <span role="cell" className="min-w-0">
+        {/* The whole row is the button: the name stretches over it */}
         <button
           type="button"
-          className="flex min-h-12 w-full flex-col justify-center text-left"
+          className="flex w-full min-w-0 flex-col justify-center text-left after:absolute after:inset-0 after:rounded-chip md:block md:truncate"
           onClick={() => (playing ? toggle() : play(tracks, n - 1))}
-          aria-label={`${playing && isPlaying ? 'Pause' : 'Play'} ${info?.title ?? file.name}`}
+          aria-label={`${playing && isPlaying ? 'Pause' : 'Play'} ${title}`}
         >
-          <span className={cn('truncate', playing && 'font-semibold text-mint')}>{info?.title}</span>
-          <span className="truncate text-small text-muted md:hidden">{info?.artist}</span>
+          <span className={cn('v-row-name block md:inline', playing && 'font-semibold')}>{info?.title}</span>
+          {info?.artist ? <span className="v-row-meta block truncate md:ml-3 md:inline">{info.artist}</span> : null}
         </button>
-      </td>
-      <td className="hidden max-w-0 truncate py-1 pl-4 text-text-2 md:table-cell">{info?.artist}</td>
-      <td className="w-20 py-1 pl-4 text-right text-text-2 tabular-nums">{clock(trackSeconds(file, info))}</td>
-      <td className="w-14 py-1 pr-2 text-right">
+      </span>
+      <span role="cell" className="v-row-meta md:group-focus-within:opacity-0 md:group-hover:opacity-0">
+        {clock(trackSeconds(file, info))}
+      </span>
+      {/* On a computer the menu button takes the place of the length while the row is pointed at or has focus */}
+      <span role="cell" className="relative z-10 flex justify-end md:absolute md:top-1/2 md:right-3 md:-translate-y-1/2">
         <Menu
-          label={`Options for ${info?.title ?? file.name}`}
+          label={`Options for ${title}`}
           trigger={
-            <IconButton aria-label={`More for ${info?.title ?? file.name}`} tip="More">
-              <Ellipsis className="size-5" aria-hidden="true" />
+            <IconButton
+              variant="quiet"
+              size="phone"
+              aria-label={`More for ${title}`}
+              tip="More"
+              className="size-11 md:size-9 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 md:data-popup-open:opacity-100"
+            >
+              <Ellipsis size={22} aria-hidden="true" />
             </IconButton>
           }
           items={[
             {
               label: 'Add to queue',
-              icon: <ListPlus className="size-5" />,
+              icon: <ListPlus size={22} />,
               onSelect: () => {
                 enqueue(file)
                 toast('Added to the queue')
               },
             },
-            { label: 'Download', icon: <Download className="size-5" />, onSelect: () => void lib.downloadFile(file) },
+            { label: 'Download', icon: <Download size={22} />, onSelect: () => void lib.downloadFile(file) },
           ]}
         />
-      </td>
-    </tr>
+      </span>
+    </div>
   )
 }
 
+/** The open playlist: its name and length, Shuffle and Play, then the tracks in a list that scrolls and fades at its edges. */
 function PlaylistPane({ p, onBack }: { p: Playlist; onBack?: () => void }) {
   const play = usePlayer((s) => s.play)
   const current = usePlayer(selectCurrentId)
   usePrefetchInfo(p.tracks)
-  const len = lengthOf(p.tracks)
   return (
-    <section aria-label={p.folder.name} className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
+    <section aria-label={p.folder.name} className="v-glass v-panel flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden max-md:border-transparent max-md:bg-transparent max-md:p-0 max-md:shadow-none max-md:backdrop-blur-none md:pr-3 md:pb-0 md:pl-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 md:px-4">
         {onBack ? (
-          <IconButton aria-label="Back to all playlists" onClick={onBack} className="md:hidden">
-            <ArrowLeft className="size-6" aria-hidden="true" />
+          <IconButton aria-label="Back to all playlists" size="phone" onClick={onBack} className="md:hidden">
+            <ArrowLeft size={22} aria-hidden="true" />
           </IconButton>
         ) : null}
+        <span className="v-chip v-chip--gold" aria-hidden="true">
+          <Folder size={22} />
+        </span>
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="truncate text-2xl font-bold">{p.folder.name}</h2>
-          <p className="text-text-2">
-            {p.tracks.length} {p.tracks.length === 1 ? 'track' : 'tracks'}
-            {len ? ` · ${totalLength(len)}` : ''}
-          </p>
+          <h2 className="t-heading truncate">{p.folder.name}</h2>
+          <span className="text-small text-text-muted">{countLabel(p)}</span>
         </div>
-        <Button icon={<Play className="size-5" aria-hidden="true" />} onClick={() => play(p.tracks, 0)}>
-          Play
-        </Button>
-        <Button variant="secondary" icon={<Shuffle className="size-5" aria-hidden="true" />} onClick={() => play(p.tracks, 0, { shuffle: true })}>
-          Shuffle
-        </Button>
+        <div className="flex gap-3 max-md:w-full max-md:[&>*]:flex-1">
+          <Button variant="glass" icon={<Shuffle size={20} aria-hidden="true" />} onClick={() => play(p.tracks, 0, { shuffle: true })}>
+            Shuffle
+          </Button>
+          <Button icon={<Play size={20} className="fill-current" aria-hidden="true" />} onClick={() => play(p.tracks, 0)}>
+            Play
+          </Button>
+        </div>
       </div>
-      <div className="overflow-x-auto rounded-panel border border-border bg-surface">
-        <table className="w-full table-fixed border-collapse text-[1.0625rem]">
-          <caption className="sr-only">Tracks in {p.folder.name}</caption>
-          <thead className="text-small text-muted">
-            <tr>
-              <th scope="col" className="w-12 py-2 pl-3 text-right font-semibold">#</th>
-              <th scope="col" className="py-2 pl-4 text-left font-semibold">Title</th>
-              <th scope="col" className="hidden py-2 pl-4 text-left font-semibold md:table-cell">Artist</th>
-              <th scope="col" className="w-20 py-2 pl-4 text-right font-semibold">Length</th>
-              <th scope="col" className="w-14 py-2"><span className="sr-only">Options</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {p.tracks.map((f, i) => (
-              <TrackRow key={f.id} file={f} n={i + 1} tracks={p.tracks} playing={current === f.id} />
-            ))}
-          </tbody>
-        </table>
+      <div role="table" aria-label={`Tracks in ${p.folder.name}`} className="flex min-h-0 flex-1 flex-col">
+        <div role="rowgroup" className="sr-only">
+          <div role="row">
+            <span role="columnheader">Number</span>
+            <span role="columnheader">Title</span>
+            <span role="columnheader">Length</span>
+            <span role="columnheader">Options</span>
+          </div>
+        </div>
+        <ScrollArea role="rowgroup" className="flex min-h-0 flex-1 flex-col gap-0.5 pb-6">
+          {p.tracks.map((f, i) => (
+            <TrackRow key={f.id} file={f} n={i + 1} tracks={p.tracks} playing={current === f.id} />
+          ))}
+        </ScrollArea>
       </div>
     </section>
   )
@@ -144,18 +162,20 @@ function PlaylistPane({ p, onBack }: { p: Playlist; onBack?: () => void }) {
 /** Music: every folder holding music is a playlist. Playing continues while the user moves around (see MusicDock). */
 export function MusicView() {
   const lists = lib.useMusicFolders()
+  const phone = useIsPhone()
+  const playerOn = usePlayerActive()
   const [picked, setPicked] = useState<string | null>(null)
-  const currentId = usePlayer(selectCurrentId)
-  const library = lib.useLibrary()
-  const nowFile = currentId ? library.files.get(currentId) : undefined
   const selected = useMemo(() => lists.find((l) => l.folder.id === picked) ?? null, [lists, picked])
   const wide = selected ?? lists[0]
+  // On a phone nothing is open until a playlist is picked, so no card is marked then
+  const open = selected ?? (phone ? null : lists[0])
+  const header = <PageHeader title="Music" actions={<Sealed variant={phone ? 'icon' : 'badge'} />} />
 
   if (lists.length === 0) {
     return (
-      <Page>
-        <PageHeader title="Music" description="Every folder with music becomes a playlist." />
-        <EmptyState icon={<Music className="size-8" aria-hidden="true" />} title="No music yet">
+      <Page fill className="flex-1 [contain:size]">
+        {header}
+        <EmptyState icon={<Music size={44} strokeWidth={1.25} aria-hidden="true" />} title="No music yet">
           Folders with music become playlists here.
         </EmptyState>
       </Page>
@@ -163,25 +183,28 @@ export function MusicView() {
   }
 
   return (
-    <Page className="max-w-[88rem]">
-      <PageHeader title="Music" description="Every folder with music becomes a playlist." />
-      {/* The "Now playing" column only exists while something plays, and only where the page is wide enough for three columns; the bottom bar covers the rest */}
-      <div className={cn('grid gap-6 md:grid-cols-[17rem_minmax(0,1fr)]', nowFile && '2xl:grid-cols-[17rem_minmax(0,1fr)_21rem]')}>
-        <nav aria-label="Playlists" className={cn('flex flex-col gap-2', selected && 'max-md:hidden')}>
+    // flex-1 + size containment: the shell's content column has no min-height of 0 yet, so without them a long list would stretch the page instead of scrolling inside
+    <Page fill className="flex-1 [contain:size]">
+      {header}
+      <div className={cn('flex min-h-0 flex-1 flex-col gap-4 md:mt-4', playerOn && 'md:mb-3')}>
+        {/* On a phone the playlists and the open playlist take turns; on a computer the cards sit above the list */}
+        <nav
+          aria-label="Playlists"
+          className={cn(
+            'grid grid-cols-2 content-start gap-3 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto',
+            // the padding (undone by the negative margin) leaves room for the cards' outline and shadow, which the scroll box would cut
+            'md:-mt-3 md:-mb-8 md:-mx-3 md:px-3 md:pt-3 md:pb-8 md:auto-cols-[max(15rem,calc((100%-3rem)/4))] md:grid-flow-col md:grid-cols-none md:gap-4 md:overflow-x-auto md:[scrollbar-width:thin]',
+            selected && 'max-md:hidden',
+          )}
+        >
           {lists.map((p) => (
-            <AlbumButton key={p.folder.id} p={p} active={(wide?.folder.id ?? '') === p.folder.id} onPick={() => setPicked(p.folder.id)} />
+            <PlaylistCard key={p.folder.id} p={p} phone={phone} active={open?.folder.id === p.folder.id} onPick={() => setPicked(p.folder.id)} />
           ))}
         </nav>
-        <div className={cn('min-w-0', !selected && 'max-md:hidden')}>
+        <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', !selected && 'max-md:hidden')}>
           {wide ? <PlaylistPane p={wide} onBack={() => setPicked(null)} /> : null}
         </div>
-        {nowFile ? (
-          <aside aria-label="Now playing" className="hidden rounded-panel border border-border bg-surface p-5 md:col-start-2 md:block 2xl:col-start-3 2xl:row-start-1">
-            <NowPlayingPanel file={nowFile} showVolume />
-          </aside>
-        ) : null}
       </div>
-      <p className="text-small text-muted">Keeps playing while you browse.</p>
     </Page>
   )
 }

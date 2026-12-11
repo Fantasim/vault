@@ -1,18 +1,18 @@
 import { Dialog } from '@base-ui/react/dialog'
-import { ChevronDown, Pause, Play } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { IconButton } from '@/components/ui'
+import { ListMusic, Pause, Play, SkipForward } from 'lucide-react'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { HoverTip, IconButton } from '@/components/ui'
 import * as lib from '@/features/viewer/lib'
 import { startPlayerEngine } from './engine'
 import { useTrackInfo } from './info'
-import { NowPlayingPanel } from './NowPlaying'
-import { Controls, Cover, Scrubber, Volume } from './parts'
+import { NowPlayingScreen, UpNextSheet } from './NowPlaying'
+import { Controls, Cover, Failed, RepeatButton, Scrubber, ShuffleButton, Volume } from './parts'
 import { selectCurrentId, usePlayer } from './store'
 import './music.css'
 
 /**
- * Mounted once in the shell. Starts the audio engine and shows the player: a bar along the bottom on computers, a
- * small player above the tab bar on phones that opens a full screen.
+ * Mounted once in the shell. Starts the audio engine and shows the player: a floating bar along the bottom of the
+ * content on computers (docs/mockup D-Music), a mini player above the dock on phones that opens a full screen (M-Media).
  */
 export default function MusicDock() {
   const library = lib.useLibrary()
@@ -20,66 +20,92 @@ export default function MusicDock() {
   const id = usePlayer(selectCurrentId)
   const queue = usePlayer((s) => s.queue)
   const playing = usePlayer((s) => s.playing)
+  const loading = usePlayer((s) => s.loading)
+  const failed = usePlayer((s) => s.failed)
+  const position = usePlayer((s) => s.position)
+  const duration = usePlayer((s) => s.duration)
   const toggle = usePlayer((s) => s.toggle)
+  const next = usePlayer((s) => s.next)
   const [full, setFull] = useState(false)
+  const [queueOpen, setQueueOpen] = useState(false)
   const file = id ? library.files.get(id) : undefined
   const info = useTrackInfo(file)
   if (!file) return null
   const folder = library.folders.get(file.folder)?.name
-  const sub = [folder, `${queue.pos + 1} of ${queue.items.length}`].filter(Boolean).join(' · ')
+  const details = [info?.artist, info?.album, `${queue.pos + 1} of ${queue.items.length}`].filter(Boolean).join(' · ')
+  const status = failed ? (
+    <Failed className="truncate">This track couldn't be played. It will skip to the next one.</Failed>
+  ) : loading ? (
+    <span className="truncate text-small text-text-muted">Opening…</span>
+  ) : (
+    <span className="truncate text-small text-text-muted">{folder}</span>
+  )
 
   return (
     <>
-      {/* Computers: bar along the bottom of the content area */}
+      {/* Computers: a floating bar over the bottom of the content area, as wide as the page */}
       <div
         role="region"
         aria-label="Music player"
-        className="fixed right-0 bottom-0 left-70 z-30 hidden items-center gap-4 border-t border-border bg-surface px-6 py-3 md:flex"
+        className="v-float fixed right-8 bottom-7 left-[calc(var(--rail)+52px)] z-30 mx-auto hidden h-[92px] max-w-[1376px] items-center gap-3.5 rounded-panel pr-5 pl-3.5 md:flex"
         data-testid="player-bar"
       >
-        <Cover info={info} className="size-11 rounded-sm" iconClass="size-5" />
-        <div className="flex w-56 min-w-0 flex-col">
-          <strong className="truncate text-[0.9375rem]">{info?.title}</strong>
-          <span className="truncate text-caption text-muted">{sub}</span>
-        </div>
+        <Cover info={info} className="size-16 rounded-icon" iconClass="size-6" />
+        <HoverTip content={details} side="top">
+          <div tabIndex={0} className="hidden w-32 min-w-0 flex-none flex-col gap-0.5 lg:flex min-[1360px]:w-[190px]">
+            <span className="t-label truncate">{info?.title}</span>
+            {status}
+          </div>
+        </HoverTip>
         <Controls />
-        <Scrubber className="min-w-0 flex-1" />
-        <Volume className="hidden xl:flex" />
+        <Scrubber className="flex-1" />
+        <div className="flex flex-none items-center gap-1">
+          <ShuffleButton />
+          <RepeatButton />
+          <IconButton variant="quiet" aria-label="Up next" tipSide="top" onClick={() => setQueueOpen(true)}>
+            <ListMusic size={24} aria-hidden="true" />
+          </IconButton>
+        </div>
+        <Volume className="hidden min-[1360px]:flex" />
       </div>
 
-      {/* Phones: mini player above the tab bar */}
+      {/* Phones: the mini player above the dock */}
       <div
         role="region"
         aria-label="Music player"
-        className="fixed inset-x-2 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 flex h-16 items-center gap-2 rounded-panel border border-border-strong bg-raise p-2 shadow-float md:hidden"
+        className="v-float fixed inset-x-4 bottom-[var(--dock-clear)] z-30 flex h-[72px] items-center gap-3 overflow-hidden rounded-[22px] pr-2 pl-2.5 md:hidden"
         data-testid="mini-player"
       >
-        <button type="button" onClick={() => setFull(true)} aria-label="Open the player" className="flex min-w-0 flex-1 items-center gap-3 rounded-sm text-left">
-          <Cover info={info} className="size-11 rounded-sm" iconClass="size-5" />
-          <span className="flex min-w-0 flex-col">
-            <strong className="truncate text-[0.9375rem]">{info?.title}</strong>
-            <span className="truncate text-caption text-muted">{sub}</span>
+        <button type="button" onClick={() => setFull(true)} aria-label="Open the player" className="flex min-w-0 flex-1 items-center gap-3 rounded-chip text-left">
+          <Cover info={info} className="size-[52px] rounded-chip" iconClass="size-6" />
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="t-label truncate">{info?.title}</span>
+            {status}
           </span>
         </button>
-        <IconButton aria-label={playing ? 'Pause' : 'Play'} tone="mint" onClick={toggle}>
-          {playing ? <Pause className="size-5" aria-hidden="true" /> : <Play className="size-5" aria-hidden="true" />}
+        <IconButton variant="quiet" size="phone" aria-label={playing ? 'Pause' : 'Play'} onClick={toggle}>
+          {playing ? <Pause size={22} className="fill-current" aria-hidden="true" /> : <Play size={22} className="fill-current" aria-hidden="true" />}
         </IconButton>
+        <IconButton variant="quiet" size="phone" aria-label="Next track" onClick={() => next()}>
+          <SkipForward size={22} className="fill-current" aria-hidden="true" />
+        </IconButton>
+        <div aria-hidden="true" className="v-progress absolute inset-x-0 bottom-0 h-[3px] rounded-none" style={{ '--p': duration ? Math.min(100, (position / duration) * 100) : 0 } as CSSProperties}>
+          <span className="rounded-none" />
+        </div>
       </div>
 
       <Dialog.Root open={full} onOpenChange={setFull}>
         <Dialog.Portal>
-          <Dialog.Popup className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-bg px-5 pt-3 pb-8 outline-none md:hidden" aria-describedby={undefined}>
-            <div className="flex items-center justify-between pb-3">
-              <Dialog.Title className="text-lg font-semibold">Now playing</Dialog.Title>
-              <Dialog.Close render={<IconButton aria-label="Close the player" />}>
-                <ChevronDown className="size-6" aria-hidden="true" />
-              </Dialog.Close>
-            </div>
-            <NowPlayingPanel file={file} />
-            <p className="pt-4 text-center text-small text-muted">Keeps playing with the screen locked.</p>
+          <Dialog.Popup
+            className="v-ground fixed inset-0 z-50 flex flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] outline-none md:hidden"
+            aria-describedby={undefined}
+          >
+            <NowPlayingScreen file={file} onUpNext={() => setQueueOpen(true)} />
           </Dialog.Popup>
         </Dialog.Portal>
       </Dialog.Root>
+
+      <UpNextSheet open={queueOpen} onOpenChange={setQueueOpen} />
     </>
   )
 }

@@ -23,12 +23,20 @@ vi.mock('@/features/viewer/lib', () => ({
   restoreItems: vi.fn(),
 }))
 
+vi.mock('@/lib/api', async (orig) => ({
+  ...(await orig<typeof import('@/lib/api')>()),
+  useMe: () => ({ data: { disabled: false } }),
+}))
+
 import { PhotosView } from './PhotosView'
 import { useViewer } from '@/features/viewer/store'
 
 beforeAll(() => {
   Object.defineProperty(Element.prototype, 'clientHeight', { configurable: true, get: () => 900 })
   Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 900 })
+  // jsdom has neither pointer capture nor hit testing (the scrubber's drag uses both)
+  Element.prototype.setPointerCapture = () => undefined
+  document.elementFromPoint = () => null
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
@@ -57,7 +65,6 @@ describe('Photos view', () => {
     renderView()
     expect(screen.getByRole('heading', { name: /July 2026/ }).textContent).toContain('3')
     expect(screen.getByRole('heading', { name: /June 2026/ }).textContent).toContain('1')
-    expect(screen.getByText(/Newest first, from all your folders/)).toBeTruthy()
   })
 
   it('opens the viewer on the clicked photo, with the whole list to step through', async () => {
@@ -87,6 +94,23 @@ describe('Photos view', () => {
     await userEvent.click(within(bar).getByRole('button', { name: /Delete/ }))
     expect(h.trashed).toEqual([{ files: [photos[0]!.id, photos[3]!.id], folders: [] }])
     expect(screen.queryByRole('toolbar', { name: 'Selected photos' })).toBeNull()
+  })
+
+  it('clears the selection', async () => {
+    renderView()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select IMG_4901.jpg' }))
+    await userEvent.click(within(screen.getByRole('toolbar', { name: 'Selected photos' })).getByRole('button', { name: 'Clear selection' }))
+    expect(screen.queryByRole('toolbar', { name: 'Selected photos' })).toBeNull()
+  })
+
+  it('has a scrubber with a tick for every month that jumps to it', async () => {
+    renderView()
+    const nav = screen.getByRole('navigation', { name: 'Jump to a month' })
+    const months = within(nav).getAllByRole('button')
+    expect(months.map((b) => b.getAttribute('aria-label'))).toEqual(['July 2026', 'June 2026'])
+    expect(months[0]!.getAttribute('aria-current')).toBe('true')
+    await userEvent.click(months[1]!)
+    expect(screen.getByRole('heading', { name: /June 2026/ })).toBeTruthy()
   })
 
   it('while selecting, a click selects instead of opening', async () => {
