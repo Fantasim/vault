@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test, vi } from 'vitest'
 import { CS, OVERHEAD, ctChunkLen } from '../lib/crypto/constants'
-import { encryptedChunks, newFileId, newFileKey } from '../lib/files'
+import { encryptedChunks, lockedBytes, newFileId, newFileKey } from '../lib/files'
 import { ChunkCache } from './chunkCache'
 import { contentDisposition, safeContentType, safeFileName } from './contentType'
 import { parseStreamMessage, STREAM_MESSAGE } from './handlers'
@@ -31,7 +31,7 @@ async function setup(size: number, opts: { type?: string; name?: string } = {}) 
   const sealed = new Map<number, Uint8Array>()
   let n = 0
   for await (const c of encryptedChunks(new Blob([data as BlobPart]), key, fileId)) {
-    sealed.set(c.i, c.bytes)
+    sealed.set(c.i, lockedBytes(c))
     n = c.n
   }
   const calls: Calls = []

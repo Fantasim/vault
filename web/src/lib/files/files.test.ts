@@ -4,7 +4,7 @@ import { keysFromMaster } from '../crypto/account'
 import { CS, MAX_FILE, OVERHEAD, chunkCount, sizeCt } from '../crypto/constants'
 import { decryptChunk, decryptFileKey, encryptFileKey } from '../crypto/format'
 import { randomBytes } from '../crypto/random'
-import { ID_PATTERN, encryptedChunks, newFileId, newFileKey, newFolderId, rangeToChunks } from './index'
+import { ID_PATTERN, encryptedChunks, lockedBytes, newFileId, newFileKey, newFolderId, rangeToChunks } from './index'
 
 function pattern(size: number): Uint8Array {
   const out = new Uint8Array(size)
@@ -114,8 +114,8 @@ describe('encryptedChunks', () => {
     const out: Uint8Array[] = []
     for await (const c of encryptedChunks(new Blob([data as BlobPart]), key, id)) {
       expect(c.n).toBe(3)
-      total += c.bytes.length
-      out[c.i] = await decryptChunk(key, c.bytes, id, c.i, c.n)
+      total += c.length
+      out[c.i] = await decryptChunk(key, lockedBytes(c), id, c.i, c.n)
     }
     expect(total).toBe(sizeCt(size))
     expect(out.map((o) => o.length)).toEqual([CS, CS, size - 2 * CS])
@@ -131,7 +131,7 @@ describe('encryptedChunks', () => {
       [CS + 1, 2],
     ] as const) {
       const got: number[] = []
-      for await (const c of encryptedChunks(new Blob([new Uint8Array(size)]), key, id)) got.push(c.bytes.length)
+      for await (const c of encryptedChunks(new Blob([new Uint8Array(size)]), key, id)) got.push(c.length)
       expect(got).toHaveLength(chunks)
       expect(got.reduce((a, b) => a + b, 0)).toBe(size + chunks * OVERHEAD)
     }
@@ -164,7 +164,7 @@ describe('encryptedChunks', () => {
     const { key } = await newFileKey()
     const id = newFileId()
     const chunks: number[] = []
-    for await (const c of encryptedChunks(new File([pattern(1000) as BlobPart], 'a.bin'), key, id)) chunks.push(c.bytes.length)
+    for await (const c of encryptedChunks(new File([pattern(1000) as BlobPart], 'a.bin'), key, id)) chunks.push(c.length)
     expect(chunks).toEqual([1000 + OVERHEAD])
   })
 })

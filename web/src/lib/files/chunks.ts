@@ -1,5 +1,6 @@
 import { CS, MAX_FILE, chunkCount, ctChunkLen, sizeCt } from '../crypto/constants'
-import { encryptChunk } from '../crypto/format'
+import { encryptChunkParts } from '../crypto/format'
+import { concat, type Bytes } from '../crypto/random'
 import { readSlice } from '../crypto/fingerprint'
 
 export { chunkCount, sizeCt, ctChunkLen }
@@ -9,8 +10,25 @@ export type LockedChunk = {
   i: number
   /** Number of chunks of the whole file. */
   n: number
-  /** iv || ciphertext || tag, ready to `PUT`. */
-  bytes: Uint8Array<ArrayBuffer>
+  /** The 12-byte IV: the first part of what is sent. */
+  iv: Bytes
+  /** Ciphertext || tag: the second part. The body of the `PUT` is `iv || ct`. */
+  ct: Bytes
+  /** Length of `iv || ct` (plain length + 28). */
+  length: number
+}
+
+/** The piece as ONE contiguous `iv || ciphertext || tag` (a copy; for tests and anything that needs a flat array). */
+export function lockedBytes(c: Pick<LockedChunk, 'iv' | 'ct'>): Bytes {
+  return concat(c.iv, c.ct)
+}
+
+/**
+ * The piece as one request body, byte for byte `iv || ct`, built from the two parts without joining them in the page's
+ * own memory. A Blob can be sent again as it is, so a retry sends the same bytes.
+ */
+export function lockedBlob(c: Pick<LockedChunk, 'iv' | 'ct'>): Blob {
+  return new Blob([c.iv, c.ct], { type: 'application/octet-stream' })
 }
 
 export type LockOptions = {
@@ -35,8 +53,8 @@ export async function* encryptedChunks(
     opts.signal?.throwIfAborted()
     if (opts.skip?.has(i)) continue
     const plain = await readSlice(file, i * CS, Math.min((i + 1) * CS, file.size))
-    const bytes = await encryptChunk(fileKey, plain, fileId, i, n)
+    const { iv, ct } = await encryptChunkParts(fileKey, plain, fileId, i, n)
     opts.signal?.throwIfAborted()
-    yield { i, n, bytes }
+    yield { i, n, iv, ct, length: iv.length + ct.length }
   }
 }
