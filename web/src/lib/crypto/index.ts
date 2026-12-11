@@ -55,3 +55,18 @@ export {
 } from './format'
 export { fingerprint, fingerprintFromHashes, type FingerprintOptions } from './fingerprint'
 export { createSlots, hashConcurrency, type Slots } from './slots'
+export {
+  SHARE_SECRET_LEN,
+  createShareKeys,
+  openOwnerWrap,
+  openShareLink,
+  wrapFileKeyForShare,
+  openShareFileKey,
+  sealShareMeta,
+  openShareMeta,
+  sealShareTitle,
+  openShareTitle,
+  parseShareFragment,
+  type ShareKeys,
+  type ShareMeta,
+} from './share'

@@ -167,8 +167,8 @@ export interface UploadRow {
   created_at: number
 }
 
-// 6.4 Download history
-export type DownloadHow = 'single' | 'folder' | 'page'
+// 6.4 Download history ("link": read through a shared link, 4.6)
+export type DownloadHow = 'single' | 'folder' | 'page' | 'link'
 export interface DownloadEntry {
   at: number
   device: string
@@ -183,6 +183,87 @@ export interface DownloadEntry {
 /** An entry of the member's newest downloads across all their files (GET /api/downloads): `file` is the file's id. */
 export interface RecentDownload extends DownloadEntry {
   file: string
+}
+
+// 6.6 Sharing by link
+export type ShareKind = 'file' | 'folder'
+export interface ShareRowBody {
+  file: string
+  /** key_wrap_s */
+  key_wrap: string
+  /** meta_s */
+  meta: string
+}
+export interface CreateShareBody {
+  id: string
+  kind: ShareKind
+  root: string
+  /** s_auth */
+  auth: string
+  /** salt_s, only with a password */
+  salt?: string
+  /** title_s */
+  title: string
+  owner_wrap: string
+  expires_at?: number
+  items: ShareRowBody[]
+}
+export interface ShareOpenEntry {
+  at: number
+  device: string
+  ip: string
+}
+export interface Share {
+  id: string
+  kind: ShareKind
+  root: string
+  title: string
+  owner_wrap: string
+  has_password: boolean
+  salt?: string
+  created_at: number
+  expires_at?: number
+  stopped_at?: number
+  /** rows it has (or had, once it ended) */
+  files: number
+  opens: number
+  last_open?: ShareOpenEntry
+  /** bytes served through it */
+  sent: number
+}
+export interface ShareDetail extends Share {
+  items: string[]
+  opens_list: ShareOpenEntry[]
+}
+export interface UpdateShareBody {
+  add: ShareRowBody[]
+  remove: string[]
+  title?: string
+}
+/** What anyone with the link may ask (no session) */
+export interface ShareInfo {
+  kind: ShareKind
+  has_password: boolean
+  salt?: string
+}
+export interface SharedItem {
+  file: string
+  /** size_ct */
+  size: number
+  chunks: number
+  ext: string
+  kind: Kind
+  thumb: boolean
+  key_wrap: string
+  meta: string
+}
+export interface ShareOpened {
+  grant: string
+  grant_expires_at: number
+  kind: ShareKind
+  title: string
+  expires_at?: number
+  items: SharedItem[]
 }
 
 // 6.5 Admin

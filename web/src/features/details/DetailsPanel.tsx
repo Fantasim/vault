@@ -8,6 +8,9 @@ import { useLibraryStore } from '@/features/library/store'
 import type { LibFile } from '@/features/library/types'
 import { useDownloads } from '@/lib/api'
 import { DownloadsSection } from './Downloads'
+import { ShareFact } from '@/features/share/ShareFact'
+import { useCoveringShare } from '@/features/share/queries'
+import { SHARED_PROTECTION } from '@/features/viewer/facts'
 import { clockOf, kindLine } from './lib'
 import { useDetails } from './store'
 
@@ -18,6 +21,7 @@ function DetailsFacts({ file }: { file: LibFile }) {
   const rows = q.data ?? []
   const where = pathLabel(folders, file.folder)
   const here = where.split(' › ').at(-1)!
+  const covered = !!useCoveringShare(file)
   const added = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(file.created))
   return (
     <>
@@ -50,8 +54,9 @@ function DetailsFacts({ file }: { file: LibFile }) {
             </Fact>
           ) : null}
           <Fact className="@min-[400px]:col-span-2" icon={<ShieldCheck size={22} />} label="Protection">
-            Sealed, only you
+            {covered ? SHARED_PROTECTION : 'Sealed, only you'}
           </Fact>
+          <ShareFact className="@min-[400px]:col-span-2" target={{ kind: 'file', id: file.id }} />
         </div>
       </div>
       <DownloadsSection rows={rows} loading={q.isLoading} error={q.isError ? q.error : null} className="flex-1" listClassName="max-h-none flex-1" />

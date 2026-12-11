@@ -25,6 +25,8 @@ func TestMembersAreIsolated(t *testing.T) {
 		t.Fatalf("thumb put: %d", code)
 	}
 	paulFolder := paul.mkFolder("")
+	shared := newShare("folder", folder, file.id)
+	marie.mustShare(shared)
 
 	type call struct {
 		name   string
@@ -52,6 +54,9 @@ func TestMembersAreIsolated(t *testing.T) {
 		{"finish foreign upload", "POST", "/api/uploads/" + pending.id + "/finish", nil, nil},
 		{"delete foreign upload", "DELETE", "/api/uploads/" + pending.id, nil, nil},
 		{"upload into foreign folder", "POST", "/api/uploads", newSpec(folder, 10).body(), nil},
+		{"read foreign share", "GET", "/api/shares/" + shared.id, nil, nil},
+		{"change foreign share", "PUT", "/api/shares/" + shared.id + "/items", obj{"add": []obj{}, "remove": []string{file.id}}, nil},
+		{"stop foreign share", "DELETE", "/api/shares/" + shared.id, nil, nil},
 	}
 	for _, c := range calls {
 		var code int
@@ -68,6 +73,13 @@ func TestMembersAreIsolated(t *testing.T) {
 	// the foreign member's recent downloads show none of marie's (the list is empty, not an error)
 	if got := paul.recentDownloads("?limit=50"); len(got) != 0 {
 		t.Fatalf("paul's recent downloads: %v", got)
+	}
+	// the foreign member's shared links show none of marie's, and hers is untouched
+	if _, _, b := paul.get("/api/shares"); string(b) != "[]\n" {
+		t.Fatalf("paul's shares: %s", b)
+	}
+	if st := marie.shareState(shared.id); st["stopped_at"] != nil || st["files"] != float64(1) {
+		t.Fatalf("marie's share after paul's calls: %v", st)
 	}
 	// the foreign member's index, usage and unfinished list show none of it
 	_, folders, files, _, _ := paul.index(0)

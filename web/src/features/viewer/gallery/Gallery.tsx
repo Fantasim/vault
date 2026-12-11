@@ -17,9 +17,13 @@ import {
   ICON,
   PhoneDock,
   StepButton,
+  VisitorDock,
+  VisitorFileName,
+  VisitorSave,
   standardActions,
   useFileActions,
 } from '../chrome'
+import { useVisitor } from '../mode'
 import * as lib from '../lib'
 import { useDetailsPanel } from '../store'
 import { useThumb } from '../useThumb'
@@ -82,15 +86,20 @@ function Chrome({
   const [sheet, setSheet] = useState(false)
   const act = useFileActions(file)
   const path = lib.useFolderPath(file.folder)
-  const where = ['My files', ...path.map((f) => f.name)].join(' › ')
+  // A visitor of a shared link only looks and saves: no filmstrip, no Details, no Share, Move or Delete.
+  const visitor = useVisitor()
+  const where = [visitor ? 'Shared' : 'My files', ...path.map((f) => f.name)].join(' › ')
   const video = file.kind === 'video'
   const position = { n: currentIndex + 1, of: files.length }
   const details = phone ? { open: sheet, toggle: () => setSheet((o) => !o) } : { open: panelOpen, toggle: togglePanel }
   const pick = (i: number) => {
     if (i !== currentIndex) dispatch({ type: ACTION_SWIPE, increment: i - currentIndex })
   }
-  const download = { id: 'download', label: 'Download', icon: <Download {...ICON} aria-hidden="true" />, onClick: act.download }
+  const download = { id: 'download', label: visitor ? 'Save' : 'Download', icon: <Download {...ICON} aria-hidden="true" />, onClick: act.download }
   const zoomed = zoom > 1.001 && !video
+  const panel = panelOpen && !visitor
+  const own = visitor ? [] : standardActions(act, details)
+  const strip = files.length > 1 && !visitor
 
   return (
     <>
@@ -103,6 +112,7 @@ function Chrome({
           </span>
         </div>
         <CloseButton onClick={close} />
+        {visitor && !phone ? <VisitorFileName file={file} /> : null}
         {phone ? <span className="vw-chip v-tip v-float">{video ? file.name : `${position.n} of ${position.of}`}</span> : null}
         {phone ? null : (
           <>
@@ -116,44 +126,68 @@ function Chrome({
               <div className="vw-scrubbar v-viewerbar v-float">
                 <div ref={setSlot} className="vw-slot" />
               </div>
-            ) : files.length > 1 ? (
+            ) : strip ? (
               <div className="vw-strip-row">
                 <Filmstrip files={files} index={currentIndex} onPick={pick} reach={3} />
               </div>
             ) : null}
-            <PhoneDock onDownload={act.download} onMove={act.move} onDelete={() => void act.remove()} details={details} />
+            {visitor ? (
+              <VisitorDock onSave={act.download} />
+            ) : (
+              <PhoneDock onDownload={act.download} onShare={act.share} onMove={act.move} onDelete={() => void act.remove()} details={details} />
+            )}
           </>
         ) : (
           <FloatingBar wide={video}>
             {video ? (
               <>
                 <div ref={setSlot} className="vw-slot" />
-                <BarActions actions={[...(panelOpen ? [] : [download]), ...standardActions(act, details)]} lead />
+                {visitor ? (
+                  <>
+                    <span className="v-sep" aria-hidden="true" />
+                    <VisitorSave onSave={act.download} />
+                  </>
+                ) : (
+                  <BarActions actions={[...(panel ? [] : [download]), ...own]} lead />
+                )}
               </>
             ) : zoomed ? (
               <>
                 <BarIcon action={{ id: 'zoom-out', label: 'Zoom out', icon: <ZoomOut {...ICON} aria-hidden="true" />, onClick: () => zoomRef.current?.zoomOut() }} />
                 <span className="v-time min-w-12 text-center">{Math.round(zoom * 100)}%</span>
                 <BarIcon action={{ id: 'fit', label: 'Fit to screen', icon: <Maximize {...ICON} aria-hidden="true" />, onClick: () => zoomRef.current?.changeZoom(1) }} />
-                <BarActions actions={[...(panelOpen ? [] : [download]), standardActions(act, details)[2]!]} lead />
+                {visitor ? (
+                  <>
+                    <span className="v-sep" aria-hidden="true" />
+                    <VisitorSave onSave={act.download} />
+                  </>
+                ) : (
+                  <BarActions actions={[...(panel ? [] : [download]), ...own.filter((a) => a.id === 'details')]} lead />
+                )}
               </>
             ) : (
               <>
-                {files.length > 1 ? <Filmstrip files={files} index={currentIndex} onPick={pick} reach={12} /> : null}
+                {strip ? <Filmstrip files={files} index={currentIndex} onPick={pick} reach={12} /> : null}
                 <BarActions
-                  lead={files.length > 1}
+                  lead={strip}
                   actions={[
                     { id: 'zoom-in', label: 'Zoom in', icon: <ZoomIn {...ICON} aria-hidden="true" />, onClick: () => zoomRef.current?.zoomIn(), disabled: false },
-                    ...(panelOpen ? [] : [download]),
-                    ...standardActions(act, details),
+                    ...(panel || visitor ? [] : [download]),
+                    ...own,
                   ]}
                 />
+                {visitor ? (
+                  <>
+                    <span className="v-sep" aria-hidden="true" />
+                    <VisitorSave onSave={act.download} />
+                  </>
+                ) : null}
               </>
             )}
           </FloatingBar>
         )}
-        {!phone && panelOpen ? <DetailsPanel file={file} position={position} extra={null} onDownload={act.download} /> : null}
-        {phone && sheet ? <DetailsSheet file={file} extra={null} onDownload={act.download} onClose={() => setSheet(false)} /> : null}
+        {!phone && panel ? <DetailsPanel file={file} position={position} extra={null} onDownload={act.download} /> : null}
+        {phone && sheet && !visitor ? <DetailsSheet file={file} extra={null} onDownload={act.download} onClose={() => setSheet(false)} /> : null}
       </div>
     </>
   )
@@ -182,7 +216,8 @@ export function Gallery({
   onClose: () => void
 }) {
   const phone = useIsPhone()
-  const panelOpen = useDetailsPanel((s) => s.open)
+  const visitor = useVisitor()
+  const panelOpen = useDetailsPanel((s) => s.open) && !visitor
   const zoomRef = useRef<ZoomRef>(null)
   const [zoom, setZoom] = useState(1)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -201,7 +236,7 @@ export function Gallery({
         close={onClose}
         index={index}
         slides={slides}
-        className={cn('v-viewer vw vw--gallery', kind, !phone && panelOpen && 'vw--panel')}
+        className={cn('v-viewer vw vw--gallery', kind, !phone && panelOpen && 'vw--panel', visitor && 'vw--visitor')}
         on={{
           view: ({ index: i }) => {
             setZoom(1)

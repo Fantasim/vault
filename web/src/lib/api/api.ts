@@ -5,6 +5,10 @@ import type {
   AdminOverview,
   AdminUser,
   ChangePasswordBody,
+  CreateShareBody,
+  Share,
+  ShareDetail,
+  UpdateShareBody,
   CheckResponse,
   DeviceClaim,
   DeviceLinkBody,
@@ -92,6 +96,13 @@ export const api = {
   finishUpload: (uploadId: string) => post<FileRow>(`/api/uploads/${enc(uploadId)}/finish`),
   uploads: () => get<UploadRow[]>('/api/uploads'),
   cancelUpload: (uploadId: string) => del(`/api/uploads/${enc(uploadId)}`),
+
+  // 6.6 Sharing by link (the member's side; the visitor's page has its own calls, without a session: features/share-visit)
+  createShare: (body: CreateShareBody) => post<Share>('/api/shares', body),
+  shares: () => get<Share[]>('/api/shares'),
+  share: (id: string) => get<ShareDetail>(`/api/shares/${enc(id)}`),
+  updateShare: (id: string, body: UpdateShareBody) => request<void>('PUT', `/api/shares/${enc(id)}/items`, { body }),
+  stopShare: (id: string) => del(`/api/shares/${enc(id)}`),
 
   // 6.5 Admin
   admin: {

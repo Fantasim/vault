@@ -112,6 +112,18 @@ Three shapes carry it, always in gold:
 
 The "How it works" page explains with the same diagram, one step per screenful, body text in `body-lg`.
 
+## Sharing by link
+
+A member shares one file or one folder with a link (PROTOCOL 4.6). The Share dialog (one fixed size) asks how long it
+works (a Segmented: 1 day, 7 days, 30 days, Never) and, behind a switch, a password, then shows the whole link in a
+read-only field with Copy link as the one primary button and one warn banner ("Anyone with this link can open it. You
+can stop it at any time."). A shared item wears a small round **neutral** link mark on its tile or row (never gold:
+gold means sealed and yours), Details says "Shared by link · until 18 Dec" with Copy link and Stop sharing, and the
+protection fact becomes "Sealed, you and people with the link". "Shared links" (from Settings, or More on a phone)
+lists the links as rows: what, a small neutral time-left ring with its words, how often opened, Copy link and Stop;
+ended ones below, dimmed. The visitor's page has no rail and no dock: the gold mark, the title, Sealed, the files,
+one Save, and one quiet footer line.
+
 ## Screen anatomy
 
 **Computer.** A 72px icon-only glass rail on the left (mark, My files, Photos, Music, Recently deleted, then

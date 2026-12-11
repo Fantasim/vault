@@ -1,10 +1,11 @@
 import { Download, FileText, Lock, RefreshCw, SquarePlay, TriangleAlert, WifiOff } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Button, KindIcon, Message, Spinner } from '@/components/ui'
 import { formatBytes } from '@/components/format'
 import type { LibFile } from '@/features/library/types'
 import { PROBLEM_TEXT, type OpenProblem } from './errors'
 import { viewerType } from './limits'
+import { useSaveWord, useVisitor } from './mode'
 
 /**
  * Name and size on the top line of a document surface, before the viewer has anything of its own to put there. A
@@ -92,9 +93,10 @@ export function OpeningRing({ label }: { label: string }) {
 }
 
 function DownloadButton({ onDownload, size, children, big }: { onDownload: () => void; size?: number; children?: ReactNode; big?: boolean }) {
+  const word = useSaveWord()
   return (
     <Button variant="primary" size={big ? 'lg' : 'md'} onClick={onDownload} icon={<Download size={22} strokeWidth={2} aria-hidden="true" />}>
-      {children ?? `Download${size !== undefined ? ` ${formatBytes(size)}` : ''}`}
+      {children ?? `${word}${size !== undefined ? ` ${formatBytes(size)}` : ''}`}
     </Button>
   )
 }
@@ -114,6 +116,7 @@ const OPEN_WITH: Record<string, string> = {
 
 /** Too big to read in the page: no partial view, download only (docs/mockup/SPEC.md "Too large to browse"). */
 export function TooLarge({ file, onDownload, big }: { file: LibFile; onDownload: () => void; big?: boolean }) {
+  const word = useSaveWord()
   const table = viewerType(file) === 'csv'
   const photo = file.kind === 'photo'
   return (
@@ -126,14 +129,15 @@ export function TooLarge({ file, onDownload, big }: { file: LibFile; onDownload:
       action={<DownloadButton onDownload={onDownload} size={photo ? undefined : file.size} big={big} />}
     >
       {table
-        ? 'Download it to open it in a spreadsheet app.'
-        : `${photo ? 'This photo' : file.name} is ${formatBytes(file.size)}. Download it to open it.`}
+        ? `${word} it to open it in a spreadsheet app.`
+        : `${photo ? 'This photo' : file.name} is ${formatBytes(file.size)}. ${word} it to open it.`}
     </DocMessage>
   )
 }
 
 /** A file with nothing in it. */
 export function Empty({ file, onDownload }: { file: LibFile; onDownload: () => void }) {
+  const word = useSaveWord()
   return (
     <DocMessage
       file={file}
@@ -142,7 +146,7 @@ export function Empty({ file, onDownload }: { file: LibFile; onDownload: () => v
       title="This file is empty"
       action={
         <Button variant="glass" onClick={onDownload} icon={<Download size={22} strokeWidth={2} aria-hidden="true" />}>
-          Download
+          {word}
         </Button>
       }
     >
@@ -152,6 +156,7 @@ export function Empty({ file, onDownload }: { file: LibFile; onDownload: () => v
 }
 
 export function Unsupported({ file, onDownload }: { file: LibFile; onDownload: () => void }) {
+  const word = useSaveWord()
   return (
     <DocMessage
       file={file}
@@ -160,12 +165,13 @@ export function Unsupported({ file, onDownload }: { file: LibFile; onDownload: (
       title="Vault can't show this kind of file yet"
       action={<DownloadButton onDownload={onDownload} />}
     >
-      {`Download it to open it in ${OPEN_WITH[file.ext] ?? 'an app on your computer'}.`}
+      {`${word} it to open it in ${OPEN_WITH[file.ext] ?? 'an app on your computer'}.`}
     </DocMessage>
   )
 }
 
 export function CannotPlay({ onDownload, big }: { onDownload: () => void; big?: boolean }) {
+  const word = useSaveWord()
   return (
     <DocMessage
       testId="cannot-play"
@@ -173,7 +179,7 @@ export function CannotPlay({ onDownload, big }: { onDownload: () => void; big?: 
       title="Can't play this video"
       action={<DownloadButton onDownload={onDownload} big={big} />}
     >
-      This browser can't play this kind of video, recorded in the iPhone's space-saving format. Download it, or open Vault in Safari.
+      {`This browser can't play this kind of video, recorded in the iPhone's space-saving format. ${word} it, or open ${word === 'Save' ? 'this link' : 'Vault'} in Safari.`}
     </DocMessage>
   )
 }
@@ -211,10 +217,17 @@ export function ProblemScreen({
   const t = PROBLEM_TEXT[problem]
   const size = big ? 'lg' : 'md'
   const damaged = problem === 'damaged'
+  const visitor = useVisitor()
+  const word = useSaveWord()
+  // On a shared link's page, a read that failed may mean the link was stopped or the file taken out of it: the page
+  // listens and asks the server again (features/share-visit).
+  useEffect(() => {
+    if (visitor) window.dispatchEvent(new CustomEvent('vault:viewer-problem', { detail: problem }))
+  }, [visitor, problem])
   const action =
     damaged && onDownload ? (
       <DownloadButton onDownload={onDownload} big={big}>
-        Download anyway
+        {word} anyway
       </DownloadButton>
     ) : t.retry && onRetry ? (
       <Button variant="primary" size={size} onClick={onRetry} icon={<RefreshCw size={22} strokeWidth={2} aria-hidden="true" />}>

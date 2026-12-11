@@ -27,6 +27,7 @@ export function TIME(ms: number, now = Date.now()): string {
 }
 
 export function howText(how: DownloadEntry['how']): string {
+  if (how === 'link') return 'Through a shared link'
   return how === 'folder' ? 'In a folder download' : how === 'page' ? 'Whole file read in the page' : 'Single file'
 }
 
@@ -72,7 +73,9 @@ export function monthBuckets(rows: DownloadEntry[], now = Date.now()): { buckets
 
 /** A download as one plain line: when, from which device, whether this one, and how far it got ("9 Dec, 14:02, Chrome on Windows, this device, Complete"). */
 export function entryText(e: DownloadEntry, now = Date.now()): string {
-  return [TIME(e.at, now), e.device, e.this_device ? 'this device' : '', outcome(e).label].filter(Boolean).join(', ')
+  return [TIME(e.at, now), e.how === 'link' ? 'through a shared link' : '', e.device, e.this_device ? 'this device' : '', outcome(e).label]
+    .filter(Boolean)
+    .join(', ')
 }
 
 /** "just now", "2 h ago", "3 days ago": the exact time is in a tooltip next to it. */

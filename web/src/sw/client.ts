@@ -104,6 +104,12 @@ export function forgetAllStreams(): void {
 }
 onClearLocalData(forgetAllStreams)
 
+/** A shared link's page renewed its grant: the worker reads that share's files with the new one from now on. */
+export async function setShareGrant(share: string, grant: string): Promise<void> {
+  const w = typeof navigator !== 'undefined' ? navigator.serviceWorker?.controller : null
+  if (w) await post(w, { type: STREAM_MESSAGE, op: 'share-grant', share, grant }, true)
+}
+
 export async function registerFileStream(info: StreamInfo): Promise<FileStream> {
   const worker = await activeController()
   const token = b64u.encode(randomBytes(16))

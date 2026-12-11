@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import { Download, FolderInput, Info, Trash2, X } from 'lucide-react'
+import { Download, FolderInput, Info, Share2, Trash2, X } from 'lucide-react'
 import { forwardRef, useEffect, useMemo, useRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { Button, Fact, IconButton, ScrollArea, Sheet, Tip, toast } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
@@ -8,19 +8,23 @@ import type { BarAction } from './extras'
 import { fileFacts, type Extra } from './facts'
 import * as lib from './lib'
 import { DownloadsSection } from '@/features/details/Downloads'
+import { formatBytes } from '@/components/format'
 import { useUi } from '@/lib/state'
 import { useIsPhone } from '@/lib/viewport'
 import { useViewer } from './store'
+import { openShare } from '@/features/share/store'
+import { useCoveringShare } from '@/features/share/queries'
 import { useThumb } from './useThumb'
 
 // The pieces both windows share: the gallery (photos and videos, on yet-another-react-lightbox) and the frame around
 // every other file. Layout and looks live in viewer.css (.vw-*); the boards are D-ViewPhoto and M-Files.
 
-/** Download, Move to…, Delete on the open file. Delete can be undone from the toast. */
+/** Download, Share, Move to…, Delete on the open file. Delete can be undone from the toast. */
 export function useFileActions(file: LibFile) {
   return useMemo(
     () => ({
       download: () => void lib.downloadFile(file),
+      share: () => openShare({ kind: 'file', id: file.id }),
       move: () => lib.requestMove([file.id]),
       remove: async () => {
         try {
@@ -76,12 +80,13 @@ export function BarIcon({ action }: { action: BarAction }) {
 
 export const ICON = { size: 24, strokeWidth: 1.75 } as const
 
-/** Move to…, Delete, Details: the actions every file has, as the end of the floating bar. */
+/** Share, Move to…, Delete, Details: the actions every file of the member has, as the end of the floating bar. */
 export function standardActions(
-  file: { move: () => void; remove: () => void },
+  file: { share: () => void; move: () => void; remove: () => void },
   details: { open: boolean; toggle: () => void },
 ): BarAction[] {
   return [
+    { id: 'share', label: 'Share', icon: <Share2 {...ICON} aria-hidden="true" />, onClick: file.share },
     { id: 'move', label: 'Move to…', icon: <FolderInput {...ICON} aria-hidden="true" />, onClick: file.move },
     { id: 'delete', label: 'Delete', icon: <Trash2 {...ICON} aria-hidden="true" />, onClick: file.remove },
     {
@@ -117,8 +122,51 @@ export function BarActions({ actions, lead }: { actions: BarAction[]; lead?: boo
   )
 }
 
+/** A visitor of a shared link on a computer: the file's name and size, quietly, top left beside Close. */
+export function VisitorFileName({ file }: { file: Pick<LibFile, 'name' | 'size'> }) {
+  return (
+    <div className="vw-file" data-testid="visitor-file">
+      <b title={file.name}>{file.name}</b>
+      <span>{formatBytes(file.size)}</span>
+    </div>
+  )
+}
+
+/** A visitor's one action in the bar on a computer: Save, as a word and an icon (no riddle of icons). */
+export function VisitorSave({ onSave }: { onSave: () => void }) {
+  return (
+    <Button variant="primary" icon={<Download size={22} strokeWidth={2} aria-hidden="true" />} onClick={onSave}>
+      Save
+    </Button>
+  )
+}
+
+/** The visitor's phone bar (a shared link): the one Save, nothing else. */
+export function VisitorDock({ onSave }: { onSave: () => void }) {
+  return (
+    <div className="vw-dock v-float" role="toolbar" aria-label="Actions">
+      <button type="button" className="v-act v-act--primary" aria-label="Save" onClick={onSave}>
+        <Download size={22} strokeWidth={2} aria-hidden="true" />
+        Save
+      </button>
+    </div>
+  )
+}
+
 /** The phone's bar: an icon over a 13 px word, because a phone has no tooltips. */
-export function PhoneDock({ onDownload, onMove, onDelete, details }: { onDownload: () => void; onMove: () => void; onDelete: () => void; details: { open: boolean; toggle: () => void } }) {
+export function PhoneDock({
+  onDownload,
+  onShare,
+  onMove,
+  onDelete,
+  details,
+}: {
+  onDownload: () => void
+  onShare: () => void
+  onMove: () => void
+  onDelete: () => void
+  details: { open: boolean; toggle: () => void }
+}) {
   const item = (label: string, word: string, icon: ReactNode, onClick: () => void, extra?: { primary?: boolean; expanded?: boolean }) => (
     <button
       type="button"
@@ -134,6 +182,7 @@ export function PhoneDock({ onDownload, onMove, onDelete, details }: { onDownloa
   return (
     <div className="vw-dock v-float" role="toolbar" aria-label="Actions">
       {item('Download', 'Download', <Download size={22} strokeWidth={2} aria-hidden="true" />, onDownload, { primary: true })}
+      {item('Share', 'Share', <Share2 size={22} strokeWidth={1.75} aria-hidden="true" />, onShare)}
       {item('Move to…', 'Move', <FolderInput size={22} strokeWidth={1.75} aria-hidden="true" />, onMove)}
       {item('Delete', 'Delete', <Trash2 size={22} strokeWidth={1.75} aria-hidden="true" />, onDelete)}
       {item('Details', 'Details', <Info size={22} strokeWidth={1.75} aria-hidden="true" />, details.toggle, { expanded: details.open })}
@@ -199,10 +248,12 @@ function useShowInFolder(file: LibFile): () => void {
 function FactList({ file, extra }: { file: LibFile; extra: Extra | null }) {
   const showInFolder = useShowInFolder(file)
   const path = lib.useFolderPath(file.folder)
+  const shared = !!useCoveringShare(file)
   const rows = fileFacts(
     file,
     path.map((f) => f.name),
     extra,
+    shared,
   )
   return (
     <div className="flex flex-col gap-3.5">

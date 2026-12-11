@@ -41,22 +41,29 @@ func (s *Server) handleThumbGet(w http.ResponseWriter, r *http.Request) {
 		apiError(w, http.StatusNotFound, "not_found", "No thumbnail.")
 		return
 	}
+	s.sendThumb(w, r, id, "private, max-age=31536000, immutable")
+}
+
+// sendThumb sends a file's locked thumbnail with the given cache policy and returns the bytes that went out (0 and a
+// 404 when there is none on disk).
+func (s *Server) sendThumb(w http.ResponseWriter, r *http.Request, id, cacheControl string) int64 {
 	fh, err := os.Open(s.thumbPath(id))
 	if err != nil {
 		apiError(w, http.StatusNotFound, "not_found", "No thumbnail.")
-		return
+		return 0
 	}
 	defer fh.Close()
 	fi, err := fh.Stat()
 	if err != nil {
 		s.internal(w, r, "stat thumbnail", err)
-		return
+		return 0
 	}
 	h := w.Header()
 	h.Set("Content-Type", "application/octet-stream")
 	h.Set("Content-Length", fmt.Sprint(fi.Size()))
-	h.Set("Cache-Control", "private, max-age=31536000, immutable")
-	_, _ = io.Copy(w, fh)
+	h.Set("Cache-Control", cacheControl)
+	n, _ := io.Copy(w, fh)
+	return n
 }
 
 func (s *Server) handleThumbPut(w http.ResponseWriter, r *http.Request) {

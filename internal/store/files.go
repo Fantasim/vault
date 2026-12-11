@@ -709,6 +709,10 @@ func purgeRows(ctx context.Context, tx *sql.Tx, userID int64, fileIDs, folderIDs
 	if err != nil {
 		return nil, err
 	}
+	// A shared file or folder deleted for good ends its shares (before the rows go, so they keep their count).
+	if err := stopSharesOf(ctx, tx, userID, append(append([]string{}, fileIDs...), folderIDs...), NowMs()); err != nil {
+		return nil, err
+	}
 	for i := 0; i < len(fileIDs); i += batch {
 		part := fileIDs[i:min(i+batch, len(fileIDs))]
 		ph, args := placeholders(len(part)), anyStrings(part)

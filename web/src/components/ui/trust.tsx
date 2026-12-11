@@ -20,8 +20,11 @@ export function Sealed({
   render,
   className,
   children,
+  label,
 }: {
   variant?: 'badge' | 'icon' | 'line'
+  /** Replaces the accessible name (the page of a shared link: it is not "your files" there) */
+  label?: string
   href?: string
   onClick?: () => void
   render?: ReactElement
@@ -30,7 +33,7 @@ export function Sealed({
   children?: ReactNode
 }) {
   const interactive = Boolean(href ?? onClick ?? render)
-  const name = interactive ? 'Sealed: only you can open your files. How it works' : 'Sealed: only you can open your files'
+  const name = label ?? (interactive ? 'Sealed: only you can open your files. How it works' : 'Sealed: only you can open your files')
   const tag = href ? 'a' : onClick ? 'button' : 'span'
   const props = { href, onClick, type: onClick && !href ? 'button' : undefined, role: interactive ? undefined : 'img' }
   const badge = useRender({

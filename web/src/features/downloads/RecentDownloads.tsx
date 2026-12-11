@@ -24,7 +24,7 @@ function Row({ e, name, kind, now }: { e: RecentDownload; name: string; kind: Pa
       <HoverTip content={entryText(e, now)} side="top">
         <button
           type="button"
-          aria-label={`${name}, ${ago(e.at, now)}, ${e.device}${e.this_device ? ', this device' : ', from another device'}`}
+          aria-label={`${name}, ${ago(e.at, now)}, ${e.how === 'link' ? 'through a shared link, ' : ''}${e.device}${e.this_device ? ', this device' : ', from another device'}`}
           onClick={() => openDetails({ id: e.file })}
           className="flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-control px-1 py-2 text-left text-text transition-colors duration-150 ease-out hover:bg-glass-hover"
         >
@@ -34,7 +34,8 @@ function Row({ e, name, kind, now }: { e: RecentDownload; name: string; kind: Pa
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="t-label v-clip">{name}</span>
             <span className="v-row-meta v-clip">
-              {ago(e.at, now)} · {e.device}
+              {ago(e.at, now)} · {e.how === 'link' ? 'Shared link · ' : ''}
+              {e.device}
             </span>
           </span>
           {e.this_device ? null : <OtherDeviceDot className="mr-2" />}

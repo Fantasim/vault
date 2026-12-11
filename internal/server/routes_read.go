@@ -17,12 +17,7 @@ func (s *Server) registerReadRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/downloads", s.authed(s.handleRecentDownloads))
 }
 
-// handleChunk serves one locked chunk (PROTOCOL.md 6.4).
-//
-// Reading to open something in the page goes through the disk cache: a hit is served from disk, a miss is fetched
-// from the backend and kept when the file is small enough (cache_max_file). A download (X-Vault-Intent: download)
-// is served from the cache when the chunk happens to be there, but never fills it and never refreshes it, so a 20 GB
-// download cannot push everyone else's chunks out.
+// handleChunk serves one locked chunk of the member's own file (PROTOCOL.md 6.4).
 func (s *Server) handleChunk(w http.ResponseWriter, r *http.Request) {
 	sess := sessionOf(r)
 	id := r.PathValue("id")
@@ -41,35 +36,42 @@ func (s *Server) handleChunk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	intent := r.Header.Get("X-Vault-Intent") == "download"
-	h := w.Header()
-	h.Set("Content-Type", "application/octet-stream")
-	h.Set("Content-Length", strconv.FormatInt(c.Size, 10))
 	if intent {
-		h.Set("Cache-Control", "no-store")
+		w.Header().Set("Cache-Control", "no-store")
 	} else {
-		h.Set("Cache-Control", "private, max-age=31536000, immutable")
+		w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	}
-
-	complete := false
-	switch {
-	case s.cache != nil && s.serveCached(w, c, !intent):
-		complete = true
-	case s.backend == nil:
-		apiError(w, http.StatusServiceUnavailable, "storage_down", "Couldn't reach where your files are kept. Try again.")
-		return
-	// A local-folder backend is already on this machine's disk: keeping a second copy in the cache gains nothing.
-	case !intent && s.cache != nil && (s.backend.Kind() != "dir" || s.cacheOnLocal || s.cfg.CacheLocal) && s.cache.Allowed(f.SizeCT):
-		complete = s.serveAndKeep(w, r, c)
-	default:
-		complete = s.serveFromBackend(w, r, c)
-	}
-	if !complete {
+	if !s.sendChunk(w, r, f, c, intent) {
 		return
 	}
 	via := r.Header.Get("X-Vault-Via")
 	if err := s.recordRead(r.Context(), served{sess: sess, file: f, idx: idx, size: c.Size, intent: intent, via: via,
 		ip: s.clientIP(r), device: DeviceLabel(r.UserAgent())}); err != nil {
 		s.log.Error("record read", "err", err, "req", requestID(r))
+	}
+}
+
+// sendChunk sends one locked chunk (the caller has set Cache-Control) and reports whether all of it went out.
+//
+// Reading to open something in the page goes through the disk cache: a hit is served from disk, a miss is fetched
+// from the backend and kept when the file is small enough (cache_max_file). A download (intent) is served from the
+// cache when the chunk happens to be there, but never fills it and never refreshes it, so a 20 GB download cannot
+// push everyone else's chunks out. Members and visitors of a shared link go through the same path.
+func (s *Server) sendChunk(w http.ResponseWriter, r *http.Request, f *store.File, c *store.Chunk, intent bool) bool {
+	h := w.Header()
+	h.Set("Content-Type", "application/octet-stream")
+	h.Set("Content-Length", strconv.FormatInt(c.Size, 10))
+	switch {
+	case s.cache != nil && s.serveCached(w, c, !intent):
+		return true
+	case s.backend == nil:
+		apiError(w, http.StatusServiceUnavailable, "storage_down", "Couldn't reach where your files are kept. Try again.")
+		return false
+	// A local-folder backend is already on this machine's disk: keeping a second copy in the cache gains nothing.
+	case !intent && s.cache != nil && (s.backend.Kind() != "dir" || s.cacheOnLocal || s.cfg.CacheLocal) && s.cache.Allowed(f.SizeCT):
+		return s.serveAndKeep(w, r, c)
+	default:
+		return s.serveFromBackend(w, r, c)
 	}
 }
 

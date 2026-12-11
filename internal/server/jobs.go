@@ -30,6 +30,7 @@ func (s *Server) Jobs() []Job {
 			return nil
 		}},
 		{Name: "sweep-reads", Every: 10 * time.Minute, Run: func(context.Context) error { s.reads.Sweep(); return nil }},
+		{Name: "shares", Every: time.Minute, Run: func(ctx context.Context) error { _, err := s.EndShares(ctx); return err }},
 	}
 }
 
@@ -131,6 +132,16 @@ func (s *Server) DrainDeletes(ctx context.Context) (done, failed int, err error)
 		s.log.Info("storage deletes", "deleted", done, "failed", failed)
 	}
 	return done, failed, nil
+}
+
+// EndShares forgets the rows of shared links that ran out and deletes the links that ended (stopped or run out) more
+// than 30 days ago (PROTOCOL.md 6.6). It returns how many links were deleted.
+func (s *Server) EndShares(ctx context.Context) (int64, error) {
+	n, err := s.st.EndShares(ctx, s.now().UnixMilli())
+	if n > 0 {
+		s.log.Info("ended shared links deleted", "count", n)
+	}
+	return n, err
 }
 
 // ExpireUploads deletes unfinished uploads not touched for 7 days.

@@ -168,9 +168,20 @@ type world struct {
 
 // testClock is the server's clock in tests: real time plus an offset the test sets. It is installed before the
 // first request and only ever changed through its atomic offset, so handlers still finishing never race with it.
-type testClock struct{ off atomic.Int64 }
+type testClock struct {
+	off   atomic.Int64
+	fixed atomic.Int64 // Unix ms the clock stands still at (0 = it runs)
+}
 
-func (c *testClock) Now() time.Time { return time.Now().Add(time.Duration(c.off.Load())) }
+func (c *testClock) Now() time.Time {
+	if ms := c.fixed.Load(); ms != 0 {
+		return time.UnixMilli(ms)
+	}
+	return time.Now().Add(time.Duration(c.off.Load()))
+}
+
+// At stops the clock at a Unix millisecond (0 lets it run again), for checks to the exact millisecond.
+func (c *testClock) At(ms int64) { c.fixed.Store(ms) }
 
 // Set moves the clock to real time plus d.
 func (c *testClock) Set(d time.Duration) { c.off.Store(int64(d)) }

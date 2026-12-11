@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Check, Download, Folder, FolderInput, FolderPlus, Info, Pencil, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Download, Folder, FolderInput, FolderPlus, Info, Pencil, Share2, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { messageFor } from '@/lib/api'
 import { nameProblem } from '@/lib/names'
@@ -13,6 +13,7 @@ import { useAllFolders } from '@/features/library/hooks'
 import { openDetails } from '@/features/details/store'
 import type { LibFolder } from '@/features/library/types'
 import { useUi } from '@/lib/state'
+import { openShare } from '@/features/share/store'
 import { askClash, closeDialog, openDialog, useDialogs, type Item } from './dialogs-store'
 import { describeCount, downloadItems, moveWithUndo, trashWithUndo } from './actions'
 import { FileChip } from './ItemViews'
@@ -565,6 +566,11 @@ function ActionsSheet({ item }: { item: Item }) {
   const rows: { label: string; icon: React.ReactNode; onClick: () => void; danger?: boolean }[] = []
   if (isFile) rows.push({ label: 'Details', icon: <Info size={24} aria-hidden="true" />, onClick: act(() => openDetails(item.file)) })
   rows.push({ label: 'Download', icon: <Download size={24} aria-hidden="true" />, onClick: act(() => void downloadItems(isFile ? [item.file] : [], isFile ? [] : [item.folder])) })
+  rows.push({
+    label: 'Share',
+    icon: <Share2 size={24} aria-hidden="true" />,
+    onClick: act(() => openShare(isFile ? { kind: 'file', id: item.file.id } : { kind: 'folder', id: item.folder.id })),
+  })
   rows.push({ label: 'Move to…', icon: <FolderInput size={24} aria-hidden="true" />, onClick: act(() => openDialog({ type: 'move', ...ids })) })
   rows.push({ label: 'Rename', icon: <Pencil size={24} aria-hidden="true" />, onClick: act(() => openDialog({ type: 'rename', item })) })
   rows.push({ label: 'Delete', danger: true, icon: <Trash2 size={24} aria-hidden="true" />, onClick: act(() => openDialog({ type: 'delete', ...ids })) })

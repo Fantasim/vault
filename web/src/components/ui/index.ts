@@ -6,7 +6,7 @@
  *  actions     Button (primary | glass | quiet | danger | warn | link; md sm lg inline; render, loading, tip),
  *              IconButton (glass | quiet | active | gold | danger | primary; md | phone; always aria-label + tooltip),
  *              Menu, Tip (name of an action), HoverTip (details on hover, focus, tap), Help (the (i) popover)
- *  forms       Field, Input, TextField, PasswordField (key + eye), StrengthMeter (5 segments), Checkbox,
+ *  forms       Field, Input, TextField, PasswordField (key + eye), StrengthMeter (5 segments), Checkbox, Switch,
  *              Segmented, RadioCards
  *  overlays    Dialog (fixed, size; bottom sheet on a phone), Sheet, Banner (neutral | gold | warn | danger), Toaster + toast
  *  data        Ring (one percentage, the amount in a tooltip; progress or data colours), StackBar (one pill, parts 1..5),
@@ -23,6 +23,7 @@ export { Field, Input, TextField, type InputProps, type TextFieldProps } from '.
 export { PasswordField, type PasswordFieldProps } from './password-field'
 export { StrengthMeter, STRENGTH_LABELS, type StrengthLevel, type StrengthResult } from './strength-meter'
 export { Checkbox, RadioCards, Segmented, type ChoiceOption } from './choices'
+export { Switch } from './switch'
 export { Dialog, Sheet, type DialogProps } from './dialog'
 export { Menu, type MenuEntry } from './menu'
 export { Tip, HoverTip, PortalContainer, TooltipProvider } from './tooltip'

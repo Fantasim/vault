@@ -30,7 +30,8 @@ export function pad64(bytes: Uint8Array): Bytes {
   return out
 }
 
-function aad(kind: string, ...parts: (string | number)[]): Bytes {
+/** The AAD of a sealed piece: "vault/v1/<kind>|part|part...". Shared with share.ts (PROTOCOL 4.6). */
+export function aad(kind: string, ...parts: (string | number)[]): Bytes {
   return toBytes(enc.encode(['vault/v1/' + kind, ...parts].join('|')))
 }
 
@@ -44,13 +45,14 @@ async function sealParts(key: CryptoKey, plain: Uint8Array, additionalData: Byte
   return { iv, ct }
 }
 
-/** Small sealed things (names, keys, thumbnails) are one contiguous `iv || ct`. */
-async function seal(key: CryptoKey, plain: Uint8Array, additionalData: Bytes): Promise<Bytes> {
+/** Small sealed things (names, keys, thumbnails) are one contiguous `iv || ct`. Shared with share.ts (PROTOCOL 4.6). */
+export async function seal(key: CryptoKey, plain: Uint8Array, additionalData: Bytes): Promise<Bytes> {
   const { iv, ct } = await sealParts(key, plain, additionalData)
   return concat(iv, ct)
 }
 
-async function open(key: CryptoKey, sealed: Uint8Array, additionalData: Bytes): Promise<Bytes> {
+/** Opens iv || AES-GCM; throws `corrupt` when anything was changed. */
+export async function open(key: CryptoKey, sealed: Uint8Array, additionalData: Bytes): Promise<Bytes> {
   if (sealed.length < OVERHEAD) throw new VaultCryptoError('corrupt', 'This item is too short to be valid.')
   try {
     // A view of the sealed bytes, and the fresh buffer decrypt returns, are used as they are: two 4 MiB copies fewer

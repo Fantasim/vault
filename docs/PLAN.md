@@ -212,10 +212,11 @@ Making photos and videos smaller first can cut the volume a lot. An import tool 
 ## 6b. Security: quantum computers and the password
 
 **Files are post-quantum safe by design.** Quantum computers break public-key cryptography (RSA, elliptic curves);
-the vault uses none, since there is no sharing. Everything is symmetric: AES-256-GCM with random 256-bit keys
+the vault uses none: sharing by link, added on 11 Dec 2026 (PROTOCOL 4.6), is symmetric too, its key travels inside
+the link. Everything is symmetric: AES-256-GCM with random 256-bit keys
 (Grover's algorithm at best halves it to ≈128 bits, still the quantum-safe bar; NSA CNSA 2.0 requires AES-256 for
-this reason), HKDF and HMAC in their SHA-512 versions (free, matches CNSA 2.0), and PBKDF2. If sharing ever comes,
-it will use ML-KEM.
+this reason), HKDF and HMAC in their SHA-512 versions (free, matches CNSA 2.0), and PBKDF2. Sharing between accounts
+(no link to pass on) would need public keys, and would use ML-KEM.
 
 **In transit:** Chrome 131+, Firefox 132+ and Safari 26 already use hybrid post-quantum HTTPS (X25519 + ML-KEM).
 The server's nginx uses OpenSSL 3.0.13, which cannot, so connections fall back to classical. **Decided:** upgrade

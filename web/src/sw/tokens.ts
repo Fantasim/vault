@@ -8,6 +8,8 @@ export type StreamInfo = {
   chunks: number
   type: string
   name: string
+  /** A file of a shared link (PROTOCOL 4.6, 7): read through /api/s/<id>/... with the grant, without cookies. */
+  share?: { id: string; grant: string }
 }
 
 export const TOKEN_TTL_MS = 10 * 60 * 1000
@@ -46,9 +48,24 @@ export class TokenRegistry {
     this.entries.delete(token)
   }
 
-  /** Drops every registration (sign-out: the worker must not keep a member's file keys). */
+  /**
+   * Sign-out: drops every registration of the member (the worker must not keep a member's file keys). Those of a
+   * shared link stay: they hold no key of the member's, and a visitor page may be open in another tab.
+   */
   clear(): void {
-    this.entries.clear()
+    for (const [k, e] of this.entries) if (!e.info.share) this.entries.delete(k)
+  }
+
+  /** A shared link's page renewed its grant: every registration of that share reads with the new one. */
+  setGrant(shareId: string, grant: string): number {
+    let n = 0
+    for (const e of this.entries.values()) {
+      if (e.info.share?.id === shareId) {
+        e.info = { ...e.info, share: { id: shareId, grant } }
+        n++
+      }
+    }
+    return n
   }
 
   sweep(): void {

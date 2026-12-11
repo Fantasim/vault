@@ -75,8 +75,11 @@ export const EXTRA_ICON: Record<Extra['icon'], LucideIcon> = {
   items: List,
 }
 
+/** What protects a file that a link of the member still opens (the file itself, or a folder above it). */
+export const SHARED_PROTECTION = 'Sealed, you and people with the link'
+
 /** The facts of the details panel, as the boards list them: icon plus one value each. */
-export function fileFacts(file: LibFile, folderPath: string[], extra: Extra | null): FactRow[] {
+export function fileFacts(file: LibFile, folderPath: string[], extra: Extra | null, shared = false): FactRow[] {
   const rows: FactRow[] = []
   const date = file.taken ?? file.mtime
   const sized = Boolean(file.w && file.h)
@@ -98,6 +101,6 @@ export function fileFacts(file: LibFile, folderPath: string[], extra: Extra | nu
     value: folderPath[folderPath.length - 1] ?? 'My files',
     title: ['My files', ...folderPath].join(' › '),
   })
-  rows.push({ key: 'sealed', icon: Shield, label: 'Protection', value: 'Sealed, only you' })
+  rows.push({ key: 'sealed', icon: Shield, label: 'Protection', value: shared ? SHARED_PROTECTION : 'Sealed, only you' })
   return rows
 }

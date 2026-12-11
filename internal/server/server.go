@@ -53,6 +53,7 @@ type Server struct {
 	jsonLimit atomic.Int64 // nanoseconds a JSON request may take to arrive and be answered (tests shorten it)
 	reads     *readTracker
 	thumbsDir string
+	grantKey  []byte // signs the grants of shared links (derived from VAULT_SECRET)
 	thumbSize thumbSizeCache
 
 	// Version of the running build, sent to pages so an open app can tell it is out of date and reload.
@@ -60,10 +61,15 @@ type Server struct {
 }
 
 // New builds the server. static is the embedded frontend (its root holds index.html; it may be empty before the
-// first web build). backend and ca may be nil in tests that do not touch files.
-func New(cfg config.Config, st *store.Store, be storage.Backend, ca *cache.Cache, static fs.FS, log *slog.Logger) *Server {
+// first web build). backend and ca may be nil in tests that do not touch files. It fails only when a key cannot be
+// derived from the configuration.
+func New(cfg config.Config, st *store.Store, be storage.Backend, ca *cache.Cache, static fs.FS, log *slog.Logger) (*Server, error) {
+	gk, err := grantKeyFrom(cfg.Secret)
+	if err != nil {
+		return nil, err
+	}
 	s := &Server{cfg: cfg, st: st, backend: be, cache: ca, log: log, rate: newIPRates(),
-		now: time.Now, thumbsDir: filepath.Join(cfg.DataDir, "thumbs")}
+		now: time.Now, thumbsDir: filepath.Join(cfg.DataDir, "thumbs"), grantKey: gk}
 	s.jsonLimit.Store(int64(30 * time.Second))
 	s.reads = newReadTracker(func() time.Time { return s.now() })
 	site, err := loadStatic(static)
@@ -71,7 +77,7 @@ func New(cfg config.Config, st *store.Store, be storage.Backend, ca *cache.Cache
 		log.Warn("frontend not loaded", "err", err)
 	}
 	s.static = site
-	return s
+	return s, nil
 }
 
 type ctxKey int
@@ -91,6 +97,7 @@ func (s *Server) Handler() http.Handler {
 	s.registerAuthRoutes(mux)
 	s.registerFileRoutes(mux)
 	s.registerAdminRoutes(mux)
+	s.registerShareRoutes(mux)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
 		apiError(w, http.StatusNotFound, "not_found", "Unknown address.")
 	})
@@ -113,8 +120,8 @@ func (s *Server) deadlines(next http.Handler) http.Handler {
 			read, write = 5*time.Minute, time.Minute
 		case strings.Contains(p, "/chunks/"):
 			write = 5 * time.Minute
-		case p == "/api/index":
-			write = 3 * time.Minute
+		case p == "/api/index" || (strings.HasPrefix(p, "/api/s/") && strings.HasSuffix(p, "/open")):
+			write = 3 * time.Minute // a long list (a shared folder lists up to 20 000 files)
 		case !strings.HasPrefix(p, "/api/"):
 			write = 2 * time.Minute // the biggest app files (PDF.js worker, HEIC decoder) are over a megabyte
 		}
@@ -134,7 +141,7 @@ func (s *Server) recoverer(next http.Handler) http.Handler {
 				if v == http.ErrAbortHandler {
 					panic(v)
 				}
-				s.log.Error("panic in handler", "path", r.URL.Path, "panic", fmt.Sprint(v), "req", requestID(r))
+				s.log.Error("panic in handler", "path", logPath(r.URL.Path), "panic", fmt.Sprint(v), "req", requestID(r))
 				apiError(w, http.StatusInternalServerError, "internal", "Something went wrong on the server.")
 			}
 		}()
@@ -185,8 +192,8 @@ func (w *statusWriter) ReadFrom(r io.Reader) (int64, error) {
 
 func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
-// requestLog gives every request an id and logs one line when it ends: method, path (no query string), status,
-// size, time, client address and the id. Never bodies, cookies, tokens or the query.
+// requestLog gives every request an id and logs one line when it ends: method, path (no query string, and no share
+// id: see logPath), status, size, time, client address and the id. Never bodies, cookies, tokens or the query.
 func (s *Server) requestLog(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := store.RandHex(6)
@@ -197,9 +204,24 @@ func (s *Server) requestLog(next http.Handler) http.Handler {
 		if r.URL.Path == "/healthz" {
 			return
 		}
-		s.log.Info("request", "method", r.Method, "path", r.URL.Path, "status", sw.status, "bytes", sw.bytes,
+		s.log.Info("request", "method", r.Method, "path", logPath(r.URL.Path), "status", sw.status, "bytes", sw.bytes,
 			"ms", time.Since(start).Milliseconds(), "ip", logIP(s.clientIP(r)), "req", id)
 	})
+}
+
+// logPath is the path as the log may show it. A shared link's id is in its path (/s/<id>, /api/s/<id>/..., and the
+// member's /api/shares/<id>/...) and, with the secret after the #, opens what it shares: the log keeps only "/s/…",
+// "/api/s/…" and "/api/shares/…".
+func logPath(p string) string {
+	switch {
+	case strings.HasPrefix(p, "/api/s/"):
+		return "/api/s/…"
+	case strings.HasPrefix(p, "/api/shares/"):
+		return "/api/shares/…"
+	case strings.HasPrefix(p, "/s/"):
+		return "/s/…"
+	}
+	return p
 }
 
 func requestID(r *http.Request) string {

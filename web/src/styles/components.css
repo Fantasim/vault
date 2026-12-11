@@ -12,11 +12,11 @@
  *              .v-iconbtn (--sm --quiet --active --gold --danger --primary)
  *   hints      .v-tip
  *   fields     .v-field .v-label .v-input (--search) .v-hint (--error) .v-strength (--weak --fair --full)
- *   choices    .v-seg .v-box .v-choice
+ *   choices    .v-seg .v-box .v-switch .v-choice
  *   identity   .v-mark .v-avatar
  *   navigation .v-rail .v-rail-item .v-dot .v-tabbar .v-tab .v-add .v-dock .v-dock-fade .v-page-title
  *   overlays   .v-dialog (--lg --xl --fixed --sheet) .v-grab .v-actions .v-menu .v-toast .v-banner (--gold --warn --danger)
- *   tiles      .v-folder .v-tile (--file) .v-tile-name .v-badge .v-row .v-chip (--gold)
+ *   tiles      .v-folder .v-tile (--file) .v-tile-name .v-badge .v-shared (--over) .v-row .v-chip (--gold)
  *   facts      .v-fact .v-sealed .v-sealed-line .v-space
  *   charts     .v-ring-* .v-legend .v-stack (k1..k5) .v-bars .v-axis .v-progress
  *   trust      .v-trust .v-node (--key) .v-dash
@@ -491,6 +491,43 @@
   .v-box[data-disabled] {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+  /* Switch (Base UI: a span with role switch and a thumb): off is the track, on is the white (or ink) fill. */
+  .v-switch {
+    position: relative;
+    width: 52px;
+    height: 32px;
+    flex: none;
+    padding: 0;
+    border-radius: 999px;
+    border: 1.5px solid var(--control-border);
+    background: var(--track);
+    cursor: pointer;
+    transition:
+      background-color 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+  .v-switch[data-checked] {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+  .v-switch[data-disabled] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .v-switch-thumb {
+    position: absolute;
+    top: 2.5px;
+    left: 2.5px;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--text);
+    transition: transform 150ms ease-out;
+  }
+  .v-switch[data-checked] .v-switch-thumb {
+    transform: translateX(20px);
+    background: var(--on-primary);
   }
 
   /* A radio shown as a card (the "make smaller" levels, a photo setting). The chosen one wears the gold ring. */
@@ -998,6 +1035,29 @@
   }
   .v-folder-top svg {
     color: var(--gold);
+  }
+  /* The mark of an item shared by a link that still works: small, round and neutral (never gold). */
+  .v-shared {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-full);
+    background: var(--glass-active);
+    border: 1px solid var(--hairline);
+    color: var(--text);
+  }
+  .v-shared--over {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    z-index: 1;
+    pointer-events: none;
+    background: rgb(7 8 9 / 0.6);
+    border-color: rgb(255 255 255 / 0.16);
+    color: #fff;
   }
   .v-folder-count {
     font: 500 20px/1 var(--font-display);

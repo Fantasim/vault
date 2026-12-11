@@ -205,7 +205,7 @@ expired; the file has a row in the share; the file is not in the bin and not pur
 still lies under the shared folder (the server knows how folders nest), with no folder in between in the bin. So
 moving a file out of a shared folder, or deleting it, ends its sharing at once, even before the member's browser has
 tidied the rows. Trashing or purging the shared file or folder itself ends the share (restoring from the bin brings it back
-while the share still stands).
+while the share still stands; purging it stops the share for good).
 
 **Keeping a folder share up to date:** only the member's browser can wrap a `fileKey`. Whenever it is open and its
 index changes, it compares each of its folder shares with what is under the folder and sends the missing rows (new
@@ -397,11 +397,11 @@ For the member (session needed; `404` for a share that is not theirs):
 
 | Call | Body | Result |
 |---|---|---|
-| `POST /api/shares` | `{id, kind: "file"\|"folder", root, auth, salt?, title, owner_wrap, expires_at?, items:[{file,key_wrap,meta}]}` | `201 share`. `auth` = `s_auth`; `salt` only with a password; `expires_at` (ms) at most 365 days ahead, or absent for no end; at most 500 `items` per call (a larger folder sends the rest with `PUT ...items`). `400 bad_request` (a file that is not the member's, not under `root`, or in the bin), `409 exists`, `409 too_many` (more than 200 shares that still stand, or more than 20 000 files in one share) |
+| `POST /api/shares` | `{id, kind: "file"\|"folder", root, auth, salt?, title, owner_wrap, expires_at?, items:[{file,key_wrap,meta}]}` | `201 share`. `auth` = `s_auth`; `salt` only with a password (and then `owner_wrap` holds 64 bytes, else 32); `expires_at` (ms) in the future and at most 365 days ahead, or absent for no end; at most 500 `items` per call (a larger folder sends the rest with `PUT ...items`); a file share holds one row, the shared file's. `400 bad_request` (a shared item or a file that is not the member's, not ready, not under `root`, or in the bin), `409 exists`, `409 too_many` (more than 200 shares that still stand, or more than 20 000 files in one share) |
 | `GET /api/shares` | | `[share]`, newest first, the stopped and expired ones of the last 30 days included |
 | `GET /api/shares/{id}` | | `share` plus `items:[file ids]` (so the browser can tell what is missing) |
-| `PUT /api/shares/{id}/items` | `{add:[{file,key_wrap,meta}], remove:[file ids], title?}` | `204`. At most 500 of each per call. Same checks as at creation |
-| `DELETE /api/shares/{id}` | | `204`: stopped, at once and for good (a stopped share cannot be started again; make a new link) |
+| `PUT /api/shares/{id}/items` | `{add:[{file,key_wrap,meta}], remove:[file ids], title?}` | `204`. At most 500 of each per call; a row that exists is replaced. Same checks as at creation. `409 ended` when the share was stopped or has run out |
+| `DELETE /api/shares/{id}` | | `204`: stopped, at once and for good (a stopped share cannot be started again; make a new link). The server forgets its rows (`key_wrap_s`, `meta_s`) at once, and those of a share that ran out within the minute; `files` then counts the rows it had |
 
 `share` = `{id, kind, root, title, owner_wrap, has_password, salt?, created_at, expires_at?, stopped_at?, files (count), opens (count), last_open?: {at, device, ip}, sent (bytes served through it)}`.
 Changing the password of the account does not touch shares. A paused member can share (it is reading).
@@ -411,19 +411,24 @@ For anyone with the link (**no session**; every answer for a share that is unkno
 | Call | Body | Result |
 |---|---|---|
 | `GET /api/s/{id}` | | `{kind, has_password, salt?}` |
-| `POST /api/s/{id}/open` | `{auth}` | `200 {grant, grant_expires_at, kind, title, expires_at?, items:[{file, size (size_ct), chunks, ext, kind, thumb (bool), key_wrap, meta}]}`. `401 bad_share_proof` for a wrong `auth`, counted like a failed sign-in per IP **and** per share (5 free, then locks of 1, 2, 4... minutes, at most 1 h per share so a stranger cannot lock a link for long); `429 slow_down` |
+| `POST /api/s/{id}/open` | `{auth}` | `200 {grant, grant_expires_at, kind, title, expires_at?, items:[{file, size (size_ct), chunks, ext, kind, thumb (bool), key_wrap, meta}]}`: only the files that pass the checks of 4.6 now. `401 bad_share_proof` with `{tries_left}` (as sign-in) for a wrong `auth`, counted like a failed sign-in per IP **and** per share (5 free, then locks of 1, 2, 4... minutes, at most 1 h per share so a stranger cannot lock a link for long); an unknown, stopped or expired share counts against the IP only (no counter is made for it); `429 slow_down` |
 | `GET /api/s/{id}/files/{file}/chunks/{i}` | | the encrypted chunk, as 6.4 (`X-Vault-Intent: download` marks a save) |
 | `GET /api/s/{id}/files/{file}/thumb` | | the encrypted thumbnail, `404` if none |
 
-The two reads need the header `X-Vault-Share: <grant>`. A **grant** is `b64u(expires_at_ms(8 bytes) || HMAC-SHA-256(server key for grants, "vault/v1/grant|" + share_id + "|" + expires_at_ms))`,
-valid 60 minutes, for that share only; the page asks for a new one with `open` when it runs out. The server keeps no
-list of grants: every read checks the grant and then the share and the file as in 4.6, so stopping a share ends
-its grants too. The server key for grants is derived from `VAULT_SECRET` (HKDF, info `vault/v1/grants`).
+The two reads need the header `X-Vault-Share: <grant>`. A **grant** is `b64u(expires_at_ms(8 bytes, big-endian) || HMAC-SHA-256(server key for grants, "vault/v1/grant|" + share_id + "|" + expires_at_ms))`
+(`expires_at_ms` in decimal in the MAC), valid 60 minutes and never past the share's own end, for that share only; the
+page asks for a new one with `open` when it runs out. The server keeps no list of grants: every read checks the grant
+and then the share and the file as in 4.6, so stopping a share ends its grants too. The server key for grants is derived
+from `VAULT_SECRET` (HKDF-SHA-256, empty salt, info `vault/v1/grants`). A read with no grant, or a damaged, forged or
+expired one, answers `401 bad_grant`; with a good grant, `404 bad_share` when the share no longer stands, `404 not_found`
+when it stands but the file can no longer be read through it. Reads are sent with `Cache-Control: no-store`, so a
+stopped share is never read again from a browser's cache.
 
 Each successful `open` adds to the share's `opens` and sets `last_open` (`device` from the User-Agent, `ip`), and the
 last 10 opens are kept for the member (`GET /api/shares/{id}` returns them as `opens_list:[{at, device, ip}]`). Reads
 through a share add to the file's download history with `how = "link"` (one entry per grant and file, same rules as
-6.4) and to the share's `sent`. Share reads go through the cache like a member's (opening fills it, saving does not).
+6.4, with the visitor's `device` and `ip`, no session, so never "This device") and to the share's `sent` (chunks and
+thumbnails). Share reads go through the cache like a member's (opening fills it, saving does not).
 Rate limits: the public routes have their own buckets per IP (and the open route its locks, above); a share cannot be
 listed, searched or guessed: its id has 128 random bits.
 
@@ -444,8 +449,10 @@ Previews and downloads go through the service worker, so a file is never held wh
 - For a visitor of a shared link (4.6) the page registers files the same way with `{share: share_id, grant}` added: the
   worker then fetches `/api/s/<share_id>/files/<file>/chunks/<i>` with the `X-Vault-Share` header. The page renews the
   grant in the worker before it runs out.
-- `{op:'clear-all'}` (no token): the worker forgets every registration and every unlocked chunk. The page sends it, and
-  stops all renew timers, whenever the device is wiped: sign-out, a `401`, or a different member signing in.
+- `{op:'clear-all'}` (no token): the worker forgets every registration of the member and every unlocked chunk. The page
+  sends it, and stops all renew timers, whenever the device is wiped: sign-out, a `401`, or a different member signing
+  in. Registrations of a shared link stay (they hold no key of the member's), so a visitor page open in another tab
+  only fetches its chunks again.
 - File names put into addresses and headers are first repaired (`toWellFormed`), because a lone surrogate would make
   `encodeURIComponent` throw.
 
@@ -460,6 +467,7 @@ Previews and downloads go through the service worker, so a file is never held wh
 - Admin routes check `admin` from the session, not from the request.
 - Never log request bodies, proofs, tokens, cookies, query strings, file names (the server has none) or full IPs in the
   access log: addresses there are shortened to IPv4 /24 and IPv6 /48; only brute-force records name the whole address.
+  Share ids are in paths: the access log writes `/s/…`, `/api/s/…` and `/api/shares/…` instead.
 - Every request has its own read and write deadline (30 s for JSON routes; minutes for chunk transfers; the index and
   static files a little more), set with `http.ResponseController` on top of the server-wide limits.
 - The data folder is created `0700`, an existing one is chmod-ed to `0700` at start, and the process runs with

@@ -11,6 +11,7 @@ import { moveWithUndo } from './actions'
 import { FilesDialogs } from './FilesDialogs'
 import { openDialog } from './dialogs-store'
 import { DRAG_TYPE } from './ItemViews'
+import { ShareHost } from '@/features/share/ShareHost'
 
 /**
  * Mounted once in the app shell: starts the member's file list as soon as the keys are on this device, and holds the
@@ -32,6 +33,7 @@ export function FilesHosts() {
       <DownloadsPanel />
       <DetailsHost />
       <FilesDialogs />
+      <ShareHost />
     </>
   )
 }

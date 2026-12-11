@@ -1,10 +1,11 @@
-import { Download, Ellipsis, FolderInput, ListChecks, Trash2, X } from 'lucide-react'
+import { Download, Ellipsis, FolderInput, ListChecks, Share2, Trash2, X } from 'lucide-react'
 import { useEffect } from 'react'
 import { IconButton } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import { useUi } from '@/lib/state'
 import { downloadItems, selectedItems } from './actions'
 import { openDialog } from './dialogs-store'
+import { openShare } from '@/features/share/store'
 
 function useBulk() {
   const select = useUi((s) => s.selectMany)
@@ -20,6 +21,12 @@ function useBulk() {
     remove: () => {
       const s = selectedItems()
       openDialog({ type: 'delete', files: s.files.map((f) => f.id), folders: s.folders.map((f) => f.id) })
+    },
+    /** Share is for one item at a time (a link opens one file or one folder). */
+    share: () => {
+      const s = selectedItems()
+      if (s.files.length + s.folders.length !== 1) return
+      openShare(s.files[0] ? { kind: 'file', id: s.files[0].id } : { kind: 'folder', id: s.folders[0]!.id })
     },
     more: () => {
       const s = selectedItems()
@@ -49,6 +56,11 @@ export function SelectionBar({ order }: { order: string[] }) {
       <IconButton variant="quiet" aria-label="Download" onClick={bulk.download} tipSide="top">
         <Download size={24} aria-hidden="true" />
       </IconButton>
+      {selected.size === 1 ? (
+        <IconButton variant="quiet" aria-label="Share" onClick={bulk.share} tipSide="top">
+          <Share2 size={24} aria-hidden="true" />
+        </IconButton>
+      ) : null}
       <IconButton variant="quiet" aria-label="Move to…" onClick={bulk.move} tipSide="top">
         <FolderInput size={24} aria-hidden="true" />
       </IconButton>
@@ -113,6 +125,7 @@ export function PhoneSelectionBar() {
   return (
     <div role="toolbar" aria-label="Actions for selected items" className="v-dock v-tabbar v-float z-[var(--z-panel)] gap-1 px-2 md:hidden" style={{ bottom: 'var(--dock-clear)' }}>
       {act('Download', <Download size={22} aria-hidden="true" />, bulk.download)}
+      {count === 1 ? act('Share', <Share2 size={22} aria-hidden="true" />, bulk.share) : null}
       {act('Move to…', <FolderInput size={22} aria-hidden="true" />, bulk.move)}
       {act('Delete', <Trash2 size={22} aria-hidden="true" />, bulk.remove)}
       {count === 1 ? act('More', <Ellipsis size={22} aria-hidden="true" />, bulk.more) : null}
