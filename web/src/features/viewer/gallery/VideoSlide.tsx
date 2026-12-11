@@ -1,16 +1,61 @@
 import '@videojs/react/video/skin.css'
-import { Video, VideoPlayer, VideoSkin } from '@videojs/react/video'
-import { useEffect, useState } from 'react'
+import { BufferingIndicator, Container } from '@videojs/react'
+import { Video, VideoPlayer, usePlayer } from '@videojs/react/video'
+import { WifiOff } from 'lucide-react'
+import { useContext, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Spinner } from '@/components/ui'
 import type { LibFile } from '@/features/library/types'
 import * as lib from '../lib'
-import { CannotPlay, Opening, ProblemScreen } from '../Screens'
+import { CannotPlay, OpeningRing, ProblemScreen } from '../Screens'
 import { probeProblem, type OpenProblem } from '../errors'
 import { useFileStream } from '../useFileStream'
 import { useThumb } from '../useThumb'
+import { useIsPhone } from '@/lib/viewport'
+import { BigPlay, ControlsSlot, VideoControls, VideoKeys } from './VideoControls'
+
+function useOnline(): boolean {
+  const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
+  useEffect(() => {
+    const on = () => setOnline(true)
+    const off = () => setOnline(false)
+    window.addEventListener('online', on)
+    window.addEventListener('offline', off)
+    return () => {
+      window.removeEventListener('online', on)
+      window.removeEventListener('offline', off)
+    }
+  }, [])
+  return online
+}
+
+/** "Paused: no connection": when the network goes while the video waits for its next piece, it stops and says so. */
+function NoConnection() {
+  const online = useOnline()
+  const waiting = usePlayer((s) => s.waiting)
+  const store = usePlayer()
+  const shown = !online && waiting
+  useEffect(() => {
+    if (shown) store.pause()
+  }, [shown, store])
+  if (!shown) return null
+  return (
+    <>
+      <span className="vw-scrim" aria-hidden="true" />
+      <div className="v-toast v-float vw-offline" role="status">
+        <span className="flex text-warn">
+          <WifiOff size={22} strokeWidth={1.75} aria-hidden="true" />
+        </span>
+        Paused: no connection
+      </div>
+    </>
+  )
+}
 
 /**
  * A video through the file reader: starts at once and jumps anywhere, because only the pieces being watched are
- * fetched and unlocked. Only the current slide opens its stream.
+ * fetched and unlocked. Only the current slide opens its stream. Its controls are drawn in the floating bar (the
+ * slot), the picture, the big play button and the waiting ring in the stage.
  */
 export function VideoSlide({
   file,
@@ -26,6 +71,9 @@ export function VideoSlide({
   const stream = useFileStream(active ? file : undefined)
   const poster = useThumb(file)
   const [fault, setFault] = useState<'codec' | OpenProblem | null>(null)
+  const [natural, setNatural] = useState<number>()
+  const slot = useContext(ControlsSlot)
+  const phone = useIsPhone()
   const url = stream.status === 'ready' ? stream.stream.url : null
 
   useEffect(() => setFault(null), [file.id, active])
@@ -34,61 +82,83 @@ export function VideoSlide({
   }, [active, file])
 
   const box = { width: rect.width, height: rect.height }
+  const ratio = natural ?? (file.w && file.h ? file.w / file.h : 16 / 9)
   if (!active) {
     return (
-      <div className="flex items-center justify-center" style={box}>
-        {poster ? <img src={poster} alt="" aria-hidden="true" className="max-h-full max-w-full object-contain opacity-70" /> : null}
+      <div className="vw-fitbox" style={box}>
+        <div className="vw-fit" style={{ '--ar': ratio } as React.CSSProperties}>
+          {poster ? <img src={poster} alt="" aria-hidden="true" className="size-full object-cover opacity-70" onLoad={(e) => setNatural(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)} /> : null}
+        </div>
       </div>
     )
   }
   if (stream.status === 'error') {
     return (
-      <div className="overflow-auto" style={box}>
-        <ProblemScreen problem={stream.problem} onRetry={stream.retry} onDownload={onDownload} />
+      <div className="vw-msgbox v-glass" style={box}>
+        <ProblemScreen problem={stream.problem} onRetry={stream.retry} onDownload={onDownload} big />
       </div>
     )
   }
   if (fault) {
     return (
-      <div className="overflow-auto" style={box}>
-        {fault === 'codec' ? (
-          <CannotPlay onDownload={onDownload} size={file.size} />
-        ) : (
-          <ProblemScreen problem={fault} onRetry={() => (setFault(null), stream.retry())} onDownload={onDownload} />
-        )}
+      <div className="vw-msgbox v-glass" style={box}>
+        {fault === 'codec' ? <CannotPlay onDownload={onDownload} big /> : <ProblemScreen problem={fault} onRetry={() => (setFault(null), stream.retry())} onDownload={onDownload} big />}
       </div>
     )
   }
   if (!url) {
     return (
-      <div style={box}>
-        <Opening />
+      <div className="vw-fitbox" style={box}>
+        <div className="vw-fit" style={{ '--ar': ratio } as React.CSSProperties}>
+          {poster ? <img src={poster} alt="" aria-hidden="true" className="size-full scale-110 object-cover blur-xl" /> : null}
+          <OpeningRing label="Opening the video" />
+        </div>
       </div>
     )
   }
   return (
-    <div className="flex flex-col items-center justify-center gap-3 px-2" style={box}>
-      <div className="w-full max-w-5xl" style={{ maxHeight: rect.height - 56 }}>
-        <VideoPlayer>
-          <VideoSkin>
+    <VideoPlayer>
+      <div className="vw-fitbox" style={box}>
+        <Container className="vw-video">
+          <div className="vw-fit" style={{ '--ar': ratio } as React.CSSProperties}>
             <Video
               src={url}
               poster={poster}
               playsInline
               preload="metadata"
               aria-label={file.name}
+              onLoadedMetadata={(e) => {
+                const v = e.currentTarget
+                if (v.videoWidth && v.videoHeight) setNatural(v.videoWidth / v.videoHeight)
+              }}
               onError={() => {
                 // The element only says "failed": ask the file reader why (a damaged piece, no connection) or
                 // conclude this browser cannot play this encoding.
                 void probeProblem(url).then((p) => setFault(p === 'other' ? 'codec' : p))
               }}
             />
-          </VideoSkin>
-        </VideoPlayer>
+          </div>
+          <BigPlay />
+          <BufferingIndicator
+            className="vw-buffering"
+            render={(props, state) => (
+              <div {...props}>
+                {state.visible ? (
+                  <span className="vw-ring v-float" role="status" aria-label="Waiting for the next piece">
+                    <Spinner className="size-9 text-text" />
+                  </span>
+                ) : null}
+              </div>
+            )}
+          />
+          <NoConnection />
+          <div className="vw-fsbar v-viewerbar v-float">
+            <VideoControls compact />
+          </div>
+          <VideoKeys />
+        </Container>
       </div>
-      <p className="hidden text-small text-muted md:block">
-        Starts at once and jumps anywhere: Vault unlocks only the part you watch.
-      </p>
-    </div>
+      {slot ? createPortal(<VideoControls compact={phone} />, slot) : null}
+    </VideoPlayer>
   )
 }

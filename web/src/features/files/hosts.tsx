@@ -44,7 +44,7 @@ export function useSidebarDrop(): void {
   useEffect(() => {
     const target = (e: DragEvent) => (e.target as HTMLElement | null)?.closest?.('nav[aria-label="Main"] a[href="/"]') as HTMLElement | null
     const mine = (e: DragEvent) => Boolean(e.dataTransfer?.types.includes(DRAG_TYPE))
-    const hi = 'bg-mint-deep ring-2 ring-mint'.split(' ')
+    const hi = 'bg-gold-wash outline-2 outline-gold'.split(' ')
     const over = (e: DragEvent) => {
       const a = target(e)
       if (!a || !mine(e)) return

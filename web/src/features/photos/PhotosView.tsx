@@ -1,17 +1,25 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Check, Download, FolderInput, Image as ImageIcon, Play, Trash2, X } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Button, EmptyState, FileTile, Segmented, Skeleton, toast } from '@/components/ui'
+import { Check, Download, FolderInput, Image as ImageIcon, Play, Plus, Trash2, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Button, EmptyState, FileTile, HoverTip, IconButton, ScrollArea, Segmented, Skeleton, toast } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
-import { Page, PageHeader } from '@/components/page'
+import { Page, PageHeader, SealedLink } from '@/components/page'
+import { openDialog } from '@/features/files/dialogs-store'
+import { useIsPhone } from '@/lib/viewport'
 import type { LibFile } from '@/features/library/types'
+import { useMe } from '@/lib/api'
 import * as lib from '@/features/viewer/lib'
 import { useViewer } from '@/features/viewer/store'
 import { useThumb } from '@/features/viewer/useThumb'
 import { applyFilter, columnsFor, groupByMonth, toRows, type PhotoFilter } from './layout'
+import { MonthScrubber } from './MonthScrubber'
 
-const GAP = 4
-const HEADER_H = 64
+const GAP = 8
+/** A month heading row: the heading, 12 px under it, and 22 px above it (none above the first one). */
+const HEADER_H = 62
+const HEADER_FIRST_H = 40
+
+const headerHeight = (index: number) => (index === 0 ? HEADER_FIRST_H : HEADER_H)
 
 function clock(sec: number): string {
   const s = Math.round(sec)
@@ -21,6 +29,7 @@ function clock(sec: number): string {
 function Cell({
   file,
   size,
+  phone,
   selecting,
   selected,
   onOpen,
@@ -28,6 +37,7 @@ function Cell({
 }: {
   file: LibFile
   size: number
+  phone: boolean
   selecting: boolean
   selected: boolean
   onOpen: () => void
@@ -37,48 +47,48 @@ function Cell({
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const longPressed = useRef(false)
   return (
-    <div className="group relative overflow-hidden rounded-chip bg-raise" style={{ width: size, height: size }}>
-      <button
-        type="button"
-        aria-label={`${file.kind === 'video' ? 'Video' : 'Photo'} ${file.name}${selecting ? (selected ? ', selected' : '') : ''}`}
-        className="absolute inset-0"
-        onClick={() => {
-          if (longPressed.current) {
+    <div
+      className={cn('v-tile group shrink-0 rounded-control md:rounded-chip', selected && 'outline-2 outline-offset-3 outline-gold')}
+      style={{ width: size, height: size }}
+    >
+      {/* Tiles carry no text: the name shows on hover (a phone has no hover), a video shows its length. */}
+      <HoverTip content={file.name} disabled={phone}>
+        <button
+          type="button"
+          aria-label={`${file.kind === 'video' ? 'Video' : 'Photo'} ${file.name}${selecting ? (selected ? ', selected' : '') : ''}`}
+          className="absolute inset-0 rounded-[inherit] focus-visible:outline-offset-[-3px]"
+          onClick={() => {
+            if (longPressed.current) {
+              longPressed.current = false
+              return
+            }
+            if (selecting) onToggle()
+            else onOpen()
+          }}
+          onPointerDown={(e) => {
+            if (e.pointerType === 'mouse') return
             longPressed.current = false
-            return
-          }
-          if (selecting) onToggle()
-          else onOpen()
-        }}
-        onPointerDown={(e) => {
-          if (e.pointerType === 'mouse') return
-          longPressed.current = false
-          timer.current = setTimeout(() => {
-            longPressed.current = true
-            onToggle()
-          }, 450)
-        }}
-        onPointerUp={() => clearTimeout(timer.current)}
-        onPointerLeave={() => clearTimeout(timer.current)}
-        onPointerCancel={() => clearTimeout(timer.current)}
-        onContextMenu={(e) => {
-          if (longPressed.current) e.preventDefault()
-        }}
-      >
-        {url ? (
-          <img src={url} alt="" className={cn('size-full object-cover transition-transform', selected && 'scale-90 rounded-sm')} draggable={false} loading="lazy" />
-        ) : (
-          <FileTile kind={file.kind} ext={file.ext} size="fill" />
-        )}
-        {file.kind === 'video' ? (
-          <span className="absolute bottom-1 left-1 flex items-center gap-1 rounded-chip bg-bg/80 px-1.5 text-caption font-semibold tabular-nums">
-            <Play className="size-3 fill-current" aria-hidden="true" />
-            {file.dur ? clock(file.dur) : 'Video'}
-          </span>
-        ) : file.ext === 'heic' || file.ext === 'heif' ? (
-          <span className="absolute bottom-1 left-1 rounded-chip bg-bg/80 px-1.5 text-caption font-semibold">HEIC</span>
-        ) : null}
-      </button>
+            timer.current = setTimeout(() => {
+              longPressed.current = true
+              onToggle()
+            }, 450)
+          }}
+          onPointerUp={() => clearTimeout(timer.current)}
+          onPointerLeave={() => clearTimeout(timer.current)}
+          onPointerCancel={() => clearTimeout(timer.current)}
+          onContextMenu={(e) => {
+            if (longPressed.current) e.preventDefault()
+          }}
+        >
+          {url ? <img src={url} alt="" className="size-full object-cover" draggable={false} loading="lazy" /> : <FileTile kind={file.kind} size="fill" />}
+          {file.kind === 'video' ? (
+            <span className="v-badge">
+              <Play size={14} className="fill-current" aria-hidden="true" />
+              {file.dur ? clock(file.dur) : 'Video'}
+            </span>
+          ) : null}
+        </button>
+      </HoverTip>
       <button
         type="button"
         role="checkbox"
@@ -86,13 +96,77 @@ function Cell({
         aria-label={`Select ${file.name}`}
         onClick={onToggle}
         className={cn(
-          'absolute top-1 right-1 flex size-8 items-center justify-center rounded-full border-2 border-text/70 bg-bg/50',
-          selected && 'border-mint bg-mint text-ink',
+          'absolute top-1.5 right-1.5 flex size-9 items-center justify-center rounded-full',
           !selecting && !selected && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 max-md:hidden',
         )}
       >
-        {selected ? <Check className="size-4" strokeWidth={3} aria-hidden="true" /> : null}
+        <span
+          aria-hidden="true"
+          className={cn('flex size-7 items-center justify-center rounded-full', selected ? 'bg-gold text-bg' : 'border-2 border-text/70 bg-bg/40')}
+        >
+          {selected ? <Check size={16} strokeWidth={2.5} /> : null}
+        </span>
       </button>
+    </div>
+  )
+}
+
+/** What the member can do with the tiles they ticked: a floating bar over the grid (icons and tooltips on a computer, icon over a word on a phone). */
+function SelectionBar({
+  count,
+  phone,
+  onDownload,
+  onMove,
+  onDelete,
+  onClear,
+}: {
+  count: number
+  phone: boolean
+  onDownload: () => void
+  onMove: () => void
+  onDelete: () => void
+  onClear: () => void
+}) {
+  const label = <strong className="t-label whitespace-nowrap pr-2 tabular-nums">{count} selected</strong>
+  if (phone) {
+    return (
+      <div role="toolbar" aria-label="Selected photos" className="v-float absolute inset-x-0 bottom-3 z-[var(--z-raised)] flex h-[76px] items-center gap-1 rounded-panel pr-2 pl-4">
+        {label}
+        <button type="button" className="v-act" onClick={onDownload}>
+          <Download size={22} aria-hidden="true" />
+          Download
+        </button>
+        <button type="button" className="v-act" aria-label="Move to…" onClick={onMove}>
+          <FolderInput size={22} aria-hidden="true" />
+          Move
+        </button>
+        <button type="button" className="v-act" onClick={onDelete}>
+          <Trash2 size={22} aria-hidden="true" />
+          Delete
+        </button>
+        <IconButton variant="quiet" size="phone" aria-label="Clear selection" onClick={onClear}>
+          <X size={22} aria-hidden="true" />
+        </IconButton>
+      </div>
+    )
+  }
+  return (
+    <div role="toolbar" aria-label="Selected photos" className="v-viewerbar v-float absolute bottom-5 left-1/2 z-[var(--z-raised)] -translate-x-1/2 gap-1 pr-3 pl-5">
+      {label}
+      <span className="v-sep" />
+      <IconButton variant="quiet" aria-label="Download" tipSide="top" onClick={onDownload}>
+        <Download size={24} aria-hidden="true" />
+      </IconButton>
+      <IconButton variant="quiet" aria-label="Move to…" tipSide="top" onClick={onMove}>
+        <FolderInput size={24} aria-hidden="true" />
+      </IconButton>
+      <IconButton variant="quiet" aria-label="Delete" tipSide="top" onClick={onDelete}>
+        <Trash2 size={24} aria-hidden="true" />
+      </IconButton>
+      <span className="v-sep" />
+      <IconButton variant="quiet" aria-label="Clear selection" tipSide="top" onClick={onClear}>
+        <X size={24} aria-hidden="true" />
+      </IconButton>
     </div>
   )
 }
@@ -101,11 +175,13 @@ function Cell({
 export function PhotosView() {
   const library = lib.useLibrary()
   const all = lib.usePhotos()
+  const phone = useIsPhone()
+  const paused = Boolean(useMe().data?.disabled)
   const [filter, setFilter] = useState<PhotoFilter>('all')
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const host = useRef<HTMLDivElement>(null)
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(0)
-  const [margin, setMargin] = useState(0)
 
   // The All / Photos / Videos switch only means something when there are both kinds.
   const mixed = useMemo(() => {
@@ -123,17 +199,23 @@ export function PhotosView() {
   const ids = useMemo(() => files.map((f) => f.id), [files])
   const cols = columnsFor(width, GAP)
   const size = width > 0 ? Math.floor((width - GAP * (cols - 1)) / cols) : 120
-  const rows = useMemo(() => toRows(groupByMonth(files), cols), [files, cols])
-  const scroller = useCallback(() => document.getElementById('content'), [])
+  const groups = useMemo(() => groupByMonth(files), [files])
+  const rows = useMemo(() => toRows(groups, cols), [groups, cols])
+  // For the scrubber: the row of each month heading, and the month each row belongs to.
+  const { headRows, monthOfRow } = useMemo(() => {
+    const heads: number[] = []
+    const of: number[] = []
+    rows.forEach((r, i) => {
+      if (r.type === 'header') heads.push(i)
+      of.push(heads.length - 1)
+    })
+    return { headRows: heads, monthOfRow: of }
+  }, [rows])
 
   useLayoutEffect(() => {
     const el = host.current
     if (!el) return
-    const measure = () => {
-      setWidth(el.clientWidth)
-      const sc = document.getElementById('content')
-      if (sc) setMargin(el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop)
-    }
+    const measure = () => setWidth(el.clientWidth)
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
@@ -142,13 +224,13 @@ export function PhotosView() {
 
   const virt = useVirtualizer({
     count: rows.length,
-    getScrollElement: scroller,
-    estimateSize: (i) => (rows[i]?.type === 'header' ? HEADER_H : size + GAP),
+    getScrollElement: () => scroller,
+    estimateSize: (i) => (rows[i]?.type === 'header' ? headerHeight(i) : size + GAP),
     overscan: 6,
-    scrollMargin: margin,
     getItemKey: (i) => rows[i]!.key,
   })
   useEffect(() => virt.measure(), [size, cols, virt])
+  const month = Math.max(0, monthOfRow[virt.range?.startIndex ?? 0] ?? 0)
 
   const selecting = selected.size > 0
   const toggle = (id: string) =>
@@ -173,89 +255,111 @@ export function PhotosView() {
     }
   }
 
+  const filterSwitch = (className: string) => (
+    <Segmented
+      aria-label="Show"
+      className={className}
+      value={shownFilter}
+      onValueChange={(v) => {
+        setFilter(v)
+        setSelected(new Set())
+      }}
+      options={[
+        { value: 'all', label: 'All' },
+        { value: 'photos', label: 'Photos' },
+        { value: 'videos', label: 'Videos' },
+      ]}
+    />
+  )
+
   return (
-    <Page className="max-w-[88rem]">
+    <Page fill>
       <PageHeader
         title="Photos"
-        description="Newest first, from all your folders."
+        aside={phone || !mixed ? null : filterSwitch('ml-4')}
         actions={
-          !mixed ? null : (
-          <Segmented
-            aria-label="Show"
-            value={shownFilter}
-            onValueChange={(v) => {
-              setFilter(v)
-              setSelected(new Set())
-            }}
-            options={[
-              { value: 'all', label: 'All' },
-              { value: 'photos', label: 'Photos' },
-              { value: 'videos', label: 'Videos' },
-            ]}
-          />
-          )
+          <>
+            <SealedLink />
+            {phone ? null : (
+              <Button icon={<Plus size={20} strokeWidth={2.25} aria-hidden="true" />} disabled={paused} onClick={() => openDialog({ type: 'add' })}>
+                Add files
+              </Button>
+            )}
+          </>
         }
       />
-      {selecting ? (
-        <div role="toolbar" aria-label="Selected photos" className="sticky top-2 z-20 flex flex-wrap items-center gap-3 rounded-control border border-mint-line bg-mint-deep px-4 py-2.5">
-          <strong className="tabular-nums">{selected.size} selected</strong>
-          <Button size="sm" variant="secondary" icon={<Download className="size-4" aria-hidden="true" />} onClick={() => void lib.downloadMany(picked)}>
-            Download
-          </Button>
-          <Button size="sm" variant="secondary" icon={<FolderInput className="size-4" aria-hidden="true" />} onClick={() => lib.requestMove(picked.map((f) => f.id))}>
-            Move to…
-          </Button>
-          <Button size="sm" variant="danger" icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => void remove()}>
-            Delete
-          </Button>
-          <Button size="sm" variant="ghost" className="ml-auto" icon={<X className="size-4" aria-hidden="true" />} onClick={() => setSelected(new Set())}>
-            Clear
-          </Button>
-        </div>
-      ) : null}
-
-      {library.status === 'loading' && all.length === 0 ? (
-        <div className="grid grid-cols-3 gap-1 md:grid-cols-6" aria-hidden="true">
-          {Array.from({ length: 18 }, (_, i) => (
-            <Skeleton key={i} className="aspect-square" />
-          ))}
-        </div>
-      ) : files.length === 0 ? (
-        <EmptyState icon={<ImageIcon className="size-8" aria-hidden="true" />} title={all.length === 0 ? 'No photos yet' : shownFilter === 'photos' ? 'No photos' : 'No videos'}>
-          {all.length === 0 ? 'Photos and videos from all your folders appear here, newest first.' : 'Nothing of this kind yet.'}
-        </EmptyState>
-      ) : (
-        <div ref={host} className="relative w-full" style={{ height: virt.getTotalSize() }} data-testid="photos-grid">
-          {virt.getVirtualItems().map((v) => {
-            const row = rows[v.index]!
-            const top = v.start - virt.options.scrollMargin
-            return row.type === 'header' ? (
-              <h2
-                key={v.key}
-                className="absolute left-0 flex w-full items-end gap-2 pb-2 text-xl font-bold"
-                style={{ top, height: HEADER_H }}
-              >
-                {row.label}
-                <span className="text-base font-normal text-muted tabular-nums">· {row.count}</span>
-              </h2>
-            ) : (
-              <div key={v.key} className="absolute left-0 flex w-full" style={{ top, height: size + GAP, gap: GAP }}>
-                {row.files.map((f) => (
-                  <Cell
-                    key={f.id}
-                    file={f}
-                    size={size}
-                    selecting={selecting}
-                    selected={selected.has(f.id)}
-                    onToggle={() => toggle(f.id)}
-                    onOpen={() => useViewer.getState().open(ids, ids.indexOf(f.id))}
-                  />
-                ))}
+      {phone && mixed ? filterSwitch('w-full [&>*]:flex-1') : null}
+      <div className="relative flex min-h-0 flex-1 gap-5">
+        {library.status === 'loading' && all.length === 0 ? (
+          <div className="grid w-full grid-cols-3 content-start gap-2 md:grid-cols-8" aria-hidden="true">
+            {Array.from({ length: 24 }, (_, i) => (
+              <Skeleton key={i} className="aspect-square rounded-control md:rounded-chip" />
+            ))}
+          </div>
+        ) : files.length === 0 ? (
+          <EmptyState
+            className="w-full"
+            icon={<ImageIcon size={44} strokeWidth={1.25} aria-hidden="true" />}
+            title={all.length === 0 ? 'No photos yet' : shownFilter === 'photos' ? 'No photos' : 'No videos'}
+          >
+            {all.length === 0 ? 'Photos and videos from all your folders appear here, newest first.' : 'Nothing of this kind yet.'}
+          </EmptyState>
+        ) : (
+          <>
+            {/* Room around the grid (undone by the negative margins) for the selection outline and the tile shadows, which the scroll area would cut */}
+            <ScrollArea ref={setScroller} className="-mr-4 -ml-8 min-w-0 flex-1 pr-4 pb-24 pl-8">
+              <div ref={host} className="relative w-full" style={{ height: virt.getTotalSize() }} data-testid="photos-grid">
+                {virt.getVirtualItems().map((v) => {
+                  const row = rows[v.index]!
+                  return row.type === 'header' ? (
+                    <h2 key={v.key} className="absolute left-0 flex w-full items-end pb-3" style={{ top: v.start, height: headerHeight(v.index) }}>
+                      <span className="flex w-full items-baseline justify-between gap-3 md:justify-start">
+                        <span className="t-heading">{row.label}</span>
+                        <span className="text-small text-text-muted tabular-nums">{row.count}</span>
+                      </span>
+                    </h2>
+) : (
+                    <div key={v.key} className="absolute left-0 flex w-full" style={{ top: v.start, height: size + GAP, gap: GAP }}>
+                      {row.files.map((f) => (
+                        <Cell
+                          key={f.id}
+                          file={f}
+                          size={size}
+                          phone={phone}
+                          selecting={selecting}
+                          selected={selected.has(f.id)}
+                          onToggle={() => toggle(f.id)}
+                          onOpen={() => useViewer.getState().open(ids, ids.indexOf(f.id))}
+                        />
+                      ))}
+                    </div>
+                  )
+                })}
               </div>
-            )
-          })}
-        </div>
-      )}
+            </ScrollArea>
+            {phone ? null : (
+              <MonthScrubber
+                months={groups}
+                active={month}
+                onJump={(i) => {
+                  const row = headRows[i]
+                  if (row !== undefined) virt.scrollToIndex(row, { align: 'start' })
+                }}
+              />
+            )}
+          </>
+        )}
+        {selecting ? (
+          <SelectionBar
+            count={selected.size}
+            phone={phone}
+            onDownload={() => void lib.downloadMany(picked)}
+            onMove={() => lib.requestMove(picked.map((f) => f.id))}
+            onDelete={() => void remove()}
+            onClear={() => setSelected(new Set())}
+          />
+        ) : null}
+      </div>
     </Page>
   )
 }

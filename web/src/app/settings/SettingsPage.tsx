@@ -1,316 +1,290 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { Check } from 'lucide-react'
-import { signOut } from '@/app/auth/actions'
-import { formatBytes, percent } from '@/components/format'
+import { Link } from '@tanstack/react-router'
+import { ChevronRight, Download, Info, KeyRound, LogOut, Minimize2, QrCode, Sun } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { BackButton, Page, PageHeader, SealedLink } from '@/components/page'
 import { SpaceUsage } from '@/components/space-usage'
-import { Page, PageHeader } from '@/components/page'
-import {
-  Avatar,
-  Banner,
-  Button,
-  Dialog,
-  Help,
-  PasswordField,
-  Segmented,
-  SettingGroup,
-  SettingRow,
-  SpaceMeter,
-  StrengthMeter,
-  toast,
-} from '@/components/ui'
-import { ApiError, api, messageFor, qk, useMe, type Me } from '@/lib/api'
-import { changePassword, evaluatePassword, preparePasswordCheck, VaultCryptoError } from '@/lib/crypto'
-import { useCounts, useInstall, usePrefs, type SmallerPref } from '@/lib/state'
-import { IosInstallSheet } from '@/pwa/IosInstallSheet'
-import { useInstallMode } from '@/pwa/install'
-
-const SMALLER: { value: SmallerPref; label: string; 'aria-label': string }[] = [
-  { value: 'ask', label: 'Ask', 'aria-label': 'Ask each time' },
-  { value: 'keep', label: 'Keep originals', 'aria-label': 'Always keep originals' },
-  { value: 'smaller', label: 'Make smaller', 'aria-label': 'Always make smaller (High)' },
-]
-
-const SMALLER_SUB: Record<SmallerPref, string> = {
-  ask: 'Ask each time',
-  keep: 'Always keep originals',
-  smaller: 'Always make smaller (High)',
-}
+import { Avatar, Button, Card, Glass, Help, IconButton, RadioCards, ScrollArea, Segmented, SettingRow, Sheet, cn } from '@/components/ui'
+import { useIsPhone } from '@/lib/viewport'
+import { useMe, type Me } from '@/lib/api'
+import { useOnline, usePrefs } from '@/lib/state'
+import { DeviceLinkHost } from './DeviceLinkHost'
+import { useInstallFlow } from './InstallFlow'
+import { APPEARANCE, DEVICE_LINK_SUB, OFFLINE_SUB, PASSWORD_HELP, SMALLER, SMALLER_HELP, SMALLER_SUB } from './options'
+import { PasswordDialog } from './PasswordDialog'
+import { SignOutDialog } from './SignOutDialog'
+import { SpaceCard } from './SpaceCard'
 
 function memberSince(ms?: number): string {
   if (!ms) return ''
   return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-function AccountGroup({ me }: { me: Me }) {
+function who(me: Me): string {
   const since = memberSince(me.user.created_at)
-  return (
-    <SettingGroup title="Account">
-      <SettingRow
-        label={me.user.username}
-        sub={`${me.user.admin ? 'Admin' : 'Member'}${since ? ` · since ${since}` : ''}`}
-        control={<Avatar name={me.user.username} className="size-11 text-lg" />}
-        inline
-        className="[&>span>span:first-child]:capitalize"
-      />
-    </SettingGroup>
-  )
+  return `${me.user.admin ? 'Admin' : 'Member'}${since ? ` since ${since}` : ''}`
 }
 
-function SpaceGroup({ me }: { me: Me }) {
-  const bin = useCounts((s) => s.bin)
-  const left = me.quota === null ? null : Math.max(0, me.quota - me.used)
-  return (
-    <SettingGroup
-      title="Your space"
-      help={
-        <>
-          <p>
-            Includes {bin} {bin === 1 ? 'item' : 'items'} in Recently deleted ({formatBytes(me.bin)}), which still count
-            until they are gone.
-          </p>
-          {me.quota === null ? null : <p>Need more space? Ask Louis.</p>}
-        </>
-      }
-      helpLabel="About your space"
-    >
-      <div className="flex flex-col gap-3 px-5 py-4">
-        <SpaceUsage used={me.used} quota={me.quota} bin={me.bin} adding={me.adding ?? 0} large />
-        {left !== null ? (
-          <span className="text-small text-muted">
-            {formatBytes(left)} left · {percent(me.used, me.quota)} % used
-          </span>
-        ) : null}
-      </div>
-    </SettingGroup>
-  )
-}
+const ICON = { size: 24, 'aria-hidden': true } as const
+/** Rows of the computer's account card (three rows where the other cards have two) */
+const TIGHT = '!min-h-0 !py-1.5'
 
-function PasswordDialog({ me, open, onOpenChange }: { me: Me; open: boolean; onOpenChange: (o: boolean) => void }) {
-  const qc = useQueryClient()
-  const [current, setCurrent] = useState('')
-  const [next, setNext] = useState('')
-  const [again, setAgain] = useState('')
-  const [working, setWorking] = useState(false)
-  const [currentError, setCurrentError] = useState('')
-  const [error, setError] = useState('')
-  const [, setReady] = useState(false)
-
-  useEffect(() => {
-    let live = true
-    void preparePasswordCheck().then(() => live && setReady(true))
-    return () => {
-      live = false
-    }
-  }, [])
-
-  const check = next ? evaluatePassword(next, [me.user.username]) : null
-  const same = again.length > 0 && again === next
-  const canSubmit = current.length > 0 && !!check?.ok && same && !working
-
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!canSubmit) return
-    setCurrentError('')
-    setError('')
-    setWorking(true)
-    try {
-      const out = await changePassword(me.user.username, current, me.kdf, me.wrap_master, next)
-      await api.changePassword({ old_auth: out.oldAuth, kdf: out.kdf, auth: out.auth, wrap_master: out.wrapMaster })
-      await qc.invalidateQueries({ queryKey: qk.me })
-      setCurrent('')
-      setNext('')
-      setAgain('')
-      onOpenChange(false)
-      toast.success('Password changed')
-    } catch (err) {
-      const wrong =
-        (err instanceof VaultCryptoError && err.code === 'cannot_unlock') ||
-        (err instanceof ApiError && err.code === 'bad_login')
-      if (wrong) setCurrentError("That's not your current password.")
-      else setError(messageFor(err))
-    } finally {
-      setWorking(false)
-    }
+/** The dialogs of Settings and what opens them: one place, so a row only has to say "open it". */
+function useSettingsDialogs(me: Me) {
+  const [password, setPassword] = useState(false)
+  const [signOut, setSignOut] = useState(false)
+  const [deviceLink, setDeviceLink] = useState(false)
+  const install = useInstallFlow()
+  return {
+    install,
+    openPassword: () => setPassword(true),
+    openSignOut: () => setSignOut(true),
+    openDeviceLink: () => setDeviceLink(true),
+    hosts: (
+      <>
+        <PasswordDialog me={me} open={password} onOpenChange={setPassword} />
+        <SignOutDialog open={signOut} onOpenChange={setSignOut} />
+        <DeviceLinkHost open={deviceLink} onClose={() => setDeviceLink(false)} />
+        {install.dialogs}
+      </>
+    ),
   }
+}
 
+function InstallButton({ flow }: { flow: ReturnType<typeof useInstallFlow> }) {
+  if (flow.installed) return null
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Change your password"
-      persistent
-      actions={
-        <>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button type="submit" form="change-password-form" disabled={!canSubmit} loading={working}>
-            Change password
-          </Button>
-        </>
-      }
-    >
-      <form id="change-password-form" onSubmit={submit} className="flex flex-col gap-5" noValidate>
-        {error ? <Banner tone="error">{error}</Banner> : null}
-        <PasswordField
-          label="Current password"
-          value={current}
-          onChange={(e) => setCurrent(e.target.value)}
-          error={currentError}
-          autoComplete="current-password"
+    <Button variant="glass" aria-label="Install Vault" disabled={flow.mode === 'unavailable'} onClick={flow.start}>
+      Install
+    </Button>
+  )
+}
+
+function DesktopSettings({ me }: { me: Me }) {
+  const { smaller, setSmaller, appearance, setAppearance } = usePrefs()
+  const dialogs = useSettingsDialogs(me)
+  const online = useOnline()
+  const card = 'justify-center gap-0 px-6 py-2'
+  return (
+    <>
+      <div className="a-dash grid-cols-2 grid-rows-3 min-h-[600px]">
+        <SpaceCard me={me} />
+        {/* Three rows in one card: a little tighter than elsewhere so they fit the smallest window; below that the card
+            scrolls inside (fading) rather than cutting a row */}
+        <Card className={cn(card, '!py-0')}>
+          <ScrollArea className="min-h-0">
+            <div className={cn('v-setting', TIGHT)}>
+              <Avatar name={me.user.username} className="cursor-default" />
+              <div>
+                <b className="capitalize">{me.user.username}</b>
+                <small>{who(me)}</small>
+              </div>
+            </div>
+            <SettingRow
+              className={TIGHT}
+              icon={<KeyRound {...ICON} />}
+              label="Change password"
+              sub="Changing it is instant."
+              help={PASSWORD_HELP.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+              helpLabel="About your password"
+              control={
+                <Button variant="glass" aria-label="Change password" onClick={dialogs.openPassword}>
+                  Change
+                </Button>
+              }
+            />
+            <SettingRow
+              className={TIGHT}
+              icon={<QrCode {...ICON} />}
+              label="Sign in on another device"
+              sub={online ? DEVICE_LINK_SUB : OFFLINE_SUB}
+              control={
+                <Button variant="glass" aria-label="Show the code to sign in on another device" disabled={!online} onClick={dialogs.openDeviceLink}>
+                  Show the code
+                </Button>
+              }
+            />
+          </ScrollArea>
+        </Card>
+        <Card className={card}>
+          <SettingRow
+            icon={<Sun {...ICON} />}
+            label="Appearance"
+            control={
+              <Segmented
+                aria-label="Appearance"
+                value={appearance}
+                onValueChange={setAppearance}
+                options={APPEARANCE.map((o) => ({ value: o.value, label: o.label }))}
+              />
+            }
+          />
+          <SettingRow
+            icon={<Download {...ICON} />}
+            label="Install Vault on this device"
+            sub={dialogs.install.installed ? 'Installed on this device' : undefined}
+            control={<InstallButton flow={dialogs.install} />}
+          />
+        </Card>
+        <Card className={card}>
+          <div className="v-setting grid-cols-[44px_minmax(0,1fr)] gap-y-3.5 border-b-0">
+            <span aria-hidden="true" className="v-chip">
+              <Minimize2 {...ICON} />
+            </span>
+            <div>
+              <b className="flex items-center gap-1">
+                Make photos and videos smaller
+                <Help label="About making photos and videos smaller">
+                  <p>{SMALLER_HELP}</p>
+                </Help>
+              </b>
+              <small>You can compare before and after first.</small>
+            </div>
+            <div className="col-start-2">
+              <Segmented aria-label="When adding photos and videos" value={smaller} onValueChange={setSmaller} options={SMALLER} />
+            </div>
+          </div>
+        </Card>
+        <Card className={card}>
+          <SettingRow
+            icon={<LogOut {...ICON} />}
+            label="Sign out of this device"
+            sub="You'll need your password to come back."
+            control={
+              <Button variant="glass" aria-label="Sign out of this device" onClick={dialogs.openSignOut}>
+                Sign out
+              </Button>
+            }
+          />
+          <SettingRow
+            icon={<Info {...ICON} />}
+            label="How it works"
+            control={
+              <IconButton variant="quiet" aria-label="Open How it works" render={<Link to="/how-it-works" />}>
+                <ChevronRight size={24} aria-hidden="true" />
+              </IconButton>
+            }
+          />
+        </Card>
+      </div>
+      {dialogs.hosts}
+    </>
+  )
+}
+
+const PHONE_ROW = 'v-setting w-full cursor-pointer !gap-3.5 !py-2.5 text-left text-text no-underline'
+
+/** What a phone row holds: an icon chip, the name, what it is now, and an arrow when it opens something. */
+function RowBody({ icon, label, sub, arrow = true }: { icon: ReactNode; label: string; sub?: string; arrow?: boolean }) {
+  return (
+    <>
+      <span aria-hidden="true" className="v-chip">
+        {icon}
+      </span>
+      <span className="min-w-0 text-left">
+        <b>{label}</b>
+        {sub ? <small>{sub}</small> : null}
+      </span>
+      {arrow ? <ChevronRight size={22} className="text-text-muted" aria-hidden="true" /> : <span />}
+    </>
+  )
+}
+
+function PhoneRow({ onClick, disabled, ...body }: { icon: ReactNode; label: string; sub?: string; arrow?: boolean; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" className={PHONE_ROW} onClick={onClick} disabled={disabled}>
+      <RowBody {...body} />
+    </button>
+  )
+}
+
+function PhoneSettings({ me }: { me: Me }) {
+  const { smaller, setSmaller, appearance, setAppearance } = usePrefs()
+  const dialogs = useSettingsDialogs(me)
+  const online = useOnline()
+  const [picker, setPicker] = useState<'smaller' | 'appearance' | null>(null)
+  const appearanceLabel = APPEARANCE.find((o) => o.value === appearance)?.label
+  return (
+    <>
+      <SpaceUsage used={me.used} quota={me.quota} bin={me.bin} adding={me.adding ?? 0} />
+      <Glass className="flex flex-col rounded-panel px-4 py-1">
+        <div className="v-setting !gap-3.5 !py-2.5">
+          <Avatar name={me.user.username} className="cursor-default" />
+          <div>
+            <b className="capitalize">{me.user.username}</b>
+            <small>{who(me)}</small>
+          </div>
+        </div>
+        <PhoneRow icon={<Minimize2 {...ICON} />} label="Make photos and videos smaller" sub={SMALLER_SUB[smaller]} onClick={() => setPicker('smaller')} />
+        <PhoneRow icon={<Sun {...ICON} />} label="Appearance" sub={appearanceLabel} onClick={() => setPicker('appearance')} />
+        <PhoneRow icon={<KeyRound {...ICON} />} label="Change password" sub="Changing it is instant." onClick={dialogs.openPassword} />
+        <PhoneRow
+          icon={<QrCode {...ICON} />}
+          label="Sign in on another device"
+          sub={online ? DEVICE_LINK_SUB : OFFLINE_SUB}
+          disabled={!online}
+          onClick={dialogs.openDeviceLink}
         />
-        <PasswordField
-          label="New password"
-          value={next}
-          onChange={(e) => setNext(e.target.value)}
-          autoComplete="new-password"
-          below={<StrengthMeter result={check} />}
+      </Glass>
+      <Glass className="flex flex-col rounded-panel px-4 py-1">
+        {dialogs.install.installed ? null : (
+          <PhoneRow
+            icon={<Download {...ICON} />}
+            label="Install Vault on this device"
+            disabled={dialogs.install.mode === 'unavailable'}
+            onClick={dialogs.install.start}
+          />
+        )}
+        <PhoneRow icon={<LogOut {...ICON} />} label="Sign out of this device" sub="You'll need your password to come back." arrow={false} onClick={dialogs.openSignOut} />
+        <Link to="/how-it-works" className={PHONE_ROW}>
+          <RowBody icon={<Info {...ICON} />} label="How it works" />
+        </Link>
+      </Glass>
+      <Sheet
+        open={picker === 'smaller'}
+        onOpenChange={(o) => !o && setPicker(null)}
+        title="Make photos and videos smaller"
+        description={SMALLER_HELP}
+      >
+        <RadioCards
+          aria-label="When adding photos and videos"
+          value={smaller}
+          onValueChange={(v) => {
+            setSmaller(v)
+            setPicker(null)
+          }}
+          options={SMALLER.map((o) => ({ value: o.value, label: o.label }))}
         />
-        <PasswordField
-          label="Type it again"
-          value={again}
-          onChange={(e) => setAgain(e.target.value)}
-          autoComplete="new-password"
-          below={
-            same ? (
-              <p className="flex items-center gap-1.5 text-small font-semibold text-mint">
-                <Check className="size-4" aria-hidden="true" /> Same
-              </p>
-            ) : null
-          }
+      </Sheet>
+      <Sheet open={picker === 'appearance'} onOpenChange={(o) => !o && setPicker(null)} title="Appearance">
+        <RadioCards
+          aria-label="Appearance"
+          value={appearance}
+          onValueChange={(v) => {
+            setAppearance(v)
+            setPicker(null)
+          }}
+          options={APPEARANCE}
         />
-      </form>
-    </Dialog>
-  )
-}
-
-function PasswordGroup({ me }: { me: Me }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <SettingGroup
-      title="Password"
-      helpLabel="About your password"
-      help={
-        <>
-          <p>Nobody can reset it, not even Louis. Keep it in a password manager or written somewhere safe.</p>
-          <p>At least 16 characters and Very strong. Four or five unusual words with spaces are easy to type and very hard to guess.</p>
-          <p>
-            A new password protects new sign-ins. Your files stay locked with the same key, so if you think someone had your old
-            password and a copy of your data, ask Louis to move your files to a new account.
-          </p>
-          <p>It takes a second. Your files are not re-sent.</p>
-        </>
-      }
-    >
-      <SettingRow label="Change password" sub="Takes a second" onClick={() => setOpen(true)} />
-      <PasswordDialog me={me} open={open} onOpenChange={setOpen} />
-    </SettingGroup>
-  )
-}
-
-function AddingGroup() {
-  const { smaller, setSmaller } = usePrefs()
-  return (
-    <SettingGroup title="Adding photos and videos">
-      <SettingRow
-        label="Make them smaller?"
-        sub={SMALLER_SUB[smaller]}
-        help="Smaller photos and videos save space. You can compare before and after first. Smaller photos keep their date; location and camera details are removed."
-        helpLabel="About making photos and videos smaller"
-        control={
-          <Segmented aria-label="When adding photos and videos" value={smaller} onValueChange={setSmaller} options={SMALLER} />
-        }
-      />
-    </SettingGroup>
-  )
-}
-
-function DeviceGroup() {
-  const install = useInstall()
-  const mode = useInstallMode()
-  const [iosOpen, setIosOpen] = useState(false)
-  const [working, setWorking] = useState(false)
-  return (
-    <SettingGroup title="This device" className="scroll-mt-4">
-      <IosInstallSheet open={iosOpen} onOpenChange={setIosOpen} />
-      <span id="device" />
-      <SettingRow
-        label="Vault app"
-        sub={install.installed ? 'Installed on this device' : 'Opens in its own window'}
-        help={install.installed ? undefined : 'On iPhone: tap Share, then Add to Home Screen.'}
-        helpLabel="About installing Vault"
-        inline
-        control={
-          install.installed ? null : (
-            <Button
-              variant="secondary"
-              disabled={mode === 'unavailable'}
-              onClick={() => (mode === 'prompt' ? void install.prompt?.() : setIosOpen(true))}
-            >
-              Install Vault
-            </Button>
-          )
-        }
-      />
-      <SettingRow
-        label="Sign out of this device"
-        sub="You'll need your password to come back"
-        inline
-        control={
-          <Button
-            variant="secondary"
-            loading={working}
-            onClick={() => {
-              setWorking(true)
-              void signOut().finally(() => setWorking(false))
-            }}
-          >
-            Sign out
-          </Button>
-        }
-      />
-    </SettingGroup>
-  )
-}
-
-function SafetyGroup() {
-  return (
-    <SettingGroup title="How your files are kept safe">
-      <SettingRow
-        label="Locked on your device"
-        sub="Nobody else can open them, not even Louis"
-        help="Each file is locked on your device with your password before it leaves. Louis runs Vault but cannot open your files."
-        helpLabel="About locking"
-      />
-      <SettingRow
-        label="If you forget your password"
-        sub="Nobody can recover your files"
-        help="There is no reset: the password is the only key. Keep it in a password manager or written somewhere safe."
-        helpLabel="About forgetting your password"
-      />
-      <SettingRow
-        label="Where they are kept"
-        sub="On Vault's server, in locked pieces"
-        help="Files are kept as locked pieces on Vault's server. Later they move to a Storage Box in Germany with a daily snapshot kept for 7 days; you will not need to do anything."
-        helpLabel="About where files are kept"
-      />
-    </SettingGroup>
+      </Sheet>
+      {dialogs.hosts}
+    </>
   )
 }
 
 export function SettingsPage() {
   const me = useMe().data
+  const phone = useIsPhone()
   if (!me) return null
   return (
-    <Page className="max-w-3xl">
-      <PageHeader title="Settings" />
-      <AccountGroup me={me} />
-      <SpaceGroup me={me} />
-      <PasswordGroup me={me} />
-      <AddingGroup />
-      <DeviceGroup />
-      <SafetyGroup />
+    <Page fill={!phone}>
+      <PageHeader
+        title="Settings"
+        back={phone ? <BackButton label="Back to More" render={<Link to="/more" />} /> : undefined}
+        actions={<SealedLink />}
+      />
+      {phone ? <PhoneSettings me={me} /> : <DesktopSettings me={me} />}
     </Page>
   )
 }

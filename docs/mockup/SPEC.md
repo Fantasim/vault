@@ -51,6 +51,8 @@ Music mini player sits above the tab bar (phone) / bottom bar (desktop) while so
 
 ## Tokens (dark only, Commu's palette)
 
+> **Replaced by `docs/mockup/obsidian/`** (`DESIGN.md` and `tokens.json`: Obsidian, dark and light, one gold accent). The table below is kept as history only.
+
 | Token | Hex | Use |
 |---|---|---|
 | bg | #0B110E | page |
@@ -82,6 +84,8 @@ Spacing: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48. Radius: 8 chips · 10 small
 Shadow (only floating things): `0 16px 40px rgba(0,0,0,.55)`.
 
 ## File kinds (tile colours)
+
+> **Replaced by `docs/mockup/obsidian/`** (`DESIGN.md`, "Icons": each kind is told by its icon, not a colour). The colours below are history; the extensions and viewers still hold.
 
 Non-photo files show a type tile: background = kind tint, centred mono extension label in kind colour.
 
@@ -134,6 +138,8 @@ radial-gradient highlights; never real images.
 
 ## Canonical pieces (copy these exactly)
 
+> **Replaced by `docs/mockup/obsidian/`** (`components.css`, `layout.css` and the boards in `boards/`). The pieces below, including the phone frame, are history only.
+
 Logo mark: 36×36 radius 11 mint square, ink padlock icon:
 `<span style="width: 36px; height: 36px; border-radius: 11px; background: #7FE0B2; color: #06140D; display: inline-flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span>`
 
@@ -151,7 +157,7 @@ Toast: raise bg, border-strong, radius 14, icon + one line + optional action lin
 Desktop shell and phone tab bar: copy from `SHELL.html` (same folder as this spec). Move the active nav highlight
 (background #16382A, color #E9F0EB, weight 600, icon stroke #7FE0B2) to the screen's own item.
 
-Phone frame (inside a strip artboard): a 390×844 box, `border-radius: 44px; border: 1px solid #3E4F46; background: #0B110E; overflow: hidden; position: relative; box-shadow: 0 24px 60px rgba(0,0,0,.5)`; top inset 48px of empty bg (no fake status bar), content, bottom tab bar 72px (`background: #121A16; border-top: 1px solid #1F2A25`) with 4 items (icon 24 + 13px label), active item mint. Above each phone: a caption block (h2 20px title + 14px muted one-line description), width 390.
+Phone frame (replaced by `m-phone` in `docs/mockup/obsidian/layout.css`) (inside a strip artboard): a 390×844 box, `border-radius: 44px; border: 1px solid #3E4F46; background: #0B110E; overflow: hidden; position: relative; box-shadow: 0 24px 60px rgba(0,0,0,.5)`; top inset 48px of empty bg (no fake status bar), content, bottom tab bar 72px (`background: #121A16; border-top: 1px solid #1F2A25`) with 4 items (icon 24 + 13px label), active item mint. Above each phone: a caption block (h2 20px title + 14px muted one-line description), width 390.
 Strip artboard: root `width: W px; height: H px; box-sizing: border-box; padding: 48px; background: #0B110E; display: flex; gap: 48px; align-items: flex-start`, W = n×390 + (n−1)×48 + 96, H = 844 + 96 + caption ≈ 1040. Title of the strip as h1 30px at top-left is optional; captions per phone required.
 
 States board artboard (desktop): root `width: 1440px; box-sizing: border-box; padding: 48px; background: #0B110E; color: #E9F0EB; font-family: …` with an h1 (30px) + one muted line saying what the board shows, then a CSS grid of labelled panels; each panel has a caption (14px muted, uppercase not needed) naming the situation ("When the file is already there"). Fixed height to content; `$preview` = its w×h; set canvas `h` to match.

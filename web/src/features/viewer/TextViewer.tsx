@@ -1,67 +1,56 @@
 import { openSearchPanel } from '@codemirror/search'
 import type { EditorView } from '@codemirror/view'
-import { Copy, Search } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
-import { Button, Switch, toast } from '@/components/ui'
+import { Search, WrapText } from 'lucide-react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { FileTile } from '@/components/ui'
 import type { LibFile } from '@/features/library/types'
-import { BytesGate, ViewerBar } from './BytesGate'
+import { BytesGate } from './BytesGate'
+import { ICON } from './chrome'
 import { CodeView } from './code/CodeView'
-import { fitForText, useReportFit } from './fit'
+import { useReportActions, useReportExtra } from './extras'
+import { formatCount } from './facts'
 import { LANGUAGE_LABEL, languageFor } from './limits'
 import { lineCount, decodeText } from './text'
+import { ToolButton, copyAction } from './tools'
 import { useBytes, type FileSource } from './useBytes'
 
 /** Text, source code and settings-like data files in a read-only editor. */
 export function TextViewer({ file, source, onDownload }: { file: LibFile; source: FileSource; onDownload: () => void }) {
   const state = useBytes(source)
   return (
-    <BytesGate state={state} retry={state.retry} onDownload={onDownload}>
+    <BytesGate file={file} state={state} retry={state.retry} onDownload={onDownload}>
       {(bytes) => <TextBody file={file} bytes={bytes} />}
     </BytesGate>
   )
 }
 
-export function TextBody({ file, bytes, language }: { file: Pick<LibFile, 'ext' | 'name' | 'kind'>; bytes: Uint8Array; language?: string }) {
+/** `lead` goes first on the top line (the way back, inside a ZIP). */
+export function TextBody({ file, bytes, language, lead }: { file: Pick<LibFile, 'ext' | 'name' | 'kind'>; bytes: Uint8Array; language?: string; lead?: ReactNode }) {
   const text = useMemo(() => decodeText(bytes), [bytes])
   const lang = language ?? (file.kind === 'text' ? 'plain' : languageFor(file.ext, file.name))
   const [wrap, setWrap] = useState(file.kind === 'text')
   const view = useRef<EditorView | null>(null)
   const lines = useMemo(() => lineCount(text), [text])
-  useReportFit(useMemo(() => fitForText(text, wrap), [text, wrap]))
+  useReportExtra({ icon: 'lines', text: `${formatCount(lines)} lines` })
+  useReportActions(useMemo(() => [copyAction(text)], [text]))
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <ViewerBar>
-        <span className="font-semibold text-text">{LANGUAGE_LABEL[lang] ?? 'Plain text'}</span>
-        <span className="tabular-nums">{lines.toLocaleString('en-GB')} lines</span>
-        <span className="ml-auto flex flex-wrap items-center gap-3">
-          <span className="flex items-center gap-2">
-            <span aria-hidden="true">Wrap</span>
-            <Switch checked={wrap} onCheckedChange={setWrap} aria-label="Wrap long lines" />
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<Search className="size-4" aria-hidden="true" />}
-            onClick={() => view.current && openSearchPanel(view.current)}
-          >
-            Find
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<Copy className="size-4" aria-hidden="true" />}
-            onClick={() => {
-              void navigator.clipboard?.writeText(text).then(() => toast('Copied'))
-            }}
-          >
-            Copy
-          </Button>
-        </span>
-      </ViewerBar>
-      <div className="min-h-0 flex-1">
+    <>
+      <div className="d-tools">
+        {lead}
+        <FileTile kind={file.kind} size="sm" />
+        <span className="label">{LANGUAGE_LABEL[lang] ?? 'Plain text'}</span>
+        <span className="v-muted small tabular-nums">{formatCount(lines)} lines</span>
+        <span className="grow" />
+        <ToolButton label="Wrap long lines" pressed={wrap} onClick={() => setWrap((w) => !w)}>
+          <WrapText {...ICON} aria-hidden="true" />
+        </ToolButton>
+        <ToolButton label="Find in file" onClick={() => view.current && openSearchPanel(view.current)}>
+          <Search {...ICON} aria-hidden="true" />
+        </ToolButton>
+      </div>
+      <div className="d-scroll">
         <CodeView text={text} language={lang} wrap={wrap} viewRef={view} label={file.name} />
       </div>
-    </div>
+    </>
   )
 }
-

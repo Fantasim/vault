@@ -33,6 +33,7 @@ func (s *Server) registerAuthRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/logout", s.authed(s.handleLogout))
 	mux.HandleFunc("GET /api/me", s.authed(s.handleMe))
 	mux.HandleFunc("POST /api/me/password", s.authed(s.handleChangePassword))
+	s.registerDeviceLinkRoutes(mux)
 }
 
 type userJSON struct {
@@ -290,7 +291,7 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 
 // handleChangePassword re-keys the account with a new password (PROTOCOL.md 6.1): the browser proves the current
 // password and sends the master key re-wrapped under the new one; the server never sees either password. Every
-// other session ends, so a device that knew the old password is signed out.
+// other session ends, so a device that knew the old password is signed out, and so does an open device link (3.1).
 func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 	sess := sessionOf(r)
 	keys := []lockKey{s.ipLock(r), userLock(sess.Username)}

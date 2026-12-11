@@ -32,7 +32,8 @@ const FOLDER = 'Zebra Secret Folder'
 const LEDGER = { name: 'zebra-ledger-QX7.txt', mimeType: 'text/plain', buffer: Buffer.from(`${MARKER} the numbers are 4242 and 1717`) }
 const NOTES = { name: 'zebra-notes-QX7.md', mimeType: 'text/markdown', buffer: Buffer.from(`# ${MARKER}\n\nsecret plan for the garden\n`) }
 const PHOTO = png(120, 90, [200, 30, 60], 'zebra-photo-QX7.png')
-const NEEDLES = ['zebra', 'qx7', 'ledger', 'secret plan', 'secret numbers', 'garden', '4242', 'marker-91c3', 'ihdr']
+// (names whole, not "qx7" alone: three letters turn up by chance in megabytes of ciphertext, a full name never does)
+const NEEDLES = ['zebra', 'zebra-ledger-qx7', 'zebra-notes-qx7', 'zebra-photo-qx7', 'ledger', 'secret plan', 'secret numbers', 'garden', '4242', 'marker-91c3', 'ihdr']
 
 test('names, folder names and contents are typed in the app; the server holds none of them', async ({ admin, server }) => {
   await goHome(admin)
@@ -57,7 +58,7 @@ test('names, folder names and contents are typed in the app; the server holds no
   for (const s of [FOLDER, LEDGER.name, MARKER]) expect(utf16.includes(Buffer.from(s, 'utf16le').toString('latin1'))).toBe(false)
   // the server's log does not carry names either
   const log = server.log().toLowerCase()
-  for (const needle of ['zebra', 'qx7', 'marker']) expect(log.includes(needle)).toBe(false)
+  for (const needle of ['zebra', 'zebra-ledger-qx7', 'marker']) expect(log.includes(needle)).toBe(false)
   // a stored piece is not a picture: the PNG signature is nowhere
   for (const p of walk(server.filesDir)) expect(readFileSync(p).subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))).toBe(false)
 })

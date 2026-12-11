@@ -5,7 +5,8 @@ import { mockFetch, renderApp } from '@/app/test-utils'
 import { setFetch, type DownloadEntry } from '@/lib/api'
 import { __resetLibraryForTests, useLibraryStore } from '@/features/library/store'
 import type { LibFile } from '@/features/library/types'
-import { DetailsHost, outcome, howText } from './DetailsHost'
+import { DetailsHost } from './DetailsHost'
+import { howText, outcome, sixMonths } from './lib'
 import { openDetails, useDetails } from './store'
 
 const file: LibFile = {
@@ -70,13 +71,15 @@ describe('Details: the last downloads of a file', () => {
     act(() => openDetails(file))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Itinerary.pdf').isConnected).toBe(true)
-    expect(dialog.textContent).toContain('Family › Summer 2026')
+    expect(within(dialog).getByLabelText('Folder: Family › Summer 2026').isConnected).toBe(true)
+    expect(dialog.textContent).toContain('Summer 2026')
     expect(dialog.textContent).toContain('PDF document')
+    expect(dialog.textContent).toContain('Sealed, only you')
     expect(await within(dialog).findByText('Complete')).toBeTruthy()
     expect(within(dialog).getByText('Partial, 38 %').isConnected).toBe(true)
     expect(within(dialog).getByText('This device').isConnected).toBe(true)
     expect(within(dialog).getByText('In a folder download').isConnected).toBe(true)
-    expect(dialog.textContent).toContain('2 of up to 10')
+    expect(within(dialog).getByRole('img', { name: /Downloaded 2 times in the last 6 months/ }).isConnected).toBe(true)
     expect(screen.getByRole('button', { name: 'About the download list' })).toBeTruthy()
   })
 
@@ -89,10 +92,19 @@ describe('Details: the last downloads of a file', () => {
   })
 
   it('outcome and how-words follow the protocol', () => {
-    expect(outcome(entry({ complete: true }))).toEqual({ label: 'Complete', tone: 'mint' })
-    expect(outcome(entry({ complete: false, sent: 38, size: 100 }))).toEqual({ label: 'Partial, 38 %', tone: 'amber' })
+    expect(outcome(entry({ complete: true }))).toEqual({ label: 'Complete', tone: 'ok' })
+    expect(outcome(entry({ complete: false, sent: 38, size: 100 }))).toEqual({ label: 'Partial, 38 %', tone: 'warn' })
     expect(outcome(entry({ complete: false, sent: 0, size: 100 })).label).toBe('Partial, 1 %')
     expect(howText('page')).toBe('Whole file read in the page')
     expect(howText('single')).toBe('Single file')
+  })
+
+  it('counts the downloads of the last six months, month by month', () => {
+    const now = Date.UTC(2026, 11, 11, 12)
+    const rows = [entry({ at: Date.UTC(2026, 11, 9) }), entry({ at: Date.UTC(2026, 11, 2) }), entry({ at: Date.UTC(2026, 6, 20) }), entry({ at: Date.UTC(2026, 0, 3) })]
+    const m = sixMonths(rows, now)
+    expect(m.values).toEqual([1, 0, 0, 0, 0, 2])
+    expect(m.total).toBe(3)
+    expect(m.axis).toEqual(['Jul', 'Dec'])
   })
 })

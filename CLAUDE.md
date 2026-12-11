@@ -2,7 +2,7 @@
 
 Private end-to-end encrypted file vault for family and friends, at https://files.arysociety.com, on the same server
 as Commu (`../commu`). Plan: `docs/PLAN.md`. Contract between server and browser: `docs/PROTOCOL.md`. Screens:
-`docs/mockup/` (30 artboards, shared rules in `docs/mockup/SPEC.md`).
+`docs/mockup/obsidian/` (boards and renders; behaviour and wording in `docs/mockup/SPEC.md`).
 
 **Who uses it:** family and friends of Louis, some elderly. Text never smaller than 13 px (body 16 px), plain words
 (see the "Words" table in the mockup foundations: "Add files", "Recently deleted", "Your space", never "quota",
@@ -21,7 +21,8 @@ as Commu (`../commu`). Plan: `docs/PLAN.md`. Contract between server and browser
   --ignore-scripts`). Heavy viewers (PDF.js, CodeMirror, Video.js, HEIC, Mediabunny) are lazy-loaded.
 - Only well-known, well-supported libraries; do not reinvent what one of them does.
 - Icon-only buttons need an `aria-label`; every control is reachable by keyboard; focus ring always visible.
-- Design tokens: `docs/mockup/SPEC.md` (dark only, mint `#7FE0B2`). Do not invent colours.
+- Design: Obsidian, dark and light (follows the device), one gold accent. Brand book `docs/mockup/obsidian/DESIGN.md`,
+  tokens `docs/mockup/obsidian/tokens.json` (data colours are for charts only). Do not invent colours.
 - Do not deploy, and do not touch the production server or the Storage Box, without Louis asking. Ask him for any
   credential (Storage Box login, SSH key, secrets) instead of guessing.
 

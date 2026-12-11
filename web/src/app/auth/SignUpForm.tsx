@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Check } from 'lucide-react'
+import { Ticket, User } from 'lucide-react'
 import { formatBytes } from '@/components/format'
 import { Banner, Button, Checkbox, PasswordField, StrengthMeter, TextField } from '@/components/ui'
 import { ApiError, messageFor } from '@/lib/api'
@@ -9,6 +9,8 @@ import { signUp } from './actions'
 import { OpeningVault } from './screens'
 
 const NAME = /^[a-z0-9_-]{3,24}$/
+const NAME_HINT = "3 to 24 letters, numbers, - or _. Capitals don't count."
+const PASSWORD_HINT = 'Four or five unusual words with spaces are easy to type and very hard to guess.'
 
 export interface SignUpFormProps {
   /** "setup": the first account (the admin). "join": someone invited by the admin. */
@@ -71,37 +73,33 @@ export function SignUpForm({ mode, invite, quota, onHaveAccount }: SignUpFormPro
     }
   }
 
-  if (working) return <OpeningVault />
+  if (working) return <OpeningVault password />
 
-  const title = mode === 'setup' ? 'Set up Vault' : "You're invited to Vault"
-  const intro =
-    mode === 'setup' ? (
-      'You are the first one here, so this account will be the admin. Only the admin can invite others.'
-    ) : (
-      <>
-        {quota ? (
-          <>
-            You get <strong className="text-mint">{formatBytes(quota)} of space</strong>.{' '}
-          </>
-        ) : null}
-        Pick a name and a password to join.
-      </>
-    )
+  const title = mode === 'setup' ? 'Set up Vault' : 'Join Vault'
+  const intro = mode === 'setup' ? 'You are the first one here, so this account will be the admin. Only the admin can invite others.' : undefined
+  const badge = mode === 'join' && quota ? `${formatBytes(quota)} of space` : undefined
+  const passwordHint = check && !check.ok ? (check.tips[0] ?? PASSWORD_HINT) : PASSWORD_HINT
 
   return (
     <AuthCard
       title={title}
       intro={intro}
-      footer={
+      badge={badge}
+      actions={
+        <Button type="submit" form="sign-up-form" size="lg" block disabled={!canSubmit}>
+          {mode === 'setup' ? 'Create my account' : 'Join'}
+        </Button>
+      }
+      aside={
         onHaveAccount ? (
-          <button type="button" onClick={onHaveAccount} className="text-mint hover:text-mint-hover">
+          <Button variant="quiet" block onClick={onHaveAccount}>
             I already have an account
-          </button>
-        ) : null
+          </Button>
+        ) : undefined
       }
     >
-      <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
-        {error ? <Banner tone="error">{error}</Banner> : null}
+      <form id="sign-up-form" onSubmit={submit} className="flex flex-col gap-3" noValidate>
+        {error ? <Banner tone="danger">{error}</Banner> : null}
         {needsCode ? (
           <TextField
             label="Setup code"
@@ -109,6 +107,7 @@ export function SignUpForm({ mode, invite, quota, onHaveAccount }: SignUpFormPro
             onChange={(e) => setCode(e.target.value)}
             error={codeError}
             hint="Run `vault invite` on the server to get it."
+            icon={<Ticket className="size-5" aria-hidden="true" />}
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -119,7 +118,8 @@ export function SignUpForm({ mode, invite, quota, onHaveAccount }: SignUpFormPro
           value={name}
           onChange={(e) => setName(e.target.value)}
           error={nameError}
-          hint="3 to 24 letters, numbers, - or _. Capitals don't count."
+          hint={name && !NAME.test(folded) ? NAME_HINT : undefined}
+          icon={<User className="size-5" aria-hidden="true" />}
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
@@ -129,9 +129,7 @@ export function SignUpForm({ mode, invite, quota, onHaveAccount }: SignUpFormPro
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="new-password"
-          hint={
-            check && !check.ok ? (check.tips[0] ?? 'At least 16 characters, and it must reach Very strong.') : 'At least 16 characters, and it must reach Very strong.'
-          }
+          hint={passwordHint}
           below={<StrengthMeter result={check} />}
         />
         <PasswordField
@@ -139,22 +137,11 @@ export function SignUpForm({ mode, invite, quota, onHaveAccount }: SignUpFormPro
           value={again}
           onChange={(e) => setAgain(e.target.value)}
           autoComplete="new-password"
-          below={
-            same ? (
-              <p className="flex items-center gap-1.5 text-small font-semibold text-mint">
-                <Check className="size-4" aria-hidden="true" /> Same
-              </p>
-            ) : again ? (
-              <p className="text-small text-muted">Not the same yet.</p>
-            ) : null
-          }
+          hint={again && !same ? 'Not the same yet.' : undefined}
         />
-        <Checkbox checked={understood} onCheckedChange={setUnderstood}>
-          I understand nobody can reset my password: if I forget it, my files are lost.
+        <Checkbox checked={understood} onCheckedChange={setUnderstood} className="min-h-0 py-0">
+          I understand nobody can reset my password
         </Checkbox>
-        <Button type="submit" block disabled={!canSubmit}>
-          {mode === 'setup' ? 'Create my account' : 'Join'}
-        </Button>
       </form>
     </AuthCard>
   )

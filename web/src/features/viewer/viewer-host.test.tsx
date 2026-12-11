@@ -10,21 +10,22 @@ configure({ asyncUtilTimeout: 5000 })
 const h = vi.hoisted(() => ({
   files: new Map<string, unknown>(),
   downloads: [] as string[],
-  details: [] as string[],
+  moved: [] as string[][],
+  trashed: [] as unknown[],
 }))
 
 vi.mock('./lib', () => ({
   useLibrary: () => ({ status: 'ready', folders: new Map(), files: h.files }),
   useFolderPath: () => [{ id: 'fam', parent: '', name: 'Family', rev: 1 }],
   downloadFile: (f: { id: string }) => h.downloads.push(f.id),
-  openDetails: (f: { id: string }) => h.details.push(f.id),
+  useDownloads: () => ({ data: [], isError: false }),
   openStream: vi.fn(),
   loadThumbUrl: vi.fn(),
   backfillThumb: vi.fn(),
   getFile: (id: string) => h.files.get(id),
-  trashItems: vi.fn(),
+  trashItems: async (x: unknown) => void h.trashed.push(x),
   restoreItems: vi.fn(),
-  requestMove: vi.fn(),
+  requestMove: (ids: string[]) => void h.moved.push(ids),
 }))
 vi.mock('./DocContent', () => ({ DocContent: ({ file }: { file: LibFile }) => <div data-testid="doc">{file.name}</div> }))
 vi.mock('./gallery/Gallery', () => ({
@@ -32,7 +33,8 @@ vi.mock('./gallery/Gallery', () => ({
 }))
 
 import ViewerHost, { neighbourId } from './ViewerHost'
-import { useViewer } from './store'
+import { useUi } from '@/lib/state'
+import { useDetailsPanel, useViewer } from './store'
 
 const a = makeFile({ id: 'a'.repeat(22), name: 'notes.txt' })
 const b = makeFile({ id: 'b'.repeat(22), name: 'budget.csv' })
@@ -45,7 +47,9 @@ beforeEach(() => {
   h.files.clear()
   for (const f of [a, b, c, p1, p2, v1]) h.files.set(f.id, f)
   h.downloads.length = 0
-  h.details.length = 0
+  h.moved.length = 0
+  h.trashed.length = 0
+  useDetailsPanel.setState({ open: true })
   useViewer.getState().close()
 })
 afterEach(cleanup)
@@ -61,7 +65,7 @@ describe('ViewerHost', () => {
     act(() => useViewer.getState().open([a.id, b.id, c.id], 1))
     expect(screen.getByRole('dialog')).toBeTruthy()
     expect(screen.getByText('budget.csv', { selector: '[id]' })).toBeTruthy()
-    expect(screen.getByText(/Family/).textContent).toContain('2 of 3')
+    expect(screen.getByTestId('viewer-where').textContent).toBe('My files › Family · 2 of 3')
     expect(screen.getByTestId('doc').textContent).toBe('budget.csv')
   })
 
@@ -78,7 +82,9 @@ describe('ViewerHost', () => {
     await waitFor(() => expect(screen.getByTestId('doc').textContent).toBe('budget.csv'))
     await user.click(screen.getByRole('button', { name: 'Previous file' }))
     await waitFor(() => expect(screen.getByTestId('doc').textContent).toBe('notes.txt'))
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Previous file' }) as HTMLButtonElement).disabled).toBe(true))
+    // The first file has no back arrow, as the last has no forward arrow.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Previous file' })).toBeNull())
+    expect(screen.getByRole('button', { name: 'Next file' })).toBeTruthy()
   })
 
   it('leaves the arrow keys alone while typing in a field', async () => {
@@ -104,14 +110,35 @@ describe('ViewerHost', () => {
     expect(useViewer.getState().index).toBe(-1)
   })
 
-  it('Download and Details act on the open file', async () => {
+  it('Download, Move, Delete and Details act on the open file; Details shows or hides the facts', async () => {
     const user = userEvent.setup()
     render(<ViewerHost />)
     act(() => useViewer.getState().open([a.id, b.id], 1))
+    const panel = screen.getByTestId('gallery-info')
+    expect(panel.textContent).toContain('Sealed, only you')
     await user.click(screen.getByRole('button', { name: 'Download' }))
-    await user.click(screen.getByRole('button', { name: 'Details' }))
+    await user.click(screen.getByRole('button', { name: 'Move to…' }))
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
     expect(h.downloads).toEqual([b.id])
-    expect(h.details).toEqual([b.id])
+    expect(h.moved).toEqual([[b.id]])
+    expect(h.trashed).toEqual([{ files: [b.id], folders: [] }])
+    await user.click(screen.getByRole('button', { name: 'Details' }))
+    expect(screen.queryByTestId('gallery-info')).toBeNull()
+    // With the panel hidden the one Download button moves into the floating bar.
+    await user.click(screen.getByRole('button', { name: 'Download' }))
+    expect(h.downloads).toEqual([b.id, b.id])
+    await user.click(screen.getByRole('button', { name: 'Details' }))
+    expect(screen.getByTestId('gallery-info')).toBeTruthy()
+  })
+
+  it('the folder in the details is a button: it closes the viewer and asks the folder to show the file', async () => {
+    const user = userEvent.setup()
+    render(<ViewerHost />)
+    act(() => useViewer.getState().open([a.id, b.id], 1))
+    await user.click(screen.getByRole('button', { name: 'Show in folder: Family' }))
+    expect(useViewer.getState().index).toBe(-1)
+    expect(useUi.getState().reveal).toBe(b.id)
+    useUi.getState().setReveal(null)
   })
 
   it('opens photos and videos in the gallery, with only the photos and videos of the sequence', async () => {

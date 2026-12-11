@@ -1,29 +1,36 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowDownUp, ChevronLeft, Download, FolderInput, FolderPlus, LayoutGrid, List, Search, Trash2, Upload, X } from 'lucide-react'
+import { ArrowDownUp, ChevronLeft, ChevronRight, CloudUpload, Folder, FolderPlus, LayoutGrid, List, Plus, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
-import { Breadcrumb, Button, EmptyState, Help, IconButton, Menu, Segmented, Skeleton, Tip, type Crumb } from '@/components/ui'
+import { Button, EmptyState, Help, HoverTip, IconButton, Input, Menu, Ring, ScrollArea, Segmented, Skeleton, Tip } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
-import { formatBytes } from '@/components/format'
-import { useFolderContents, useFolderPath, useLibrary } from '@/features/library/hooks'
+import { formatBytes, percent } from '@/components/format'
+import { Page, SealedLink } from '@/components/page'
+import { DetailsPanel } from '@/features/details/DetailsPanel'
+import { useDetails } from '@/features/details/store'
+import { useFile, useFolderContents, useFolderPath, useLibrary } from '@/features/library/hooks'
 import { syncNow } from '@/features/library/store'
 import { addFiles } from '@/features/upload/engine'
 import { entriesFromFiles } from '@/features/upload/entries'
-import { useMe } from '@/lib/api'
+import { useViewer } from '@/features/viewer/store'
+import { useMe, type Me } from '@/lib/api'
 import { useUi } from '@/lib/state'
-import { AddFab, AddSheet, useAddPickers } from './AddControls'
-import { downloadItems, selectedItems } from './actions'
+import { AddSheet, useAddPickers } from './AddControls'
+import { selectedItems } from './actions'
 import { openDialog } from './dialogs-store'
 import { FileCard, FileRow, FolderCard, FolderRow, useMoveDrop, type ItemCtx } from './ItemViews'
 import { SearchView } from './Search'
-import { SORT_LABEL, sortFiles, sortFolders, useIsPhone, useSort, type SortKey } from './shared'
-import { useMusicBarOffset } from './useMusicBarOffset'
+import { PhoneSelectionBar, PhoneSelectionHeader, SelectionBar } from './SelectionBar'
+import { SidePanels } from './SidePanels'
+import { useIsPhone, useMinWidth } from '@/lib/viewport'
+import { SORT_LABEL, sortFiles, sortFolders, useSort, type SortKey } from './shared'
 import { ItemGrid } from './Virtual'
 
-/** My files (folderId "") and any folder: the heart of the app (docs/mockup D-Files, D-Search, D-FilesStates, M-Files). */
+/** My files (folderId "") and any folder: the heart of the app (docs/mockup/obsidian Main, M-Files, D-FilesStates, D-Search, D-Details). */
 export function FilesPage({ folderId }: { folderId: string }) {
   const lib = useLibrary()
   const phone = useIsPhone()
+  const wide = useMinWidth(1024)
   const me = useMe().data
   const contents = useFolderContents(folderId)
   const path = useFolderPath(folderId)
@@ -32,27 +39,51 @@ export function FilesPage({ folderId }: { folderId: string }) {
   const setView = useUi((s) => s.setViewMode)
   const selected = useUi((s) => s.selected)
   const clearSelection = useUi((s) => s.clearSelection)
+  const reveal = useUi((s) => s.reveal)
+  const detailsId = useDetails((s) => s.fileId)
+  const viewerOpen = useViewer((s) => s.index >= 0)
+  const detailsFile = useFile(detailsId ?? undefined)
   const [query, setQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
   const [dragCount, setDragCount] = useState(0)
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const anchor = useRef<string | null>(null)
   const pickers = useAddPickers(folderId)
   const paused = Boolean(me?.disabled)
-  const offset = useMusicBarOffset()
+  const spaceFull = me?.quota != null && me.used >= me.quota
+  const cannotAdd = paused || spaceFull
 
   const folders = useMemo(() => sortFolders(contents.folders, sort.key, sort.desc), [contents.folders, sort.key, sort.desc])
   const files = useMemo(() => sortFiles(contents.files, sort.key, sort.desc), [contents.files, sort.key, sort.desc])
   const order = useMemo(() => [...folders.map((f) => f.id), ...files.map((f) => f.id)], [folders, files])
   const folderName = folderId ? (path.at(-1)?.name ?? '') : 'My files'
+  const parent = path.length > 1 ? path[path.length - 2]! : null
   const missing = Boolean(folderId) && lib.status === 'ready' && path.length === 0
   const selecting = selected.size > 0
   const searching = query.trim().length > 0
+  const searchMode = searching || (phone && searchOpen)
   const total = files.reduce((n, f) => n + f.size, 0)
+  const showDetailsHere = wide && !viewerOpen && !searching && detailsId !== null && detailsFile !== undefined
 
   useEffect(() => {
     clearSelection()
     anchor.current = null
     setQuery('')
+    setSearchOpen(false)
   }, [folderId, clearSelection])
+
+  // "Show in folder" from the viewer: the folder shows that file selected and in view (after the reset above)
+  useEffect(() => {
+    if (!reveal) return
+    useUi.getState().setReveal(null)
+    useUi.getState().selectMany([reveal])
+    requestAnimationFrame(() => document.querySelector(`[data-item="${reveal}"]`)?.scrollIntoView({ block: 'center' }))
+  }, [reveal, folderId])
+
+  useEffect(() => {
+    useDetails.getState().setInline(wide && !viewerOpen && !searching)
+    return () => useDetails.getState().setInline(false)
+  }, [wide, viewerOpen, searching])
 
   const toggle = (id: string, e?: { shiftKey?: boolean }) => {
     const st = useUi.getState()
@@ -117,165 +148,253 @@ export function FilesPage({ folderId }: { folderId: string }) {
     return () => document.removeEventListener('keydown', h)
   }, [])
 
-  const crumbs: Crumb[] = [{ label: 'My files', to: '/' }, ...path.map((f, i) => ({ label: f.name, to: i === path.length - 1 ? undefined : `/f/${f.id}` }))]
-  const parentTo = path.length > 1 ? `/f/${path[path.length - 2]!.id}` : '/'
+  const closeSearch = () => {
+    setQuery('')
+    setSearchOpen(false)
+  }
+  const where = path.length ? ['My files', ...path.map((f) => f.name)].join(' › ') : 'My files'
+  const counted = counts(folders.length, files.length, total)
 
-  return (
-    <div {...dz.getRootProps()} className="relative flex min-h-full flex-col gap-4 px-4 py-4 md:gap-5 md:px-8 md:py-5" data-testid="files-page">
-      <input {...dz.getInputProps()} />
-      {pickers.inputs}
+  const searchBox = (
+    <Input
+      search
+      icon={<Search className="size-5" aria-hidden="true" />}
+      value={query}
+      onChange={(e) => setQuery(e.target.value)}
+      onKeyDown={(e) => e.key === 'Escape' && closeSearch()}
+      placeholder="Search"
+      aria-label="Search your files"
+      autoComplete="off"
+      autoFocus={phone && searchOpen}
+      className={cn(searchMode ? 'min-w-0 flex-1 md:max-w-[630px]' : 'hidden w-80 shrink md:flex')}
+      inputClassName="min-w-0"
+      trailing={
+        query ? (
+          <IconButton variant="quiet" aria-label="Clear search" tip="Clear search" className="-mr-2.5 size-10 rounded-full" onClick={() => setQuery('')}>
+            <X className="size-5" aria-hidden="true" />
+          </IconButton>
+        ) : undefined
+      }
+    />
+  )
 
-      {phone && folderId ? (
-        <div className="flex items-center gap-1">
-          <Link to={parentTo} aria-label="Back" className="inline-flex size-11 items-center justify-center rounded-full text-text hover:bg-white/10">
-            <ChevronLeft className="size-6" aria-hidden="true" />
-          </Link>
-          <h1 className="min-w-0 truncate text-2xl font-bold">{folderName || 'My files'}</h1>
-        </div>
-      ) : (
-        <h1 className={phone ? 'text-2xl font-bold' : 'sr-only'}>{folderName || 'My files'}</h1>
-      )}
-
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex min-h-12 min-w-0 flex-1 basis-64 items-center gap-2.5 rounded-control border border-border-strong bg-surface px-4 text-muted focus-within:border-mint">
-          <Search className="size-[18px] shrink-0" aria-hidden="true" />
-          <label htmlFor="files-search" className="sr-only">
-            Search your files
-          </label>
-          <input
-            id="files-search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
-            placeholder="Search your files"
-            autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent text-text outline-none placeholder:text-muted"
-          />
-          {query ? (
-            <Tip label="Clear search">
-              <button type="button" aria-label="Clear search" onClick={() => setQuery('')} className="inline-flex size-8 items-center justify-center rounded-full text-text-2 hover:bg-white/10">
-                <X className="size-4" aria-hidden="true" />
-              </button>
-            </Tip>
-          ) : null}
-        </div>
-        <IconButton aria-label="New folder" className={phone ? 'border border-border-strong' : 'size-12 rounded-control border border-border-strong bg-surface'} onClick={() => openDialog({ type: 'new-folder', parent: folderId })}>
-          <FolderPlus className="size-5" aria-hidden="true" />
+  const newFolder = (
+    <IconButton aria-label="New folder" size="auto" onClick={() => openDialog({ type: 'new-folder', parent: folderId })}>
+      <FolderPlus className="size-6" aria-hidden="true" />
+    </IconButton>
+  )
+  const sortMenu = (
+    <Menu
+      trigger={
+        <IconButton aria-label={`Sort: ${SORT_LABEL[sort.key]}`} size="auto" tip="Sort">
+          <ArrowDownUp className="size-6" aria-hidden="true" />
         </IconButton>
-        {phone ? null : (
+      }
+      items={(Object.keys(SORT_LABEL) as SortKey[]).map((k) => ({ label: SORT_LABEL[k] + (sort.key === k ? (sort.desc ? ' (high to low)' : ' (low to high)') : ''), onSelect: () => sort.set(k) }))}
+      label="Sort by"
+    />
+  )
+  const viewSwitch = (
+    <Segmented
+      aria-label="View"
+      value={view}
+      onValueChange={setView}
+      options={[
+        { value: 'grid', label: <LayoutGrid className="size-5" aria-hidden="true" />, 'aria-label': 'Grid', tip: 'Grid' },
+        { value: 'list', label: <List className="size-5" aria-hidden="true" />, 'aria-label': 'List', tip: 'List' },
+      ]}
+    />
+  )
+
+  const title = (
+    <HoverTip
+      side="bottom"
+      content={
+        <span className="flex flex-col gap-0.5">
+          <span>{where}</span>
+          <span className="text-text-muted">{counted}</span>
+        </span>
+      }
+    >
+      <h1 tabIndex={0} className={cn('v-page-title -mx-1 rounded-icon px-1', searchMode && 'sr-only')}>
+        {folderName || 'My files'}
+      </h1>
+    </HoverTip>
+  )
+
+  const header =
+    phone && selecting ? (
+      <PhoneSelectionHeader order={order} />
+    ) : (
+      <header className="flex h-12 items-center gap-3 md:h-[52px] md:gap-3.5">
+        {searchMode ? (
+          <IconButton aria-label={`Back to ${folderName || 'My files'}`} size="auto" onClick={closeSearch}>
+            <ChevronLeft size={24} aria-hidden="true" />
+          </IconButton>
+        ) : folderId ? (
+          <BackLink to={parent ? `/f/${parent.id}` : '/'} parentId={parent?.id ?? ''} name={parent?.name ?? 'My files'} />
+        ) : null}
+        {title}
+        {searchMode ? null : <span className="flex-1" />}
+        {searchBox}
+        {searchMode ? <span className="hidden flex-1 md:block" /> : null}
+        {searchMode ? null : (
           <>
-            <Button icon={<Upload className="size-[18px]" aria-hidden="true" />} disabled={paused} onClick={pickers.open.files}>
-              Add files
-            </Button>
+            <span className="hidden md:inline-flex">{viewSwitch}</span>
+            <span className="hidden md:inline-flex">{sortMenu}</span>
+            <span className="hidden md:inline-flex">{newFolder}</span>
+            <IconButton aria-label="Search" size="phone" tip={false} className="md:hidden" onClick={() => setSearchOpen(true)}>
+              <Search className="size-[22px]" aria-hidden="true" />
+            </IconButton>
           </>
         )}
-      </div>
+        <SealedLink />
+        <Button className="hidden md:inline-flex" icon={<Plus className="size-5" strokeWidth={2.25} aria-hidden="true" />} disabled={cannotAdd} onClick={pickers.open.files}>
+          Add files
+        </Button>
+      </header>
+    )
 
-      {searching ? (
-        <SearchView query={query} ctxBase={ctxBase} />
-      ) : (
-        <>
-          {!phone || !folderId ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              {/* On a phone the page title above already says "My files" at the top level */}
-              {phone ? null : (
-                <Breadcrumb
-                  items={crumbs}
-                  className="min-w-0 flex-1"
-                  renderLink={(c, children) => <CrumbLink to={c.to!}>{children}</CrumbLink>}
-                />
-              )}
-              <span className={phone ? 'min-w-0 flex-1 text-small text-muted' : 'text-small text-muted'} data-testid="counts">
-                {counts(folders.length, files.length, total)}
-              </span>
-              <div className="flex items-center gap-2">
-                <Menu
-                  trigger={
-                    <IconButton aria-label={`Sort: ${SORT_LABEL[sort.key]}`} className="size-12 rounded-control border border-border-strong bg-surface text-text-2">
-                      <ArrowDownUp className="size-5" aria-hidden="true" />
-                    </IconButton>
-                  }
-                  items={(Object.keys(SORT_LABEL) as SortKey[]).map((k) => ({ label: SORT_LABEL[k] + (sort.key === k ? (sort.desc ? ' (high to low)' : ' (low to high)') : ''), onSelect: () => sort.set(k) }))}
-                  label="Sort by"
-                />
-                <Segmented
-                  aria-label="View"
-                  value={view}
-                  onValueChange={setView}
-                  options={[
-                    { value: 'grid', label: <LayoutGrid className="size-5" aria-hidden="true" />, 'aria-label': 'Grid', tip: 'Grid' },
-                    { value: 'list', label: <List className="size-5" aria-hidden="true" />, 'aria-label': 'List', tip: 'List' },
-                  ]}
-                />
-              </div>
-            </div>
-          ) : (
-            <p className="text-small text-muted" data-testid="counts">
-              {counts(folders.length, files.length, total)}
-            </p>
-          )}
-
-          <SelectionBar ctxFolderId={folderId} order={order} />
-
-          {missing ? (
-            <EmptyState title="This folder isn't here any more" action={<Link to="/" className="text-mint">Go to My files</Link>}>
-              It may have been moved to Recently deleted, or deleted on another device.
-            </EmptyState>
-          ) : lib.status === 'loading' && order.length === 0 ? (
-            <Loading />
-          ) : lib.status === 'error' && order.length === 0 ? (
-            <EmptyState title="Couldn't load your files" action={<Button onClick={() => void syncNow()}>Try again</Button>}>
-              Check your connection. Nothing was lost.
-            </EmptyState>
-          ) : order.length === 0 ? (
-            folderId ? (
-              <EmptyState icon={<FolderPlus className="size-8" aria-hidden="true" />} title="This folder is empty" action={<Button disabled={paused} icon={<Upload className="size-[18px]" aria-hidden="true" />} onClick={pickers.open.files}>Add files</Button>}>
-                Drag files here, or use Add files.
-              </EmptyState>
-            ) : (
-              <EmptyState
-                icon={<Upload className="size-8" aria-hidden="true" />}
-                title="Add your first files"
-                action={
-                  <div className="flex flex-wrap justify-center gap-3">
-                    <Button disabled={paused} icon={<Upload className="size-[18px]" aria-hidden="true" />} onClick={pickers.open.files}>
-                      Add files
-                    </Button>
-                    <Button variant="secondary" icon={<FolderPlus className="size-[18px]" aria-hidden="true" />} onClick={() => openDialog({ type: 'new-folder', parent: '' })}>
-                      New folder
-                    </Button>
-                  </div>
-                }
-              >
-                Drag files here, or use Add files.
-                <Help label="About adding files">Everything is locked on this device before it leaves. Folders keep their structure; files already here are skipped.</Help>
-              </EmptyState>
-            )
-          ) : (
-            <div className="flex flex-col gap-5">
-              {view === 'grid' ? (
-                <>
-                  {folders.length ? <ItemGrid label="Folders" items={folders} keyOf={(f) => f.id} minWidth={220} render={(f) => <FolderCard folder={f} ctx={ctx} />} /> : null}
-                  {files.length ? <ItemGrid label="Files" items={files} keyOf={(f) => f.id} minWidth={phone ? 150 : 180} render={(f) => <FileCard file={f} ctx={ctx} />} /> : null}
-                </>
-              ) : (
-                <ItemGrid
-                  label="Folders and files"
-                  minWidth={0}
-                  items={[...folders.map((f) => ({ k: 'd' as const, f })), ...files.map((f) => ({ k: 'f' as const, f }))]}
-                  keyOf={(r) => r.f.id}
-                  render={(r) => (r.k === 'd' ? <FolderRow folder={r.f} ctx={ctx} /> : <FileRow file={r.f} ctx={ctx} />)}
-                />
-              )}
-            </div>
-          )}
-        </>
+  const body = searching ? (
+    <SearchView query={query} ctxBase={ctxBase} phone={phone} />
+  ) : missing ? (
+    <EmptyState
+      className="flex-1"
+      icon={<Folder size={44} strokeWidth={1.25} />}
+      title="This folder isn't here any more"
+      action={
+        <Button variant="glass" render={<Link to="/" />}>
+          Go to My files
+        </Button>
+      }
+    >
+      It may have been moved to Recently deleted, or deleted on another device.
+    </EmptyState>
+  ) : lib.status === 'loading' && order.length === 0 ? (
+    <Loading />
+  ) : lib.status === 'error' && order.length === 0 ? (
+    <EmptyState className="flex-1" title="Couldn't load your files" action={<Button onClick={() => void syncNow()}>Try again</Button>}>
+      Check your connection. Nothing was lost.
+    </EmptyState>
+  ) : order.length === 0 ? (
+    folderId ? (
+      <EmptyState
+        className="flex-1"
+        icon={<Folder size={44} strokeWidth={1.25} />}
+        title="Nothing here yet"
+        action={
+          <Button disabled={cannotAdd} icon={<Plus className="size-5" strokeWidth={2.25} aria-hidden="true" />} onClick={pickers.open.files}>
+            Add files
+          </Button>
+        }
+      />
+    ) : (
+      <EmptyState
+        className="flex-1"
+        icon={<CloudUpload size={44} strokeWidth={1.25} />}
+        title="Add your first files"
+        action={
+          <>
+            <Button disabled={cannotAdd} icon={<Plus className="size-5" strokeWidth={2.25} aria-hidden="true" />} onClick={pickers.open.files}>
+              Add files
+            </Button>
+            <Button variant="glass" icon={<FolderPlus className="size-5" aria-hidden="true" />} onClick={() => openDialog({ type: 'new-folder', parent: '' })}>
+              New folder
+            </Button>
+          </>
+        }
+      >
+        Locked on this device before it leaves it.
+        <Help label="About adding files">Everything is locked on this device before it leaves. Folders keep their structure; files already here are skipped.</Help>
+      </EmptyState>
+    )
+  ) : (
+    <ScrollArea
+      ref={setScroller}
+      className={cn(
+        '-mt-2 -mr-3 -ml-2 min-h-0 flex-1 pt-2 pr-3 pl-2 md:-mt-4 md:-mr-6 md:-ml-6 md:pt-4 md:pr-6 md:pl-6',
+        selecting ? 'pb-28' : 'pb-6',
+        selecting ? 'max-md:pb-[calc(var(--dock-clear)+6rem)]' : 'max-md:pb-[calc(var(--dock-clear)+1rem)]',
       )}
+    >
+      <div className="flex flex-col gap-3 md:gap-4">
+        {view === 'grid' ? (
+          <>
+            {folders.length && phone ? (
+              <div role="list" aria-label="Folders" className="-mx-4 -my-16 flex gap-3 overflow-x-auto px-4 py-16 [scrollbar-width:none]">
+                {folders.map((f) => (
+                  <div role="listitem" key={f.id} className="shrink-0">
+                    <FolderCard folder={f} ctx={ctx} />
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {folders.length && !phone ? (
+              <ItemGrid label="Folders" items={folders} keyOf={(f) => f.id} minWidth={180} rowHeight={124} scroller={scroller} render={(f) => <FolderCard folder={f} ctx={ctx} />} />
+            ) : null}
+            {files.length ? (
+              <ItemGrid
+                label="Files"
+                items={files}
+                keyOf={(f) => f.id}
+                minWidth={phone ? 100 : 168}
+                gap={phone ? 12 : 16}
+                rowHeight="square"
+                scroller={scroller}
+                render={(f) => <FileCard file={f} ctx={ctx} />}
+              />
+            ) : null}
+          </>
+        ) : (
+          <ItemGrid
+            label="Folders and files"
+            minWidth={0}
+            gap={4}
+            rowHeight={64}
+            scroller={scroller}
+            items={[...folders.map((f) => ({ k: 'd' as const, f })), ...files.map((f) => ({ k: 'f' as const, f }))]}
+            keyOf={(r) => r.f.id}
+            render={(r) => (r.k === 'd' ? <FolderRow folder={r.f} ctx={ctx} /> : <FileRow file={r.f} ctx={ctx} />)}
+          />
+        )}
+      </div>
+    </ScrollArea>
+  )
+
+  return (
+    <div {...dz.getRootProps()} className="relative flex min-h-0 flex-1 flex-col max-md:-mb-[var(--dock-clear)]" data-testid="files-page">
+      <input {...dz.getInputProps()} />
+      {pickers.inputs}
+      <Page fill>
+        {header}
+        {phone && !searching && me ? <PhoneStrip me={me} /> : null}
+        {phone && !searchMode ? (
+          <div className="-mt-1 flex items-center justify-end gap-2">
+            {viewSwitch}
+            {sortMenu}
+            {newFolder}
+          </div>
+        ) : null}
+        <div className={cn('grid min-h-0 flex-1 gap-6', wide && !searching ? (showDetailsHere ? 'grid-cols-[minmax(0,1fr)_480px]' : 'grid-cols-[minmax(0,1fr)_336px]') : 'grid-cols-[minmax(0,1fr)]')}>
+          <main className="relative flex min-h-0 min-w-0 flex-col gap-4">
+            <p data-testid="counts" className="sr-only">
+              {counted}
+            </p>
+            {body}
+            {searching ? null : <SelectionBar order={order} />}
+          </main>
+          {wide && !searching ? (
+            <aside aria-label={showDetailsHere ? 'Details' : 'Your space'} className="flex min-h-0 flex-col gap-4">
+              {showDetailsHere ? <DetailsPanel fileId={detailsId} /> : me ? <SidePanels me={me} /> : null}
+            </aside>
+          ) : null}
+        </div>
+      </Page>
 
       {dz.isDragActive ? (
-        <div className="pointer-events-none absolute inset-3 z-20 flex flex-col items-center justify-center gap-2 rounded-panel border-2 border-dashed border-mint bg-bg/85 text-center">
-          <Upload className="size-10 text-mint" aria-hidden="true" />
-          <p className="text-xl font-bold">
+        <div className="v-float pointer-events-none absolute inset-3 z-[var(--z-inline)] flex flex-col items-center justify-center gap-3.5 rounded-[20px] border-2 border-gold p-6 text-center">
+          <CloudUpload size={48} strokeWidth={1.5} className="text-gold" aria-hidden="true" />
+          <p className="t-heading">
             {paused
               ? "Your account is paused: you can't add files right now."
               : `Drop to add ${dragCount > 1 ? `${dragCount} files` : dragCount === 1 ? '1 file' : 'files'} to ${folderId ? folderName : 'My files'}`}
@@ -283,8 +402,8 @@ export function FilesPage({ folderId }: { folderId: string }) {
         </div>
       ) : null}
 
-      <AddFab onClick={() => openDialog({ type: 'add' })} disabled={paused} raised={offset} />
-      <AddSheet folderId={folderId} openPickers={pickers.open} />
+      <PhoneSelectionBar />
+      <AddSheet folderId={folderId} title={`Add to ${folderName || 'My files'}`} openPickers={pickers.open} />
     </div>
   )
 }
@@ -294,12 +413,29 @@ function counts(folders: number, files: number, bytes: number): string {
   return [f(folders, 'folder', 'folders'), f(files, 'file', 'files'), formatBytes(bytes)].join(' · ')
 }
 
-function CrumbLink({ to, children }: { to: string; children: React.ReactNode }) {
-  const id = to.startsWith('/f/') ? to.slice(3) : ''
-  const drop = useMoveDrop(id, '')
+/** The back arrow of a folder: to the folder it sits in. Dropping items on it moves them there. */
+function BackLink({ to, parentId, name }: { to: string; parentId: string; name: string }) {
+  const drop = useMoveDrop(parentId, name)
   return (
-    <Link to={to} className={cn('rounded-sm px-1 no-underline', drop.over && 'bg-mint-deep ring-2 ring-mint')} {...drop.props}>
-      {children}
+    <Tip label={`Back to ${name}`}>
+      <IconButton aria-label={`Back to ${name}`} size="auto" tip={false} className={cn(drop.over && 'bg-gold-wash outline-2 outline-gold')} render={<Link to={to} {...drop.props} />}>
+        <ChevronLeft size={24} aria-hidden="true" />
+      </IconButton>
+    </Tip>
+  )
+}
+
+/** Phone: your space as a slim glass strip under the header; it opens Settings. */
+function PhoneStrip({ me }: { me: Me }) {
+  const pct = percent(me.used, me.quota)
+  const label = me.quota === null ? `Your space: ${formatBytes(me.used)} used, no limit` : `Your space: ${formatBytes(me.used)} used of ${formatBytes(me.quota)}`
+  return (
+    <Link to="/settings" aria-label={label} className="v-space v-glass lg:hidden">
+      <Ring value={me.quota === null ? 0 : pct} tone="warn" parts={me.quota !== null && pct < 90 ? [{ tone: 2, value: pct }] : undefined} size={44} label={label} center={<span />} />
+      <b>{formatBytes(me.used)}</b>
+      <span className="text-text-muted">{me.quota === null ? 'no limit' : `of ${formatBytes(me.quota)}`}</span>
+      <span className="flex-1" />
+      <ChevronRight className="size-5 text-text-muted" aria-hidden="true" />
     </Link>
   )
 }
@@ -307,66 +443,12 @@ function CrumbLink({ to, children }: { to: string; children: React.ReactNode }) 
 function Loading() {
   return (
     <div role="status" aria-label="Opening your list of files" className="flex flex-col gap-4">
-      <p className="text-text-2">Opening your list of files…</p>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3.5">
+      <p className="text-text-muted">Opening your list of files…</p>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] md:gap-4">
         {Array.from({ length: 8 }, (_, i) => (
-          <Skeleton key={i} className="aspect-[4/3]" />
+          <Skeleton key={i} className="aspect-square rounded-tile" />
         ))}
       </div>
     </div>
   )
 }
-
-/** "2 selected · Move to… · Download · Delete · Clear". On phones it replaces the tab bar at the bottom. */
-function SelectionBar({ ctxFolderId, order }: { ctxFolderId: string; order: string[] }) {
-  const selected = useUi((s) => s.selected)
-  const clear = useUi((s) => s.clearSelection)
-  const select = useUi((s) => s.selectMany)
-  const phone = useIsPhone()
-  const paused = false
-  void ctxFolderId
-  if (selected.size === 0) return null
-  const act = () => selectedItems()
-  const ids = () => {
-    const s = act()
-    return { files: s.files.map((f) => f.id), folders: s.folders.map((f) => f.id), raw: s }
-  }
-  const buttons = (
-    <>
-      <Button variant="secondary" size="sm" icon={<FolderInput className="size-4" aria-hidden="true" />} onClick={() => openDialog({ type: 'move', files: ids().files, folders: ids().folders })}>
-        Move to…
-      </Button>
-      <Button variant="secondary" size="sm" icon={<Download className="size-4" aria-hidden="true" />} onClick={() => void downloadItems(ids().raw.files, ids().raw.folders)}>
-        Download
-      </Button>
-      <Button variant="danger" size="sm" disabled={paused} icon={<Trash2 className="size-4" aria-hidden="true" />} onClick={() => openDialog({ type: 'delete', files: ids().files, folders: ids().folders })}>
-        Delete
-      </Button>
-    </>
-  )
-  return (
-    <>
-      <div role="toolbar" aria-label="Selected items" className="sticky top-2 z-20 flex flex-wrap items-center gap-3 rounded-control border border-mint-line bg-mint-deep px-4 py-2.5">
-        <strong aria-live="polite">{selected.size} selected</strong>
-        {phone ? null : buttons}
-        <span className="ml-auto flex items-center gap-1">
-          {selected.size < order.length ? (
-            <Button variant="ghost" size="sm" onClick={() => select(order)}>
-              Select all
-            </Button>
-          ) : null}
-          <Button variant="ghost" size="sm" onClick={clear}>
-            {phone ? 'Cancel' : 'Clear'}
-          </Button>
-        </span>
-        {phone ? null : <span className="hidden w-full text-small text-text-2 lg:block lg:w-auto">Drag files onto a folder to move them</span>}
-      </div>
-      {phone ? (
-        <div role="toolbar" aria-label="Actions for selected items" className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around gap-2 border-t border-border bg-surface px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {buttons}
-        </div>
-      ) : null}
-    </>
-  )
-}
-

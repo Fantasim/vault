@@ -1,0 +1,123 @@
+/*
+ * Vault Obsidian: base styles. The page ground (two soft lights on --bg, so glass has something to catch), body type,
+ * links, the gold focus ring, the selection colour, scrollbars, reduced motion, and the two motion classes of the
+ * viewer (vault-fade, vault-late).
+ */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    font-size: 16px;
+    background:
+      radial-gradient(ellipse 900px 600px at 18% -10%, var(--glow-cool), transparent 70%),
+      radial-gradient(ellipse 800px 600px at 100% 100%, var(--glow-warm), transparent 70%), var(--bg);
+    background-attachment: fixed;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-text);
+    line-height: 1.5;
+    color: var(--text);
+    background: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  svg {
+    flex: none;
+  }
+
+  /* A link written inside a sentence: the text colour, underlined. Classed links (buttons, rail items) style themselves. */
+  a:where(:not([class])) {
+    text-decoration: underline;
+    text-decoration-color: var(--control-border);
+    text-underline-offset: 3px;
+  }
+  a:where(:not([class])):hover {
+    text-decoration-color: currentColor;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--gold-line);
+  }
+
+  * {
+    scrollbar-color: var(--control-border) transparent;
+    scrollbar-width: thin;
+  }
+
+  /* Where toasts sit: low on a computer, above the floating dock on a phone (the dock shows below 768 px), and above
+     the selection bar (72 px high, 12 px gap) while that is up (it sets data-phone-bar on <html>, and --phone-bar is
+     the height it takes: the adding panel stacks above it too). */
+  :root {
+    --toast-bottom: 24px;
+    --phone-bar: 0px;
+  }
+  @media (max-width: 767px) {
+    :root {
+      --toast-bottom: var(--dock-clear);
+    }
+    :root[data-phone-bar] {
+      --phone-bar: 84px;
+      --toast-bottom: calc(var(--dock-clear) + var(--phone-bar));
+    }
+  }
+
+  /* Phone safe areas */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The viewer window fades in; it may sit centred with a translate, so it does not animate transform. */
+.vault-fade {
+  transition: opacity 150ms ease-out;
+}
+.vault-fade[data-starting-style],
+.vault-fade[data-ending-style] {
+  opacity: 0;
+}
+
+/* Shown only after a short wait (Opening…): quick loads never flash a spinner. */
+.vault-late {
+  animation: vault-late 1ms linear 300ms both;
+}
+@keyframes vault-late {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

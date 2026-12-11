@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Button, Dialog, Help, Menu, RadioCards, Segmented, SettingGroup, SettingRow, SpaceMeter, StrengthMeter, TextField } from '.'
+import { Button, Dialog, Help, Menu, RadioCards, Segmented, SettingRow, SpaceMeter, StrengthMeter, TextField } from '.'
 import { extOf, kindForExt } from './kinds'
 
 describe('Button', () => {
@@ -39,13 +39,14 @@ describe('StrengthMeter', () => {
 })
 
 describe('SpaceMeter', () => {
-  it('turns amber from 90 % and red at 100 %', () => {
+  it('is neutral, turns amber from 90 % and red at 100 %', () => {
     const { rerender } = render(<SpaceMeter used={50} total={100} />)
-    expect(document.querySelector('.bg-mint')).not.toBeNull()
+    expect(document.querySelector('.v-progress')).not.toBeNull()
+    expect(document.querySelector('.v-progress--warn')).toBeNull()
     rerender(<SpaceMeter used={94} total={100} />)
-    expect(document.querySelector('.bg-amber')).not.toBeNull()
+    expect(document.querySelector('.v-progress--warn')).not.toBeNull()
     rerender(<SpaceMeter used={100} total={100} />)
-    expect(document.querySelector('.bg-danger')).not.toBeNull()
+    expect(document.querySelector('.v-progress--danger')).not.toBeNull()
   })
 })
 
@@ -66,7 +67,7 @@ describe('Dialog', () => {
           description="They stay in Recently deleted for 12 hours."
           actions={
             <>
-              <Button variant="secondary" onClick={() => setOpen(false)}>
+              <Button variant="glass" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
               <Button variant="danger">Delete</Button>
@@ -218,18 +219,16 @@ describe('Help', () => {
   })
 })
 
-describe('SettingGroup and SettingRow', () => {
-  it('shows the title, a quiet line and the control; a clickable row is one button', async () => {
+describe('SettingRow', () => {
+  it('shows a quiet line and the control; a clickable row is one button', async () => {
     const user = userEvent.setup()
     const onClick = vi.fn()
     render(
-      <SettingGroup title="Password" help="Long text">
+      <>
         <SettingRow label="Change password" sub="Takes a second" onClick={onClick} />
         <SettingRow label="Sign out" sub="You need your password to come back" help="More" control={<Button>Sign out</Button>} />
-      </SettingGroup>,
+      </>,
     )
-    expect(screen.getByRole('heading', { name: /Password/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'About password' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: /Change password/ }))
     expect(onClick).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: 'About sign out' })).toBeTruthy()

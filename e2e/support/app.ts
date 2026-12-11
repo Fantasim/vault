@@ -20,17 +20,21 @@ export function member(name: string): Member {
 
 type Fixtures = { server: Server }
 
-// One server per spec file, started when the file's first test needs it and stopped after its last test.
+// One server per spec file (per repetition), started when the file's first test needs it and stopped after its last
+// test. A stopped server stays in the map: Playwright sets fixtures up again for every afterAll hook (baseURL needs
+// `server`), and a later hook (withVault adds one) must get the stopped server back, not start a new one that nobody
+// would stop (that leaked one `vault serve` per withVault file and project).
 const servers = new Map<string, Promise<Server>>()
+const key = (info: { file: string; repeatEachIndex: number }) => `${info.file}#${info.repeatEachIndex}`
 
 /** Call at the top of a spec file: one fresh server (new data directory, own port) for the whole file. */
 export function withServer(extraEnv: Record<string, string> = {}) {
   const test = base.extend<Fixtures>({
     server: async ({}, use, testInfo) => {
-      let p = servers.get(testInfo.file)
+      let p = servers.get(key(testInfo))
       if (!p) {
         p = startServer(extraEnv)
-        servers.set(testInfo.file, p)
+        servers.set(key(testInfo), p)
       }
       await use(await p)
     },
@@ -38,10 +42,8 @@ export function withServer(extraEnv: Record<string, string> = {}) {
   })
   test.describe.configure({ mode: 'serial' })
   test.afterAll(async () => {
-    const file = test.info().file
-    const p = servers.get(file)
-    servers.delete(file)
-    if (p) await (await p).stop()
+    const p = servers.get(key(test.info()))
+    if (p) await (await p).stop() // stays in the map, stopped (see above)
   })
   return test
 }
@@ -91,7 +93,7 @@ export async function joinWithInvite(browser: Browser, server: Server, code: str
   const context = await browser.newContext({ baseURL: server.url })
   const page = await context.newPage()
   await page.goto(`/#join=${code}`)
-  await expect(page.getByRole('heading', { name: "You're invited to Vault" })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Join Vault' })).toBeVisible()
   await page.getByLabel('Your name').fill(who.name)
   await fillPasswords(page, who.password)
   await page.getByRole('checkbox', { name: /nobody can reset my password/ }).click()
@@ -100,10 +102,11 @@ export async function joinWithInvite(browser: Browser, server: Server, code: str
   return { context, page }
 }
 
-/** Settings > Sign out of this device. Ends on the "You are signed out" screen. */
+/** Settings > Sign out of this device, then "Sign out" in the question that asks first. Ends on the "You are signed out" screen. */
 export async function signOutOfDevice(page: Page) {
   await page.goto('/settings')
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await page.getByRole('button', { name: /^Sign out of this device/ }).click()
+  await page.getByRole('dialog', { name: 'Sign out of this device?' }).getByRole('button', { name: 'Sign out', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'You are signed out' })).toBeVisible()
 }
 

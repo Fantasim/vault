@@ -1,6 +1,6 @@
 import { Music, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2 } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { IconButton } from '@/components/ui'
+import type { CSSProperties, ReactNode } from 'react'
+import { IconButton, Tip } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import type { LibFile } from '@/features/library/types'
 import { type TrackInfo } from './info'
@@ -23,18 +23,19 @@ export function totalLength(seconds: number): string {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`
 }
 
+/** The cover picture of a track, or a music note on a glass tile when it has none. Give it a size and a radius. */
 export function Cover({ info, className, iconClass }: { info?: Pick<TrackInfo, 'cover'>; className?: string; iconClass?: string }) {
   return (
-    <span className={cn('flex shrink-0 items-center justify-center overflow-hidden bg-music-tint text-music', className)}>
-      {info?.cover ? <img src={info.cover} alt="" className="size-full object-cover" draggable={false} /> : <Music className={cn('size-1/2', iconClass)} aria-hidden="true" />}
+    <span className={cn('flex shrink-0 items-center justify-center overflow-hidden bg-track text-text', className)}>
+      {info?.cover ? <img src={info.cover} alt="" className="size-full object-cover" draggable={false} /> : <Music className={cn('size-1/2', iconClass)} strokeWidth={1.5} aria-hidden="true" />}
     </span>
   )
 }
 
-/** Three little bars that move while a track plays (still when paused). */
+/** The neutral equaliser that marks the track playing: three bars that move while it plays (still when paused). */
 export function Equalizer({ active, className }: { active: boolean; className?: string }) {
   return (
-    <span aria-hidden="true" className={cn('vault-eq inline-flex h-4 items-end gap-0.5 text-mint', active && 'is-playing', className)}>
+    <span aria-hidden="true" className={cn('vault-eq inline-flex size-5 items-end justify-center gap-[3px]', active && 'is-playing', className)}>
       <i />
       <i />
       <i />
@@ -42,79 +43,152 @@ export function Equalizer({ active, className }: { active: boolean; className?: 
   )
 }
 
-export function Scrubber({ className }: { className?: string }) {
+const share = (value: number, max: number) => ({ '--p': Math.min(100, Math.max(0, (value / max) * 100)) }) as CSSProperties
+
+/** The position in the track: a slider with the played time before it and the length after it (`stacked`: the times under it). */
+export function Scrubber({ className, stacked }: { className?: string; stacked?: boolean }) {
   const position = usePlayer((s) => s.position)
   const duration = usePlayer((s) => s.duration)
   const seek = usePlayer((s) => s.seek)
+  const max = Math.max(1, Math.floor(duration))
+  const slider = (
+    <input
+      type="range"
+      aria-label="Position in the track"
+      aria-valuetext={`${clock(position)} of ${clock(duration)}`}
+      min={0}
+      max={max}
+      step={1}
+      value={Math.min(Math.floor(position), max)}
+      disabled={!duration}
+      onChange={(e) => seek(Number(e.target.value))}
+      className="vault-range min-w-0 flex-1"
+      style={share(Math.min(Math.floor(position), max), max)}
+    />
+  )
+  if (stacked) {
+    return (
+      <div className={cn('flex flex-col gap-3', className)}>
+        <div className="flex">{slider}</div>
+        <div className="flex justify-between">
+          <span className="v-time">{clock(position)}</span>
+          <span className="v-time">{clock(duration)}</span>
+        </div>
+      </div>
+    )
+  }
   return (
-    <div className={cn('flex items-center gap-3 text-small text-muted tabular-nums', className)}>
-      <span className="w-12 text-right">{clock(position)}</span>
-      <input
-        type="range"
-        aria-label="Position in the track"
-        aria-valuetext={`${clock(position)} of ${clock(duration)}`}
-        min={0}
-        max={Math.max(1, Math.floor(duration))}
-        step={1}
-        value={Math.min(Math.floor(position), Math.max(1, Math.floor(duration)))}
-        disabled={!duration}
-        onChange={(e) => seek(Number(e.target.value))}
-        className="h-2 min-w-0 flex-1 cursor-pointer accent-mint"
-      />
-      <span className="w-12">{clock(duration)}</span>
+    <div className={cn('flex min-w-0 items-center gap-3', className)}>
+      <span className="v-time hidden w-11 text-right lg:block">{clock(position)}</span>
+      {slider}
+      <span className="v-time hidden w-11 lg:block">{clock(duration)}</span>
     </div>
   )
 }
 
+const fill = 'fill-current'
+
+/** Previous, play or pause, next. `large` is the phone's full screen (88 px play button). */
 export function Controls({ large, className }: { large?: boolean; className?: string }) {
   const playing = usePlayer((s) => s.playing)
   const loading = usePlayer((s) => s.loading)
-  const shuffle = usePlayer((s) => s.queue.shuffle)
-  const repeat = usePlayer((s) => s.queue.repeat)
-  const { toggle, next, prev, toggleShuffle, cycleRepeat } = usePlayer.getState()
-  const Rep = repeat === 'one' ? Repeat1 : Repeat
+  const { toggle, next, prev } = usePlayer.getState()
+  const side = large ? 'size-16' : ''
+  const icon = large ? 28 : 24
   return (
-    <div className={cn('flex items-center justify-center gap-1 md:gap-2', className)}>
-      <IconButton aria-label={shuffle ? 'Shuffle: on' : 'Shuffle: off'} aria-pressed={shuffle} onClick={toggleShuffle} className={shuffle ? 'text-mint' : 'text-text-2'}>
-        <Shuffle className="size-5" aria-hidden="true" />
-      </IconButton>
-      <IconButton aria-label="Previous track" onClick={prev}>
-        <SkipBack className="size-6" aria-hidden="true" />
+    <div className={cn('flex items-center justify-center', large ? 'gap-5' : 'gap-1', className)}>
+      <IconButton variant="quiet" aria-label="Previous track" tipSide="top" onClick={prev} className={side}>
+        <SkipBack size={icon} className={fill} aria-hidden="true" />
       </IconButton>
       <IconButton
+        variant={large ? 'primary' : 'active'}
         aria-label={playing ? 'Pause' : 'Play'}
-        tone="mint"
+        tipSide="top"
         onClick={toggle}
         aria-busy={loading || undefined}
-        className={large ? 'size-16' : 'size-12'}
+        className={cn('rounded-full', large ? 'size-[88px]' : 'size-[60px]')}
       >
-        {playing ? <Pause className={large ? 'size-7' : 'size-6'} aria-hidden="true" /> : <Play className={large ? 'size-7' : 'size-6'} aria-hidden="true" />}
+        {playing ? <Pause size={large ? 32 : 28} className={fill} aria-hidden="true" /> : <Play size={large ? 32 : 28} className={fill} aria-hidden="true" />}
       </IconButton>
-      <IconButton aria-label="Next track" onClick={() => next()}>
-        <SkipForward className="size-6" aria-hidden="true" />
-      </IconButton>
-      <IconButton aria-label={REPEAT_LABEL[repeat]} aria-pressed={repeat !== 'off'} onClick={cycleRepeat} className={repeat !== 'off' ? 'text-mint' : 'text-text-2'}>
-        <Rep className="size-5" aria-hidden="true" />
+      <IconButton variant="quiet" aria-label="Next track" tipSide="top" onClick={() => next()} className={side}>
+        <SkipForward size={icon} className={fill} aria-hidden="true" />
       </IconButton>
     </div>
   )
 }
 
+/** Shuffle: an icon with a tooltip in the computer's bar, an icon over a word in the phone's bar (`phone`). */
+export function ShuffleButton({ phone }: { phone?: boolean }) {
+  const shuffle = usePlayer((s) => s.queue.shuffle)
+  const toggleShuffle = usePlayer((s) => s.toggleShuffle)
+  const label = shuffle ? 'Shuffle: on' : 'Shuffle: off'
+  if (phone) {
+    return (
+      <button type="button" aria-label={label} aria-pressed={shuffle} onClick={toggleShuffle} className={cn('v-act', shuffle && 'v-iconbtn--active')}>
+        <Shuffle size={22} aria-hidden="true" />
+        Shuffle
+      </button>
+    )
+  }
+  return (
+    <IconButton variant="quiet" aria-label={label} aria-pressed={shuffle} tip="Shuffle" tipSide="top" onClick={toggleShuffle}>
+      <Shuffle size={24} aria-hidden="true" />
+    </IconButton>
+  )
+}
+
+const REPEAT_WORD = { off: 'Repeat', playlist: 'Repeat playlist', one: 'Repeat this track' } as const
+
+/** Repeat: off, the playlist, or this track. The word is shown when there is room (`phone`: always). */
+export function RepeatButton({ phone }: { phone?: boolean }) {
+  const repeat = usePlayer((s) => s.queue.repeat)
+  const cycleRepeat = usePlayer((s) => s.cycleRepeat)
+  const Icon = repeat === 'one' ? Repeat1 : Repeat
+  const on = repeat !== 'off'
+  if (phone) {
+    return (
+      <button type="button" aria-label={REPEAT_LABEL[repeat]} aria-pressed={on} onClick={cycleRepeat} className={cn('v-act', on && 'v-iconbtn--active')}>
+        <Icon size={22} aria-hidden="true" />
+        {REPEAT_WORD[repeat]}
+      </button>
+    )
+  }
+  return (
+    <Tip label={REPEAT_LABEL[repeat]} side="top">
+      <div className="v-seg">
+        <button type="button" aria-label={REPEAT_LABEL[repeat]} aria-pressed={on} onClick={cycleRepeat} className="max-[1359px]:px-0">
+          <Icon size={22} aria-hidden="true" />
+          <span className="hidden min-[1360px]:inline">{REPEAT_WORD[repeat]}</span>
+        </button>
+      </div>
+    </Tip>
+  )
+}
+
+/** The volume slider with its speaker icon. */
 export function Volume({ className }: { className?: string }) {
   const volume = usePlayer((s) => s.volume)
   const setVolume = usePlayer((s) => s.setVolume)
   return (
-    <label className={cn('flex items-center gap-2 text-text-2', className)}>
-      <Volume2 className="size-5 shrink-0" aria-hidden="true" />
+    <label className={cn('flex items-center gap-2 text-text-muted', className)}>
+      <Volume2 size={24} aria-hidden="true" />
       <span className="sr-only">Volume</span>
-      <input type="range" min={0} max={100} value={Math.round(volume * 100)} onChange={(e) => setVolume(Number(e.target.value) / 100)} className="h-2 w-28 cursor-pointer accent-mint" />
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={Math.round(volume * 100)}
+        onChange={(e) => setVolume(Number(e.target.value) / 100)}
+        className="vault-range w-[88px]"
+        style={share(volume, 1)}
+      />
     </label>
   )
 }
 
-export function Failed({ children }: { children: ReactNode }) {
+export function Failed({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <p role="alert" className="text-small text-amber">
+    <p role="alert" className={cn('text-small text-warn', className)}>
       {children}
     </p>
   )

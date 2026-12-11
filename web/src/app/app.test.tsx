@@ -4,11 +4,12 @@ import { RouterProvider, createMemoryHistory } from '@tanstack/react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as crypto from '@/lib/crypto'
 import { setFetch, type Me } from '@/lib/api'
-import { useAppUpdate, useCounts, usePrefs, useSession } from '@/lib/state'
+import { useAppUpdate, useCounts, useInstall, usePrefs, useSession } from '@/lib/state'
 import { queryClient } from '@/app/query'
 import { captureInviteFromLocation, parseJoinFragment } from './invite'
+import { closeDialog } from '@/features/files/dialogs-store'
 import { createAppRouter } from './router'
-import { SettingsPage } from './settings/SettingsPage'
+import { sectionOf, tabFor } from './shell/nav'
 import { mockFetch, meFixture, renderApp, type Call } from './test-utils'
 
 vi.mock('@/lib/crypto', async () => (await import('./crypto-mock')).cryptoMockFactory())
@@ -39,7 +40,10 @@ beforeEach(() => {
   useSession.setState({ keys: null, keysChecked: false, invite: null, signedOut: false, expired: false })
   useCounts.setState({ bin: 0 })
   useAppUpdate.setState({ reload: null })
+  closeDialog()
   localStorage.clear()
+  usePrefs.setState({ smaller: 'ask', appearance: 'device' })
+  useInstall.setState({ prompt: null, installed: false })
 })
 afterEach(() => {
   setFetch(null)
@@ -47,31 +51,28 @@ afterEach(() => {
 })
 
 describe('shell and routes', () => {
-  it('shows the sidebar for a member and loads the Photos screen lazily', async () => {
+  it('shows the rail for a member and loads the Photos screen lazily', async () => {
     renderAt('/photos', meFixture())
     expect((await screen.findByRole('heading', { name: 'Photos' })).isConnected).toBe(true)
-    const [sidebar] = screen.getAllByRole('navigation', { name: 'Main' })
-    const labels = within(sidebar!).getAllByRole('link').map((a) => a.textContent)
-    expect(labels).toEqual(['My files', 'Photos', 'Music', 'Recently deleted', 'Settings'])
-    expect(within(sidebar!).getByRole('link', { name: 'Photos' }).getAttribute('aria-current')).toBe('page')
-    expect(sidebar!.textContent).toContain('312 GB')
-    expect(sidebar!.textContent).toContain('of 500 GB used')
+    const [rail] = screen.getAllByRole('navigation', { name: 'Main' })
+    const names = within(rail!).getAllByRole('link').map((a) => a.getAttribute('aria-label'))
+    expect(names).toEqual(['My files', 'Photos', 'Music', 'Recently deleted', 'Settings', 'marie, your account'])
+    expect(within(rail!).getByRole('link', { name: 'Photos' }).getAttribute('aria-current')).toBe('page')
   })
 
   it('gives the admin an Admin entry and the Admin screen', async () => {
     renderAt('/admin', meFixture({ admin: true, username: 'louis', quota: null, used: 2.31 * 1e12 }))
     expect((await screen.findByRole('heading', { name: 'Admin' })).isConnected).toBe(true)
-    const [sidebar] = screen.getAllByRole('navigation', { name: 'Main' })
-    expect(within(sidebar!).getByRole('link', { name: 'Admin' }).isConnected).toBe(true)
-    expect(sidebar!.textContent).toContain('used · no limit')
+    const [rail] = screen.getAllByRole('navigation', { name: 'Main' })
+    expect(within(rail!).getByRole('link', { name: 'Admin' }).isConnected).toBe(true)
   })
 
   it('sends a member who opens /admin back to My files', async () => {
     const { router } = renderAt('/admin', meFixture())
     expect((await screen.findByRole('heading', { name: 'My files' })).isConnected).toBe(true)
     expect(router.state.location.pathname).toBe('/')
-    const [sidebar] = screen.getAllByRole('navigation', { name: 'Main' })
-    expect(within(sidebar!).queryByRole('link', { name: 'Admin' })).toBeNull()
+    const [rail] = screen.getAllByRole('navigation', { name: 'Main' })
+    expect(within(rail!).queryByRole('link', { name: 'Admin' })).toBeNull()
   })
 
   it('opens a folder route', async () => {
@@ -79,20 +80,47 @@ describe('shell and routes', () => {
     expect((await screen.findByRole('heading', { name: 'My files' })).isConnected).toBe(true)
   })
 
-  it('shows the four phone tabs and keeps More active under Settings', async () => {
+  it('shows the four phone tabs around the Add button and keeps More active under Settings', async () => {
     renderAt('/settings', meFixture())
     await screen.findByRole('heading', { name: 'Settings' })
-    const tabs = screen.getAllByRole('navigation', { name: 'Main' })[1]!
-    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual(['Files', 'Photos', 'Music', 'More'])
-    expect(within(tabs).getByRole('link', { name: 'More' }).getAttribute('aria-current')).toBe('page')
+    const dock = screen.getAllByRole('navigation', { name: 'Main' })[1]!
+    expect(within(dock).getAllByRole('link').map((a) => a.textContent)).toEqual(['Files', 'Photos', 'Music', 'More'])
+    expect(within(dock).getByRole('link', { name: 'More' }).getAttribute('aria-current')).toBe('page')
+    const add = within(dock).getByRole('button', { name: 'Add files' }) as HTMLButtonElement
+    expect(add.disabled).toBe(false)
+    // Add sits in the middle: two tabs, then Add, then two tabs
+    const order = [...dock.querySelectorAll('a, button')].map((e) => e.textContent || e.getAttribute('aria-label'))
+    expect(order).toEqual(['Files', 'Photos', 'Add files', 'Music', 'More'])
   })
 
-  it('shows the bin count next to Recently deleted when the files screen reports one', async () => {
+  it('How it works belongs to Settings on a computer and to More on a phone', () => {
+    expect(sectionOf('/how-it-works')).toBe('settings')
+    expect(tabFor(sectionOf('/how-it-works'))).toBe('more')
+    expect(sectionOf('/f/abc')).toBe('files')
+  })
+
+  it('opens the Add sheet from the dock on a screen that is not the files screen', async () => {
+    const user = userEvent.setup()
+    renderAt('/settings', meFixture())
+    await screen.findByRole('heading', { name: 'Settings' })
+    const dock = screen.getAllByRole('navigation', { name: 'Main' })[1]!
+    await user.click(within(dock).getByRole('button', { name: 'Add files' }))
+    expect((await screen.findByRole('dialog', { name: 'Add files' })).isConnected).toBe(true)
+  })
+
+  it('dims the dock Add button for a paused account', async () => {
+    renderAt('/settings', meFixture({ disabled: true }))
+    await screen.findByRole('heading', { name: 'Settings' })
+    const dock = screen.getAllByRole('navigation', { name: 'Main' })[1]!
+    expect((within(dock).getByRole('button', { name: 'Add files' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('shows the bin count on the Recently deleted rail icon when the files screen reports one', async () => {
     useCounts.setState({ bin: 3 })
     renderAt('/', meFixture())
     await screen.findByRole('heading', { name: 'My files' })
-    const [sidebar] = screen.getAllByRole('navigation', { name: 'Main' })
-    expect(within(sidebar!).getByRole('link', { name: /Recently deleted/ }).textContent).toContain('3')
+    const [rail] = screen.getAllByRole('navigation', { name: 'Main' })
+    expect(within(rail!).getByRole('link', { name: 'Recently deleted' }).textContent).toBe('3')
   })
 
   it('lists the phone More page with Admin for the admin only', async () => {
@@ -104,8 +132,10 @@ describe('shell and routes', () => {
       'Recently deleted',
       'Settings',
       'Admin',
+      'How it works',
+      'Sign in on another device' + 'Scan a code with your phone.',
       'Install Vault',
-      'Sign out of this device',
+      'Sign out of this device' + "You'll need your password to come back.",
     ])
   })
 
@@ -163,8 +193,7 @@ describe('banners', () => {
 describe('Settings', () => {
   it('remembers what to do with photos and videos', async () => {
     const user = userEvent.setup()
-    signedIn(meFixture())
-    renderApp(<SettingsPage />)
+    renderAt('/settings', meFixture())
     await screen.findByRole('heading', { name: 'Settings' })
     expect(screen.getByRole('radio', { name: 'Ask each time' }).getAttribute('aria-checked')).toBe('true')
     await user.click(screen.getByRole('radio', { name: 'Always make smaller (High)' }))
@@ -172,18 +201,47 @@ describe('Settings', () => {
     expect(localStorage.getItem('vault.smallerPref')).toBe('smaller')
   })
 
+  it('remembers the appearance: like the device, dark or light', async () => {
+    const user = userEvent.setup()
+    renderAt('/settings', meFixture())
+    await screen.findByRole('heading', { name: 'Settings' })
+    const group = screen.getByRole('radiogroup', { name: 'Appearance' })
+    expect(within(group).getByRole('radio', { name: 'Like my device' }).getAttribute('aria-checked')).toBe('true')
+    await user.click(within(group).getByRole('radio', { name: 'Light' }))
+    expect(usePrefs.getState().appearance).toBe('light')
+    expect(localStorage.getItem('vault.appearance')).toBe('light')
+  })
+
+  it('shows the space as one ring with the amount, and what is left', async () => {
+    renderAt('/settings', meFixture({ quota: 500 * GB, used: 312 * GB, bin: 0 }))
+    await screen.findByRole('heading', { name: 'Settings' })
+    const ring = screen.getByRole('img', { name: 'Your space: 312 GB used of 500 GB' })
+    expect(ring.textContent).toBe('62%')
+    expect(screen.getByText('188 GB')).toBeTruthy()
+  })
+
+  it('says who is signed in', async () => {
+    renderAt('/settings', meFixture({ admin: true }))
+    await screen.findByRole('heading', { name: 'Settings' })
+    expect(screen.getByText(/^Admin since /)).toBeTruthy()
+  })
+
   it('changes the password: the old one is proven, only locked material is sent', async () => {
     const user = userEvent.setup()
-    const calls = signedIn(meFixture(), (c) => (c.url === '/api/me/password' ? { status: 204 } : undefined))
-    renderApp(<SettingsPage />)
+    const { calls } = renderAt('/settings', meFixture(), (c) => (c.url === '/api/me/password' ? { status: 204 } : undefined))
     await screen.findByRole('heading', { name: 'Settings' })
-    await user.click(screen.getByRole('button', { name: /Change password/ }))
-    const dialog = await screen.findByRole('dialog', { name: 'Change your password' })
+    await user.click(screen.getByRole('button', { name: 'Change password' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Change password' })
     const button = within(dialog).getByRole('button', { name: 'Change password' }) as HTMLButtonElement
     expect(button.disabled).toBe(true)
     await user.type(screen.getByLabelText('Current password'), 'old password here')
     await user.type(screen.getByLabelText('New password'), STRONG)
+    await user.type(screen.getByLabelText('Type it again'), 'otter lantern')
+    expect(within(dialog).getByText('Not the same yet.')).toBeTruthy()
+    expect(button.disabled).toBe(true)
+    await user.clear(screen.getByLabelText('Type it again'))
     await user.type(screen.getByLabelText('Type it again'), STRONG)
+    expect(within(dialog).queryByText('Not the same yet.')).toBeNull()
     expect(button.disabled).toBe(false)
     await user.click(button)
     await waitFor(() => expect(calls.some((c) => c.url === '/api/me/password')).toBe(true))
@@ -196,17 +254,16 @@ describe('Settings', () => {
     })
     expect(JSON.stringify(sent.body)).not.toContain(STRONG)
     expect(vi.mocked(crypto.changePassword)).toHaveBeenCalledWith('marie', 'old password here', expect.anything(), 'WRAP', STRONG)
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Change your password' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Change password' })).toBeNull())
   })
 
   it("says \"That's not your current password.\" when the old password is wrong", async () => {
     const user = userEvent.setup()
     vi.mocked(crypto.changePassword).mockRejectedValueOnce(new crypto.VaultCryptoError('cannot_unlock'))
-    signedIn(meFixture())
-    renderApp(<SettingsPage />)
+    renderAt('/settings', meFixture())
     await screen.findByRole('heading', { name: 'Settings' })
-    await user.click(screen.getByRole('button', { name: /Change password/ }))
-    const dialog = await screen.findByRole('dialog', { name: 'Change your password' })
+    await user.click(screen.getByRole('button', { name: 'Change password' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Change password' })
     await user.type(screen.getByLabelText('Current password'), 'wrong password!!')
     await user.type(screen.getByLabelText('New password'), STRONG)
     await user.type(screen.getByLabelText('Type it again'), STRONG)
@@ -214,16 +271,89 @@ describe('Settings', () => {
     expect((await screen.findByText("That's not your current password.")).isConnected).toBe(true)
   })
 
-  it('signs out of this device: server, keys and local data', async () => {
+  it('asks before signing out of this device, then clears server, keys and local data', async () => {
     const user = userEvent.setup()
-    const calls = signedIn(meFixture(), (c) => (c.url === '/api/logout' ? { status: 204 } : undefined))
-    renderApp(<SettingsPage />)
+    const { calls } = renderAt('/settings', meFixture(), (c) => (c.url === '/api/logout' ? { status: 204 } : undefined))
     await screen.findByRole('heading', { name: 'Settings' })
-    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await user.click(screen.getByRole('button', { name: 'Sign out of this device' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Sign out of this device?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.some((c) => c.url === '/api/logout')).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: 'Sign out of this device' }))
+    await user.click(within(await screen.findByRole('dialog', { name: 'Sign out of this device?' })).getByRole('button', { name: 'Sign out' }))
     await waitFor(() => expect(calls.some((c) => c.url === '/api/logout')).toBe(true))
     await waitFor(() => expect(crypto.clearLocalData).toHaveBeenCalled())
-    expect(useSession.getState().keys).toBeNull()
     expect(useSession.getState().signedOut).toBe(true)
+  })
+
+  it('installs Vault through the browser prompt, after a short question', async () => {
+    const user = userEvent.setup()
+    const prompt = vi.fn(async () => undefined)
+    useInstall.setState({ prompt, installed: false })
+    renderAt('/settings', meFixture())
+    await screen.findByRole('heading', { name: 'Settings' })
+    await user.click(screen.getByRole('button', { name: 'Install Vault' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Install Vault' })
+    expect(prompt).not.toHaveBeenCalled()
+    await user.click(within(dialog).getByRole('button', { name: 'Install' }))
+    expect(prompt).toHaveBeenCalledTimes(1)
+  })
+
+  it('has no Install button once Vault is installed', async () => {
+    useInstall.setState({ prompt: null, installed: true })
+    renderAt('/settings', meFixture())
+    await screen.findByRole('heading', { name: 'Settings' })
+    expect(screen.queryByRole('button', { name: 'Install Vault' })).toBeNull()
+    expect(screen.getByText('Installed on this device')).toBeTruthy()
+  })
+
+  it('links to How it works', async () => {
+    const user = userEvent.setup()
+    const { router } = renderAt('/settings', meFixture())
+    await screen.findByRole('heading', { name: 'Settings' })
+    await user.click(screen.getByRole('link', { name: 'Open How it works' }))
+    expect((await screen.findByRole('heading', { name: 'How it works' })).isConnected).toBe(true)
+    expect(router.state.location.pathname).toBe('/how-it-works')
+  })
+
+  describe('on a phone', () => {
+    beforeEach(() => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('max-width'),
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }))
+    })
+
+    it('lists the choices with their value and changes them in a sheet', async () => {
+      const user = userEvent.setup()
+      renderAt('/settings', meFixture())
+      await screen.findByRole('heading', { name: 'Settings' })
+      const smaller = screen.getByRole('button', { name: /Make photos and videos smaller/ })
+      expect(smaller.textContent).toContain('Ask each time')
+      expect(screen.getByRole('button', { name: /Appearance/ }).textContent).toContain('Like my device')
+      await user.click(smaller)
+      const sheet = await screen.findByRole('dialog', { name: 'Make photos and videos smaller' })
+      await user.click(within(sheet).getByRole('radio', { name: 'Keep originals' }))
+      expect(usePrefs.getState().smaller).toBe('keep')
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(screen.getByRole('button', { name: /Make photos and videos smaller/ }).textContent).toContain('Always keep originals')
+    })
+  })
+})
+
+describe('How it works', () => {
+  it('opens inside the app, with the rail, and goes back to Settings', async () => {
+    const user = userEvent.setup()
+    const { router } = renderAt('/how-it-works', meFixture())
+    expect((await screen.findByRole('heading', { name: 'How it works' })).isConnected).toBe(true)
+    expect(screen.getAllByRole('navigation', { name: 'Main' }).length).toBeGreaterThan(0)
+    await user.click(screen.getByRole('link', { name: 'Back to Settings' }))
+    await screen.findByRole('heading', { name: 'Settings' })
+    expect(router.state.location.pathname).toBe('/settings')
   })
 })
 

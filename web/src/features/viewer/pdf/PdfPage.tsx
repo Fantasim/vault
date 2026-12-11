@@ -95,52 +95,9 @@ export function PdfPage({
   })
 
   return (
-    <div ref={box} data-page={n} className="relative bg-white shadow-float" style={{ width: w, height: h }} aria-label={`Page ${n}`}>
+    <div ref={box} data-page={n} className="vw-page" style={{ width: w, height: h }} aria-label={`Page ${n}`}>
       <canvas ref={canvas} className={near ? 'block' : 'hidden'} />
       <div ref={text} className="pdf-text absolute inset-0 overflow-hidden" />
     </div>
-  )
-}
-
-export function PdfThumb({ doc, n, active, onPick }: { doc: PDFDocumentProxy; n: number; active: boolean; onPick: (n: number) => void }) {
-  const box = useRef<HTMLButtonElement>(null)
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const near = useNear(box, '400px')
-  useEffect(() => {
-    if (!near) return
-    let cancelled = false
-    let task: RenderTask | undefined
-    void (async () => {
-      const page = await doc.getPage(n)
-      const v1 = page.getViewport({ scale: 1 })
-      const viewport = page.getViewport({ scale: 88 / v1.width })
-      const c = canvas.current
-      if (cancelled || !c) return
-      c.width = Math.floor(viewport.width)
-      c.height = Math.floor(viewport.height)
-      task = page.render({ canvas: c, viewport })
-      try {
-        await task.promise
-      } catch {
-        /* cancelled */
-      }
-    })()
-    return () => {
-      cancelled = true
-      task?.cancel()
-    }
-  }, [near, doc, n])
-  return (
-    <button
-      ref={box}
-      type="button"
-      onClick={() => onPick(n)}
-      aria-label={`Go to page ${n}`}
-      aria-current={active ? 'page' : undefined}
-      className={`flex min-h-24 flex-col items-center gap-1 rounded-sm p-1 ${active ? 'bg-mint-deep ring-2 ring-mint' : 'hover:bg-white/5'}`}
-    >
-      <canvas ref={canvas} className="bg-white" />
-      <span className="text-caption text-text-2 tabular-nums">{n}</span>
-    </button>
   )
 }

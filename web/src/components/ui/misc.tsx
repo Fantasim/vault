@@ -1,25 +1,22 @@
-import { Fragment, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from './cn'
+import { Message } from './message'
 
-export function Avatar({ name, dim, className }: { name: string; dim?: boolean; className?: string }) {
+/** The initial of a name in a round glass badge (44 px, or `sm` 36 px). The name is read elsewhere, so it is hidden from screen readers. */
+export function Avatar({ name, dim, size = 'md', className }: { name: string; dim?: boolean; size?: 'md' | 'sm'; className?: string }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        'inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-mint-line text-[0.9375rem] font-bold uppercase',
-        dim && 'opacity-50',
-        className,
-      )}
-    >
+    <span aria-hidden="true" className={cn('v-avatar', size === 'sm' && 'v-avatar--sm', dim && 'opacity-50', className)}>
       {name.slice(0, 1)}
     </span>
   )
 }
 
+/** A placeholder block while something loads. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cn('animate-[vault-pulse_1.4s_ease-in-out_infinite] rounded-control bg-raise', className)} />
+  return <div aria-hidden="true" className={cn('animate-[v-pulse_1.4s_ease-in-out_infinite] rounded-control bg-glass', className)} />
 }
 
+/** An empty place: an icon in a rounded chip, one title, one sentence, one action. (A <Message> with the default look.) */
 export function EmptyState({
   icon,
   title,
@@ -34,90 +31,32 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    <div className={cn('flex flex-col items-center gap-3 px-6 py-12 text-center', className)}>
-      {icon ? <span className="flex size-16 items-center justify-center rounded-full bg-mint-deep text-mint">{icon}</span> : null}
-      <h2 className="text-xl font-bold">{title}</h2>
-      {children ? <p className="flex max-w-sm items-center justify-center gap-1 text-text-2">{children}</p> : null}
-      {action}
-    </div>
+    <Message icon={icon} title={title} action={action} className={className}>
+      {children}
+    </Message>
   )
 }
 
-export type ChipTone = 'mint' | 'amber' | 'danger' | 'neutral' | 'info'
+/**
+ * ok: only when something finished. gold: Sealed or the highlighted one. warn / danger report a state. neutral: a
+ * plain label ("This device").
+ */
+export type ChipTone = 'neutral' | 'gold' | 'warn' | 'danger' | 'ok'
 
 const CHIP: Record<ChipTone, string> = {
-  mint: 'bg-mint-deep text-mint border-mint-line',
-  amber: 'bg-amber-deep text-amber border-amber-line',
-  danger: 'bg-danger-deep text-danger border-danger-line',
-  neutral: 'bg-raise text-text-2 border-border-strong',
-  info: 'bg-photo-tint text-info border-border-strong',
+  neutral: 'border-hairline-strong text-text',
+  gold: 'border-gold-line bg-gold-wash text-gold',
+  warn: 'border-warn-line bg-warn-wash text-warn',
+  danger: 'border-danger-line bg-danger-wash text-danger',
+  ok: 'border-hairline-strong text-ok',
 }
 
+/** A small pill of words (13 px, the floor): a state or a label. For an icon in a square use `v-chip` or <Fact>. */
 export function Chip({ tone = 'neutral', children, className }: { tone?: ChipTone; children: ReactNode; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-chip border px-2 py-0.5 text-caption font-semibold', CHIP[tone], className)}>
+    <span className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-caption whitespace-nowrap', CHIP[tone], className)}>
       {children}
     </span>
   )
 }
 
-export function MemberChip({ paused }: { paused: boolean }) {
-  return <Chip tone={paused ? 'amber' : 'mint'}>{paused ? 'Paused' : 'Active'}</Chip>
-}
-
-export function InviteChip({ state }: { state: 'waiting' | 'used' | 'expired' }) {
-  const tone: ChipTone = state === 'waiting' ? 'mint' : state === 'used' ? 'neutral' : 'amber'
-  return <Chip tone={tone}>{state === 'waiting' ? 'Waiting' : state === 'used' ? 'Used' : 'Expired'}</Chip>
-}
-
-/** Small dark pill laid over a thumbnail: "JPG", "HEIC", "4:12", "Made smaller". */
-export function FileBadge({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <span className={cn('inline-flex items-center gap-1 rounded-md bg-ink/75 px-1.5 py-0.5 text-caption font-semibold text-text', className)}>
-      {children}
-    </span>
-  )
-}
-
-export interface Crumb {
-  label: string
-  /** Where it goes; the last crumb (current place) has none */
-  to?: string
-}
-
-export function Breadcrumb({
-  items,
-  renderLink,
-  className,
-}: {
-  items: Crumb[]
-  /** Router link renderer; falls back to a plain anchor */
-  renderLink?: (crumb: Crumb, children: ReactNode) => ReactNode
-  className?: string
-}) {
-  return (
-    <nav aria-label="Where you are" className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-lg', className)}>
-      {items.map((c, i) => {
-        const last = i === items.length - 1
-        return (
-          <Fragment key={`${i}-${c.label}`}>
-            {last || !c.to ? (
-              <strong aria-current={last ? 'page' : undefined}>{c.label}</strong>
-            ) : renderLink ? (
-              renderLink(c, c.label)
-            ) : (
-              <a href={c.to} className="no-underline">
-                {c.label}
-              </a>
-            )}
-            {last ? null : (
-              <span aria-hidden="true" className="text-faint">
-                ›
-              </span>
-            )}
-          </Fragment>
-        )
-      })}
-    </nav>
-  )
-}

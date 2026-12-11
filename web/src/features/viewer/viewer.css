@@ -1,63 +1,921 @@
-/* Viewer styles that Tailwind classes do not cover: formatted markdown, the PDF text layer, Video.js sizing. */
+/*
+ * The viewer (docs/mockup/obsidian: D-ViewPhoto, D-ViewVideo, D-ViewPdf... and the phone boards M-Files, M-Media, M-Docs).
+ * Everything here is about the window that opens over the app: the picture or document stage, the one floating bar, the
+ * facts panel (a sheet on a phone), the video controls, the document surface contents. Colours are tokens only; the
+ * window is dark in both themes because .v-viewer pins the dark values (styles/tokens.css).
+ *
+ * Layout: the window sets four insets that say where the stage sits (--vw-l, --vw-t, --vw-r, --vw-b); the bar, the
+ * arrows and the panel are placed from them. On a computer the right inset grows to make room for the panel.
+ */
 
+.vw {
+  --vw-l: 96px;
+  --vw-t: 28px;
+  --vw-r: 96px;
+  --vw-b: 136px;
+  --vw-dock: max(22px, env(safe-area-inset-bottom, 0px));
+  --vw-top: max(56px, calc(env(safe-area-inset-top, 0px) + 8px));
+  font-family: var(--font-text);
+}
+.vw--panel {
+  --vw-r: 456px;
+}
+@media (max-width: 47.99rem) {
+  .vw {
+    --vw-l: 0px;
+    --vw-r: 0px;
+    --vw-t: calc(var(--vw-top) + 56px);
+    --vw-b: calc(var(--vw-dock) + 168px);
+  }
+  .vw--video {
+    --vw-b: calc(var(--vw-dock) + 192px);
+  }
+  .vw--doc {
+    --vw-l: 12px;
+    --vw-r: 12px;
+    --vw-t: calc(var(--vw-top) + 60px);
+    --vw-b: calc(var(--vw-dock) + 92px);
+  }
+}
+
+/* ---------- the stage of a document ---------- */
+.vw-stage {
+  position: absolute;
+  inset: var(--vw-t) var(--vw-r) var(--vw-b) var(--vw-l);
+}
+
+/* ---------- buttons on the picture ---------- */
+.vw-close {
+  position: absolute;
+  left: 24px;
+  top: 28px;
+  z-index: 3;
+}
+.vw-prev,
+.vw-next {
+  position: absolute;
+  top: calc((100% + var(--vw-t) - var(--vw-b)) / 2 - 26px);
+  z-index: 3;
+}
+.vw-prev {
+  left: 24px;
+}
+.vw-next {
+  right: calc(var(--vw-r) - 72px);
+}
+.vw-chrome {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.vw-chrome > * {
+  pointer-events: auto;
+}
+@media (max-width: 47.99rem) {
+  .vw-close {
+    left: 16px;
+    top: var(--vw-top);
+  }
+}
+
+/* ---------- the floating bar ---------- */
+.vw-bar {
+  position: absolute;
+  left: var(--vw-l);
+  right: var(--vw-r);
+  bottom: 28px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 3;
+}
+.vw-bar > * {
+  pointer-events: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.vw-bar-wide {
+  width: 100%;
+}
+.vw-slot {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vw-slot:empty {
+  display: none;
+}
+/* No controls (a video that cannot play): the bar is only its actions, not a wide bar with a separator in front of them. */
+.vw-bar-wide:has(> .vw-slot:empty) {
+  width: auto;
+}
+.vw-slot:empty + .v-sep {
+  display: none;
+}
+/* The little pictures: only the ones around the open one exist; the strip keeps the open one in the middle and
+   fades out at its ends when it holds more than fits. */
+@property --strip-l {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --strip-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes vw-strip-fade {
+  0% {
+    --strip-l: 0px;
+    --strip-r: 28px;
+  }
+  6% {
+    --strip-l: 28px;
+    --strip-r: 28px;
+  }
+  94% {
+    --strip-l: 28px;
+    --strip-r: 28px;
+  }
+  100% {
+    --strip-l: 28px;
+    --strip-r: 0px;
+  }
+}
+.vw-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 0 1 auto;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--strip-l), #000 calc(100% - var(--strip-r)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--strip-l), #000 calc(100% - var(--strip-r)), transparent 100%);
+}
+.vw-strip::-webkit-scrollbar {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .vw-strip {
+    animation: vw-strip-fade linear both;
+    animation-timeline: scroll(inline self);
+  }
+}
+.v-thumb {
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--track);
+  transition:
+    opacity 150ms ease-out,
+    width 150ms ease-out,
+    height 150ms ease-out;
+}
+.v-thumb:hover {
+  opacity: 1;
+}
+.v-thumb img,
+.vw-thumb-empty {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vw-strip-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--vw-dock) + 94px);
+  height: 52px;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+}
+
+/* ---------- the facts panel, and the phone's chip, title, dock ---------- */
+.vw-panel {
+  position: absolute;
+  right: 24px;
+  top: 28px;
+  bottom: 28px;
+  width: 336px;
+  border-radius: 28px;
+  padding: 28px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  z-index: 3;
+}
+.vw-name {
+  margin: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.vw-chip {
+  position: absolute;
+  top: var(--vw-top);
+  left: 50%;
+  transform: translateX(-50%);
+  height: 48px;
+  max-width: calc(100% - 152px);
+  padding: 0 18px;
+  border-radius: 16px;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 3;
+}
+.vw-title {
+  position: absolute;
+  left: 76px;
+  right: 16px;
+  top: var(--vw-top);
+  height: 48px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 1;
+}
+.vw-dock {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: var(--vw-dock);
+  height: 76px;
+  padding: 8px;
+  display: flex;
+  gap: 4px;
+  border-radius: var(--radius-panel);
+  z-index: 3;
+}
+.vw-scrubbar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--vw-dock) + 100px);
+  width: auto;
+  padding: 0 8px;
+  gap: 4px;
+  z-index: 3;
+}
+
+/* The details sheet of a phone is drawn outside the window (a dialog of its own): it carries the dark values itself. */
+.vw-sheet {
+  background: var(--glass-float);
+}
+
+/* A video that cannot play has no controls: the bar for them is not drawn. */
+.vw-scrubbar:has(.vw-slot:empty) {
+  display: none;
+}
+
+/* ---------- the gallery: yet-another-react-lightbox as the stage ---------- */
+.vw--gallery {
+  --yarl__portal_zindex: var(--z-viewer);
+  --yarl__container_background_color: transparent;
+  --yarl__color_button: var(--text);
+  --yarl__color_button_active: var(--text);
+  background: var(--viewer-bg);
+}
+.vw--gallery .yarl__container {
+  inset: var(--vw-t) var(--vw-r) var(--vw-b) var(--vw-l);
+  border-radius: 22px;
+}
+.vw--gallery .yarl__toolbar {
+  display: none;
+}
+/* The picture, darkened and blurred, behind everything. */
+.vw-ground {
+  position: fixed;
+  inset: -80px;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.vw-ground img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(90px) brightness(0.45);
+  transform: scale(1.1);
+}
+/* A picture or a video, as large as its stage allows, with rounded corners of its own. */
+.vw-fitbox {
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vw-fit {
+  position: relative;
+  flex: none;
+  width: min(100cqw, calc(100cqh * var(--ar, 1.5)));
+  height: min(100cqh, calc(100cqw / var(--ar, 1.5)));
+  border-radius: 22px;
+  overflow: hidden;
+}
+@media (max-width: 47.99rem) {
+  .vw--gallery .vw-fit {
+    border-radius: 0;
+  }
+}
+.vw-fit video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.vw-fit > .vw-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -40px 0 0 -40px;
+}
+.vw-ring {
+  width: 80px;
+  height: 80px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vw-badges {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.vw-badges .v-badge {
+  position: static;
+}
+/* A state on glass, where the picture would be (too large, damaged, cannot play). */
+.vw-msgbox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+/* The speed in use. */
+.v-menu-item[aria-current="true"] {
+  background: var(--glass-active);
+}
+
+/* ---------- the video ---------- */
+.vw-video {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+.vw-video:fullscreen {
+  background: var(--viewer-bg);
+}
+.vw-video:fullscreen .vw-fit {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+.vw-bigplay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 0;
+  cursor: pointer;
+}
+.vw-bigplay[hidden] {
+  display: none;
+}
+.vw-buffering {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.vw-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  pointer-events: none;
+}
+.vw-offline {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+/* In full screen the floating bar is not there: the controls come with the video. */
+.vw-fsbar {
+  display: none;
+}
+.vw-video:fullscreen .vw-fsbar {
+  display: inline-flex;
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 24px;
+  z-index: 3;
+}
+.vw-scrub {
+  position: relative;
+  flex: 1;
+  min-width: 80px;
+  margin: 0 8px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+.vw-scrub-track {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--track);
+}
+.vw-scrub-buffer,
+.vw-scrub-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 6px;
+}
+.vw-scrub-buffer {
+  width: var(--media-slider-buffer, 0%);
+  background: var(--control-border);
+}
+.vw-scrub-fill {
+  width: var(--media-slider-fill, 0%);
+  background: var(--text);
+}
+[data-dragging] > .vw-scrub-track > .vw-scrub-fill {
+  width: var(--media-slider-pointer, 0%);
+}
+.vw-scrub-thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--media-slider-fill, 0%);
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+}
+[data-dragging] > .vw-scrub-thumb {
+  left: var(--media-slider-pointer, 0%);
+}
+.vw-volume {
+  width: 48px;
+  height: 148px;
+  padding: 16px 0;
+  border-radius: 16px;
+  display: flex;
+  justify-content: center;
+}
+.vw-vol {
+  position: relative;
+  height: 100%;
+  width: 28px;
+  display: flex;
+  justify-content: center;
+  touch-action: none;
+  cursor: pointer;
+}
+.vw-vol-track {
+  position: relative;
+  width: 6px;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--track);
+}
+.vw-vol-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--media-slider-fill, 0%);
+  border-radius: 6px;
+  background: var(--text);
+}
+.vw-vol-thumb {
+  position: absolute;
+  left: 50%;
+  bottom: var(--media-slider-fill, 0%);
+  width: 16px;
+  height: 16px;
+  margin: 0 0 -8px -8px;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+}
+.vw-speed {
+  min-width: 52px;
+  padding: 0 12px;
+}
+
+/* ---------- inside a document surface ---------- */
+/* A region of the surface that scrolls both ways: slim pill scrollbar, soft fades at its ends. */
+.vw-scrollbox,
+.d-scroll .cm-scroller {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-border) transparent;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bot)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bot)), transparent 100%);
+}
+@supports (animation-timeline: scroll()) {
+  .vw-scrollbox,
+  .d-scroll .cm-scroller {
+    animation: v-scroll-fade linear both;
+    animation-timeline: scroll(self);
+  }
+}
+@supports not (animation-timeline: scroll()) {
+  .vw-scrollbox,
+  .d-scroll .cm-scroller {
+    --fade-bot: 44px;
+  }
+}
+.vw-scrollbox::-webkit-scrollbar,
+.vw-hscroll::-webkit-scrollbar,
+.d-scroll .cm-scroller::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.vw-scrollbox::-webkit-scrollbar-thumb,
+.vw-hscroll::-webkit-scrollbar-thumb,
+.d-scroll .cm-scroller::-webkit-scrollbar-thumb {
+  background: var(--control-border);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 8px;
+}
+.vw-scrollbox::-webkit-scrollbar-corner,
+.vw-hscroll::-webkit-scrollbar-corner,
+.d-scroll .cm-scroller::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.vw-hscroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-border) transparent;
+}
+.d-scroll {
+  display: flex;
+  flex-direction: column;
+}
+.d-scroll > .cm-editor {
+  flex: 1;
+  min-height: 0;
+}
+.d-desk.vw-scrollbox {
+  align-items: safe center;
+}
+.d-tools > .v-seg {
+  padding: 3px;
+}
+.d-tools > .v-seg [role="radio"],
+.d-tools > .v-seg button {
+  height: 40px;
+}
+.d-tools {
+  min-width: 0;
+}
+
+/* PDF page */
+.vw-page {
+  position: relative;
+  flex: none;
+  background: var(--doc-paper);
+  border-radius: 4px;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.5);
+}
+/* PDF.js text layer: transparent, selectable text laid over the page canvas. */
+.pdf-text {
+  line-height: 1;
+  text-size-adjust: none;
+}
+.pdf-text :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+}
+.pdf-text ::selection {
+  background: var(--gold-line);
+}
+.pdf-text .pdf-hit {
+  background: var(--gold-line);
+  border-radius: 2px;
+}
+
+/* Table of a CSV: a pinned header over rows that scroll and fade. */
+.d-grid {
+  font: 400 15px/1.3 var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+.d-grid-head > *,
+.d-grid-row > * {
+  min-width: 0;
+  padding: 0 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.d-grid-head {
+  height: 48px;
+  background: var(--glass);
+  border-bottom: 1px solid var(--hairline-strong);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.d-grid-head > * {
+  line-height: 47px;
+}
+.d-grid-row {
+  border-bottom: 1px solid var(--hairline);
+}
+.d-grid-row > * {
+  line-height: 47px;
+}
+.d-grid-ln {
+  text-align: right;
+  color: var(--doc-faint);
+}
+
+/* JSON as a tree */
+.vw-tree {
+  font: 400 15px/1.7 var(--font-mono);
+  list-style: none;
+  margin: 0;
+}
+.vw-tree ul {
+  list-style: none;
+  padding-left: 8px;
+}
+.vw-j-name,
+.vw-j-key {
+  color: var(--doc-key);
+}
+.vw-j-string {
+  color: var(--doc-string);
+}
+.vw-j-number {
+  color: var(--doc-name);
+}
+
+/* Items of a ZIP */
+.vw-zip .v-row {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+}
+.vw-zip .v-row[data-selected] {
+  background: var(--glass-active);
+}
+.vw-zip-main {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vw-zip-main .v-row-name {
+  flex: 1;
+  min-width: 0;
+}
+.vw-zip-end {
+  width: 20px;
+  display: flex;
+  flex: none;
+}
+.vw-zip-actions {
+  display: none;
+  flex: none;
+  padding-right: 4px;
+  align-items: center;
+}
+.vw-zip .v-row:hover .vw-zip-actions,
+.vw-zip .v-row:focus-within .vw-zip-actions,
+.vw-zip .v-row[data-selected] .vw-zip-actions {
+  display: flex;
+}
+
+/* Music opened from a folder */
+.vw-audio {
+  max-width: 560px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 32px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+.vw-audio-player {
+  width: 100%;
+  padding: 0 8px;
+  outline: none;
+}
+.vw-cover {
+  width: min(288px, 100%);
+  aspect-ratio: 1;
+  border-radius: var(--radius-panel);
+  background: var(--track);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex: none;
+}
+
+/* Markdown, read: the prose of the boards (.d-prose sets the page; this dresses what the file contains) */
 .vault-markdown {
-  color: var(--color-text);
-  line-height: 1.65;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 .vault-markdown h1,
 .vault-markdown h2,
 .vault-markdown h3,
-.vault-markdown h4 {
-  font-weight: 700;
-  line-height: 1.25;
-  margin: 1.4em 0 0.5em;
+.vault-markdown h4,
+.vault-markdown h5,
+.vault-markdown h6 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin: 24px 0 8px;
 }
-.vault-markdown h1 { font-size: 1.875rem; }
-.vault-markdown h2 { font-size: 1.5rem; }
-.vault-markdown h3 { font-size: 1.25rem; }
+.vault-markdown > :first-child {
+  margin-top: 0;
+}
+.vault-markdown h1 {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+  margin-bottom: 16px;
+}
+.vault-markdown h2 {
+  font-size: 24px;
+}
+.vault-markdown h3 {
+  font-size: 20px;
+}
+.vault-markdown h4,
+.vault-markdown h5,
+.vault-markdown h6 {
+  font-size: 17px;
+}
 .vault-markdown p,
 .vault-markdown ul,
 .vault-markdown ol,
 .vault-markdown blockquote,
 .vault-markdown pre,
-.vault-markdown table { margin: 0.8em 0; }
+.vault-markdown table {
+  margin: 0 0 12px;
+}
 .vault-markdown ul,
-.vault-markdown ol { padding-left: 1.5em; }
-.vault-markdown ul { list-style: disc; }
-.vault-markdown ol { list-style: decimal; }
-.vault-markdown li.md-task { list-style: none; margin-left: -1.2em; }
-.vault-markdown li.md-task input { margin-right: 0.5em; accent-color: var(--color-mint); width: 1.1em; height: 1.1em; vertical-align: -0.15em; }
-.vault-markdown a { color: var(--color-mint); text-decoration: underline; text-underline-offset: 2px; }
-.vault-markdown code { font-family: var(--font-mono); font-size: 0.9em; background: var(--color-raise); border-radius: 6px; padding: 0.1em 0.4em; }
-.vault-markdown pre { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 0.9em 1em; overflow-x: auto; }
-.vault-markdown pre code { background: none; padding: 0; }
-.vault-markdown blockquote { border-left: 3px solid var(--color-mint-line); padding-left: 1em; color: var(--color-text-2); }
-.vault-markdown hr { border: 0; border-top: 1px solid var(--color-border); margin: 1.5em 0; }
-.vault-markdown table { border-collapse: collapse; display: block; overflow-x: auto; }
+.vault-markdown ol {
+  padding-left: 1.5em;
+}
+.vault-markdown ul {
+  list-style: disc;
+}
+.vault-markdown ol {
+  list-style: decimal;
+}
+.vault-markdown li {
+  margin-bottom: 4px;
+}
+.vault-markdown li.md-task {
+  list-style: none;
+  margin-left: -1.5em;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.vault-markdown li.md-task input {
+  appearance: none;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border-radius: 8px;
+  border: 1.5px solid var(--control-border);
+  background: var(--glass);
+  position: relative;
+}
+.vault-markdown li.md-task input:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.vault-markdown li.md-task input:checked::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 3px;
+  width: 6px;
+  height: 12px;
+  border: solid var(--on-primary);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+.vault-markdown a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.vault-markdown code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--track);
+  border-radius: 8px;
+  padding: 2px 6px;
+}
+.vault-markdown pre {
+  background: var(--glass);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-chip);
+  padding: 14px 16px;
+  overflow-x: auto;
+}
+.vault-markdown pre code {
+  background: none;
+  padding: 0;
+}
+.vault-markdown blockquote {
+  border-left: 3px solid var(--gold-line);
+  padding-left: 16px;
+  color: var(--text-muted);
+}
+.vault-markdown hr {
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  margin: 24px 0;
+}
+.vault-markdown table {
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+}
 .vault-markdown th,
-.vault-markdown td { border: 1px solid var(--color-border-strong); padding: 0.4em 0.8em; }
-.vault-markdown th { background: var(--color-raise); }
+.vault-markdown td {
+  border-bottom: 1px solid var(--hairline);
+  padding: 10px 16px;
+  text-align: left;
+}
+.vault-markdown th {
+  color: var(--text-muted);
+  font-weight: 500;
+  background: var(--glass);
+}
 .vault-markdown .md-picture {
   display: inline-block;
-  font-size: 0.875rem;
-  color: var(--color-muted);
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  padding: 0.25em 0.7em;
-}
-
-/* PDF.js text layer: transparent, selectable text laid over the page canvas. */
-.pdf-text { line-height: 1; text-size-adjust: none; }
-.pdf-text :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0 0; }
-.pdf-text ::selection { background: rgb(127 224 178 / 0.35); }
-.pdf-text .pdf-hit { background: rgb(240 184 102 / 0.55); border-radius: 2px; }
-
-/* On a phone the gallery toolbar has no room for the zoom buttons (pinch and double tap do the job), and the name sits
-   under the toolbar instead of running beneath it. */
-@media (max-width: 47.99rem) {
-  .yarl__toolbar .yarl__button[aria-label="Zoom in"],
-  .yarl__toolbar .yarl__button[aria-label="Zoom out"] {
-    display: none;
-  }
+  font-size: 14px;
+  color: var(--text-muted);
+  border: 1px dashed var(--control-border);
+  border-radius: var(--radius-chip);
+  padding: 4px 12px;
 }

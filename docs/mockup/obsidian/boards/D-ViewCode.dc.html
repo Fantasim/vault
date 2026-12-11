@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Code viewer, computer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./obsidian.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="w-screen v-viewer">
+<a class="v-iconbtn v-float w-close" href="#" aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+<a class="v-iconbtn v-float w-prev" href="#" aria-label="Previous"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<a class="v-iconbtn v-float w-next" href="#" aria-label="Next"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+<div class="w-stage">
+<div class="d-surface">
+<div class="d-tools"><span class="v-chip" style="width: 36px; height: 36px; border-radius: 12px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 10h14M5 14h9M5 18h11"></path></svg></span><span class="label">Go</span><span class="v-muted small">214 lines</span><span class="grow"></span><button class="v-iconbtn v-iconbtn--quiet v-iconbtn--sm" aria-label="Wrap lines" aria-pressed="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h15a3 3 0 1 1 0 6h-4M16 16l-2 2 2 2M3 18h7"></path></svg></button><button class="v-iconbtn v-iconbtn--quiet v-iconbtn--sm" aria-label="Find in file"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.500-3.500"></path></svg></button></div>
+<div class="d-scroll v-scroll">
+<div class="d-code"><div><span><span class="k">package</span> main</span></div><div><span></span></div><div><span><span class="k">import</span> (</span></div><div><span>    <span class="s">"database/sql"</span></span></div><div><span>    <span class="s">"encoding/json"</span></span></div><div><span>    <span class="s">"log"</span></span></div><div><span>    <span class="s">"net/http"</span></span></div><div><span>    <span class="s">"time"</span></span></div><div><span>)</span></div><div><span></span></div><div><span><span class="c">// Order is one row of the orders table.</span></span></div><div><span><span class="k">type</span> Order <span class="k">struct</span> {</span></div><div><span>    ID        int       <span class="s">`json:"id"`</span></span></div><div><span>    Customer  string    <span class="s">`json:"customer"`</span></span></div><div><span>    Total     float64   <span class="s">`json:"total"`</span></span></div><div><span>    Status    string    <span class="s">`json:"status"`</span></span></div><div><span>    CreatedAt time.Time <span class="s">`json:"createdAt"`</span></span></div><div><span>}</span></div><div><span></span></div><div><span><span class="c">// listOrders answers GET /api/orders with the latest orders.</span></span></div><div><span><span class="k">func</span> listOrders(db *sql.DB) http.HandlerFunc {</span></div><div><span>    <span class="k">return</span> <span class="k">func</span>(w http.ResponseWriter, r *http.Request) {</span></div><div><span>        rows, err := db.Query(latestOrders, <span class="n">50</span>)</span></div><div><span>        <span class="k">if</span> err != nil {</span></div><div><span>            log.Printf(<span class="s">"orders: %v"</span>, err)</span></div><div><span>            http.Error(w, <span class="s">"try again"</span>, <span class="n">500</span>)</span></div><div><span>            <span class="k">return</span></span></div><div><span>        }</span></div><div><span>        <span class="k">defer</span> rows.Close()</span></div><div><span></span></div><div><span>        out := []Order{}</span></div><div><span>        <span class="k">for</span> rows.Next() {</span></div><div><span>            <span class="k">var</span> o Order</span></div><div><span>            <span class="k">if</span> err := rows.Scan(&o.ID, &o.Customer, &o.Total, &o.Status, &o.CreatedAt); err != nil {</span></div><div><span>                <span class="k">continue</span></span></div><div><span>            }</span></div><div><span>            out = append(out, o)</span></div><div><span>        }</span></div><div><span>        json.NewEncoder(w).Encode(out)</span></div><div><span>    }</span></div><div><span>}</span></div></div>
+</div>
+</div>
+</div>
+<div class="w-bar"><div class="v-viewerbar v-float">
+<button class="v-iconbtn v-iconbtn--quiet v-iconbtn--active" aria-label="Copy all"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg><span class="v-tip v-float v-tip--above">Copy all</span></button><span class="v-sep"></span><button class="v-iconbtn v-iconbtn--quiet" aria-label="Move to…"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"></path><path d="M10 13h5M13 10.500l2.500 2.500-2.500 2.500"></path></svg></button><button class="v-iconbtn v-iconbtn--quiet" aria-label="Delete"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg></button><button class="v-iconbtn v-iconbtn--quiet" aria-label="Hide details"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8v.010"></path></svg></button>
+</div></div>
+<aside class="w-panel v-float">
+<div class="col" style="gap: 6px"><span class="v-muted" style="font-size: 15px">4 of 9</span><h1 class="title v-clip">main.go</h1></div>
+<div class="w-facts"><div class="v-fact" aria-label="Kind"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 10h14M5 14h9M5 18h11"></path></svg></span>Code (Go)</div><div class="v-fact" aria-label="Size"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.700 3.100 3 7 3s7-1.300 7-3V6M5 12v6c0 1.700 3.100 3 7 3s7-1.300 7-3v-6"></path></svg></span>6 KB</div><div class="v-fact" aria-label="Lines"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.010M4 12h.010M4 18h.010"></path></svg></span>214 lines</div><div class="v-fact" aria-label="Folder"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"></path></svg></span>orders-api</div><div class="v-fact" aria-label="Protection"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.500-3 7.600-7 9-4-1.400-7-4.500-7-9V6l7-3z"></path></svg></span>Sealed, only you</div></div>
+<span class="grow"></span>
+<button class="v-btn v-btn--primary v-btn--lg v-btn--block"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path></svg>Download</button>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

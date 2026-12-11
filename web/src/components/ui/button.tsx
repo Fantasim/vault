@@ -1,52 +1,68 @@
+import { useRender } from '@base-ui/react/use-render'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { forwardRef, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react'
 import { cn } from './cn'
 import { Spinner } from './spinner'
 import { Tip } from './tooltip'
 
-export const buttonStyles = cva(
-  'inline-flex items-center justify-center gap-2 font-semibold select-none whitespace-nowrap transition-colors disabled:cursor-not-allowed',
-  {
-    variants: {
-      variant: {
-        primary: 'bg-mint text-ink hover:bg-mint-hover disabled:bg-track disabled:text-muted',
-        secondary: 'border border-white/10 bg-white/5 text-text hover:bg-white/10 disabled:opacity-50',
-        danger: 'border border-danger-line bg-transparent text-danger hover:bg-danger-deep disabled:opacity-50',
-        warn: 'border border-amber-line bg-amber-deep text-amber-text hover:brightness-110 disabled:opacity-50',
-        link: 'text-mint hover:text-mint-hover hover:underline underline-offset-2 disabled:opacity-50',
-        ghost: 'text-text-2 hover:bg-white/5 hover:text-text disabled:opacity-50',
-      },
-      size: {
-        md: 'min-h-12 rounded-control px-5 text-base',
-        sm: 'min-h-11 rounded-full px-4 text-[0.9375rem]',
-        inline: 'min-h-0 rounded-sm px-0.5 text-[inherit]',
-      },
-      block: { true: 'w-full', false: '' },
+/**
+ * Variants: primary (white on dark, ink on light: ONE per view), glass (the quiet panel button), quiet (no box),
+ * danger, warn, link (underlined words). Sizes: md 52 px, sm 44 px, lg 56 px (the main action of a panel), inline (words in a sentence).
+ */
+export const buttonStyles = cva('v-btn', {
+  variants: {
+    variant: {
+      primary: 'v-btn--primary',
+      glass: 'v-btn--glass',
+      quiet: 'v-btn--quiet',
+      danger: 'v-btn--danger',
+      warn: 'v-btn--warn',
+      link: 'v-btn--link',
     },
-    defaultVariants: { variant: 'primary', size: 'md', block: false },
+    size: { md: '', sm: 'v-btn--sm', lg: 'v-btn--lg', inline: 'v-btn--inline' },
+    block: { true: 'v-btn--block', false: '' },
   },
-)
+  defaultVariants: { variant: 'primary', size: 'md', block: false },
+})
+
+type Side = 'top' | 'bottom' | 'left' | 'right'
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
-  VariantProps<typeof buttonStyles> & { loading?: boolean; icon?: ReactNode; tip?: string; tipSide?: 'top' | 'bottom' | 'left' | 'right' }
+  VariantProps<typeof buttonStyles> & {
+    /** Shows a ring instead of the icon and blocks clicks while something is working */
+    loading?: boolean
+    icon?: ReactNode
+    /** A floating tooltip on hover and focus */
+    tip?: string
+    tipSide?: Side
+    /** Draw another element with the button's look and props, e.g. render={<Link to="/settings" />} */
+    render?: ReactElement
+  }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant, size, block, loading, icon, className, children, disabled, type = 'button', tip, tipSide, ...rest },
+  { variant, size, block, loading, icon, className, children, disabled, type = 'button', tip, tipSide, render, ...rest },
   ref,
 ) {
-  const button = (
-    <button
-      ref={ref}
-      type={type}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      className={cn(buttonStyles({ variant, size, block }), className)}
-      {...rest}
-    >
-      {loading ? <Spinner /> : icon}
-      {children}
-    </button>
-  )
+  const off = Boolean(disabled || loading)
+  const button = useRender({
+    defaultTagName: 'button',
+    render,
+    ref,
+    props: {
+      ...rest,
+      type: render ? undefined : type,
+      disabled: render ? undefined : off,
+      'aria-disabled': render && off ? true : undefined,
+      'aria-busy': loading || undefined,
+      className: cn(buttonStyles({ variant, size, block }), className),
+      children: (
+        <>
+          {loading ? <Spinner /> : icon}
+          {children}
+        </>
+      ),
+    },
+  })
   return tip ? (
     <Tip label={tip} side={tipSide}>
       {button}
@@ -56,34 +72,47 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   )
 })
 
+const ICON_VARIANT = {
+  glass: '',
+  quiet: 'v-iconbtn--quiet',
+  active: 'v-iconbtn--active',
+  gold: 'v-iconbtn--gold',
+  danger: 'v-iconbtn--danger',
+  primary: 'v-iconbtn--primary',
+} as const
+
 export type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> & {
   'aria-label': string
-  tone?: 'plain' | 'mint'
+  /** glass: the resting glass square; quiet: no box; active: pressed look; gold: the Sealed colour; danger; primary: the one main round action */
+  variant?: keyof typeof ICON_VARIANT
+  /** md is 52 px (computer), phone is 48 px (the smallest a finger must hit), auto is 48 px on a phone and 52 px from the tablet width up */
+  size?: 'md' | 'phone' | 'auto'
   children?: ReactNode
   /** The tooltip text: the aria-label by default, a shorter word when the label is long, or false for none. */
   tip?: string | false
-  tipSide?: 'top' | 'bottom' | 'left' | 'right'
+  tipSide?: Side
+  render?: ReactElement
 }
 
-/** Round icon-only button: the accessible name is required, and its name shows as a tooltip on hover and focus. */
+/**
+ * Square icon-only button: the accessible name is required, and its name shows as a tooltip on hover and focus.
+ * Put a 24 px lucide icon inside (22 px in the phone size).
+ */
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { tone = 'plain', className, type = 'button', children, tip, tipSide, ...rest },
+  { variant = 'glass', size = 'md', className, type = 'button', children, tip, tipSide, render, ...rest },
   ref,
 ) {
-  const button = (
-    <button
-      ref={ref}
-      type={type}
-      className={cn(
-        'inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-50',
-        tone === 'mint' ? 'bg-mint text-ink hover:bg-mint-hover' : 'text-text hover:bg-white/10',
-        className,
-      )}
-      {...rest}
-    >
-      {children}
-    </button>
-  )
+  const button = useRender({
+    defaultTagName: 'button',
+    render,
+    ref,
+    props: {
+      ...rest,
+      type: render ? undefined : type,
+      className: cn('v-iconbtn', size !== 'md' && 'v-iconbtn--sm', size === 'auto' && 'md:size-control md:rounded-control', ICON_VARIANT[variant], className),
+      children,
+    },
+  })
   if (tip === false) return button
   return (
     <Tip label={tip ?? rest['aria-label']} side={tipSide}>

@@ -10,6 +10,7 @@ const MESSAGES: Record<string, string> = {
   bad_login: 'Wrong name or password.',
   slow_down: 'Too many tries. Wait a little and try again.',
   bad_invite: 'This invite has expired or was already used. Ask Louis for a new one.',
+  bad_device_link: 'This code no longer works.',
   name_taken: 'Someone already uses this name. Try another.',
   exists: 'That already exists.',
   cycle: "A folder can't go inside itself.",

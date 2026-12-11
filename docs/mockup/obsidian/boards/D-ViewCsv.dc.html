@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CSV viewer, computer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./obsidian.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="w-screen v-viewer">
+<a class="v-iconbtn v-float w-close" href="#" aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+<a class="v-iconbtn v-float w-prev" href="#" aria-label="Previous"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<a class="v-iconbtn v-float w-next" href="#" aria-label="Next"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+<div class="w-stage">
+<div class="d-surface">
+<div class="d-tools"><div class="v-seg" role="group" aria-label="Show as" style="padding: 3px"><button aria-pressed="true" style="height: 40px">Table</button><button aria-pressed="false" style="height: 40px">Source</button></div><span class="small v-muted" style="margin-left: 8px">42 rows · 5 columns</span><span class="grow"></span><button class="v-iconbtn v-iconbtn--quiet v-iconbtn--sm" aria-label="Find in file"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.500-3.500"></path></svg></button></div>
+<div style="flex: none; padding-right: 8px"><table class="d-table" style="table-layout: fixed"><colgroup><col style="width: 56px"><col style="width: 110px"><col><col style="width: 150px"><col style="width: 150px"><col style="width: 150px"></colgroup><thead><tr><th class="ln"></th><th>Date</th><th>Item</th><th>Category</th><th>Paid by</th><th style="text-align: right">Euros</th></tr></thead></table></div>
+<div class="d-scroll v-scroll"><table class="d-table" style="table-layout: fixed"><colgroup><col style="width: 56px"><col style="width: 110px"><col><col style="width: 150px"><col style="width: 150px"><col style="width: 150px"></colgroup><tbody><tr><td class="ln">1</td><td>05 Jul</td><td>Ferry</td><td>Travel</td><td>Paul</td><td class="num">186.50</td></tr><tr><td class="ln">2</td><td>06 Jul</td><td>Rental house</td><td>Housing</td><td>Marie</td><td class="num">1 240.00</td></tr><tr><td class="ln">3</td><td>06 Jul</td><td>Groceries</td><td>Food</td><td>Léa</td><td class="num">142.80</td></tr><tr><td class="ln">4</td><td>07 Jul</td><td>Fuel</td><td>Travel</td><td>Paul</td><td class="num">95.10</td></tr><tr><td class="ln">5</td><td>08 Jul</td><td>Boat trip</td><td>Fun</td><td>Louis</td><td class="num">220.00</td></tr><tr><td class="ln">6</td><td>09 Jul</td><td>Groceries</td><td>Food</td><td>Marie</td><td class="num">118.35</td></tr><tr><td class="ln">7</td><td>10 Jul</td><td>Ice cream</td><td>Food</td><td>Jo</td><td class="num">18.00</td></tr><tr><td class="ln">8</td><td>11 Jul</td><td>Museum</td><td>Fun</td><td>Léa</td><td class="num">64.00</td></tr><tr><td class="ln">9</td><td>12 Jul</td><td>Bakery</td><td>Food</td><td>Paul</td><td class="num">23.40</td></tr><tr><td class="ln">10</td><td>13 Jul</td><td>Parking</td><td>Travel</td><td>Louis</td><td class="num">12.00</td></tr><tr><td class="ln">11</td><td>13 Jul</td><td>Lunch in Saint-Malo</td><td>Food</td><td>Marie</td><td class="num">156.50</td></tr><tr><td class="ln">12</td><td>14 Jul</td><td>Fireworks snacks</td><td>Food</td><td>Jo</td><td class="num">31.20</td></tr><tr><td class="ln">13</td><td>15 Jul</td><td>Surf lesson</td><td>Fun</td><td>Léa</td><td class="num">90.00</td></tr><tr><td class="ln">14</td><td>16 Jul</td><td>Groceries</td><td>Food</td><td>Paul</td><td class="num">134.75</td></tr><tr><td class="ln">15</td><td>16 Jul</td><td>Picnic</td><td>Food</td><td>Marie</td><td class="num">42.60</td></tr><tr><td class="ln">16</td><td>17 Jul</td><td>Ferry back</td><td>Travel</td><td>Paul</td><td class="num">186.50</td></tr></tbody></table></div>
+</div>
+</div>
+<div class="w-bar"><div class="v-viewerbar v-float">
+<button class="v-iconbtn v-iconbtn--quiet v-iconbtn--active" aria-label="Copy all"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg><span class="v-tip v-float v-tip--above">Copy all</span></button><span class="v-sep"></span><button class="v-iconbtn v-iconbtn--quiet" aria-label="Move to…"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"></path><path d="M10 13h5M13 10.500l2.500 2.500-2.500 2.500"></path></svg></button><button class="v-iconbtn v-iconbtn--quiet" aria-label="Delete"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg></button><button class="v-iconbtn v-iconbtn--quiet" aria-label="Hide details"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8v.010"></path></svg></button>
+</div></div>
+<aside class="w-panel v-float">
+<div class="col" style="gap: 6px"><span class="v-muted" style="font-size: 15px">17 of 23</span><h1 class="title v-clip">Budget.csv</h1></div>
+<div class="w-facts"><div class="v-fact" aria-label="Kind"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.500"></rect><path d="M3 10h18M3 15h18M9 4v16"></path></svg></span>Data (CSV)</div><div class="v-fact" aria-label="Size"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.700 3.100 3 7 3s7-1.300 7-3V6M5 12v6c0 1.700 3.100 3 7 3s7-1.300 7-3v-6"></path></svg></span>18 KB</div><div class="v-fact" aria-label="Rows"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.010M4 12h.010M4 18h.010"></path></svg></span>42 rows · 5 columns</div><div class="v-fact" aria-label="Folder"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"></path></svg></span>Summer 2026</div><div class="v-fact" aria-label="Protection"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.500-3 7.600-7 9-4-1.400-7-4.500-7-9V6l7-3z"></path></svg></span>Sealed, only you</div></div>
+<span class="grow"></span>
+<button class="v-btn v-btn--primary v-btn--lg v-btn--block"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path></svg>Download</button>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

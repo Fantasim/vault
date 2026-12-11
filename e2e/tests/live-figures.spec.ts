@@ -5,14 +5,23 @@ import { addFiles, expect, itemAction, waitAdded, waitForFiles, withVault } from
 const test = withVault()
 
 test('used grows when a file is added; trashing frees nothing; emptying the bin frees it: no reload, two tabs', async ({ admin, phone }) => {
-  test.skip(phone, 'the space meter sits in the sidebar of the computer layout')
+  test.skip(phone, 'the Recently deleted count sits in the rail of the computer layout')
   await waitForFiles(admin)
-  const second = await admin.context().newPage() // a second tab of the same member
-  await second.goto('/')
-  await waitForFiles(second)
+  const second = await admin.context().newPage() // a second tab of the same member, left on Settings
+  await second.goto('/settings')
+  await expect(second.getByRole('img', { name: /^Your space:/ })).toBeVisible()
 
   const nav = (p: typeof admin) => p.getByRole('navigation', { name: 'Main' }).first()
-  const used = async (p: typeof admin) => (await nav(p).locator('strong').first().innerText()).trim()
+  // The rail no longer shows the figures: the space is read from the ring of Settings ("Your space: 3 MB used, no limit")
+  const figure = async (p: typeof admin) => /^Your space: (.+?) used/.exec((await p.getByRole('img', { name: /^Your space:/ }).getAttribute('aria-label')) ?? '')![1]!
+  const used = async (p: typeof admin) => {
+    if (p === second) return figure(p)
+    // this tab goes to Settings and back by the links of the rail: no reload
+    await nav(p).getByRole('link', { name: 'Settings' }).click()
+    const v = await figure(p)
+    await nav(p).getByRole('link', { name: 'My files' }).click()
+    return v
+  }
   // Recently deleted only shows in the sidebar while it holds something (or while it is the page on screen)
   const bin = async (p: typeof admin) => {
     const link = nav(p).getByRole('link', { name: /Recently deleted/ })

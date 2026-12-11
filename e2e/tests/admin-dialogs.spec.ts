@@ -17,6 +17,12 @@ async function openAdmin(page: Page) {
   await expect(page.getByRole('heading', { name: 'Admin', level: 1 }).first()).toBeVisible()
 }
 
+/** A member's actions sit behind their "More for <name>" button (a menu on a computer). */
+async function memberAction(page: Page, who: string, action: string) {
+  await page.getByRole('button', { name: `More for ${who}`, exact: true }).click()
+  await page.getByRole('menuitem', { name: action, exact: true }).click()
+}
+
 async function loginAs(page: Page, who: { name: string; password: string }) {
   await page.goto('/')
   await signIn(page, who)
@@ -35,10 +41,13 @@ async function marieContext(browser: import('@playwright/test').Browser, baseURL
 test('the first account is the admin and sees the Admin page with its tiles and cards', async ({ page, server }) => {
   await setUpAdmin(page, server, admin)
   await openAdmin(page)
-  for (const t of ['Members', 'Files stored', 'Monthly cost', 'Box used']) await expect(page.getByText(t, { exact: true }).first()).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Storage About storage' })).toBeVisible()
+  // the Vault's space is the ring (a card with a heading on a computer, a strip on a phone); the rest are cards with headings
+  await expect(page.getByRole('img', { name: /^Vault space:/ })).toBeVisible()
+  for (const t of ['Members', 'What is stored', 'Cost', 'Invites']) await expect(page.getByRole('heading', { name: t, level: 2 })).toBeVisible()
+  // the cache has its own page of the switch
+  await page.getByRole('radio', { name: 'Server' }).click()
   await expect(page.getByRole('heading', { name: /^Cache/ })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Invites' })).toBeVisible()
+  await page.getByRole('radio', { name: 'Overview' }).click()
   await expect(page.getByText('€10.90').first()).toBeVisible() // the box price, from the server's settings
 })
 
@@ -52,8 +61,9 @@ test('the invite dialog refuses less than 100 MB, then shows the full link, whic
   const amount = d.getByLabel('Their space', { exact: true })
   await amount.fill('50')
   await d.getByRole('radio', { name: 'MB' }).click()
-  await d.getByRole('button', { name: 'Create invite' }).click()
+  // less than 100 MB is refused in the box itself: it says so and Create invite stays off
   await expect(d.getByText(/At least 100 MB/).first()).toBeVisible()
+  await expect(d.getByRole('button', { name: 'Create invite' })).toBeDisabled()
   await amount.fill('2')
   await d.getByRole('radio', { name: 'GB' }).click()
   await d.getByRole('button', { name: 'Create invite' }).click()
@@ -62,8 +72,7 @@ test('the invite dialog refuses less than 100 MB, then shows the full link, whic
   await expect(ready).toBeVisible()
   const link = await ready.getByLabel('Invite link').inputValue()
   expect(link).toMatch(new RegExp(`^${server.url.replace(/\./g, '\\.')}/#join=\\S+$`)) // the whole link, never cut
-  await expect(ready.getByText(/Send it privately/)).toBeVisible()
-  await expect(ready.getByText(/2 GB/)).toBeVisible()
+  await expect(ready.getByText(/Waiting · expires/)).toBeVisible()
   inviteLink = link
 
   if (browserName === 'chromium') {
@@ -74,8 +83,10 @@ test('the invite dialog refuses less than 100 MB, then shows the full link, whic
   await ready.getByRole('button', { name: 'Done' }).click()
   const listed = page.getByRole('listitem').filter({ hasText: 'Marie' }).filter({ hasText: 'Waiting' }) // listed under Invites, waiting
   await expect(listed).toBeVisible()
-  await expect(listed.getByRole('button', { name: 'Copy link' })).toBeVisible()
-  await expect(listed.getByRole('button', { name: 'Cancel invite' })).toBeVisible()
+  // the newest invite is the selected one; the actions under the list work on the selected invite
+  await expect(listed.getByRole('button', { pressed: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copy link' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Cancel invite' })).toBeEnabled()
 
   // a new person opens the link and joins with the promised space
   const code = link.split('#join=')[1]!
@@ -98,7 +109,8 @@ test('the invite is used up: the same link is refused, and a waiting invite can 
   await openAdmin(page)
   const row = page.getByRole('listitem').filter({ hasText: 'For Anne' })
   await expect(row).toBeVisible()
-  await row.getByRole('button', { name: 'Cancel invite' }).click()
+  await row.getByRole('button').click() // select it: Copy link and Cancel invite under the list then work on this one
+  await page.getByRole('button', { name: 'Cancel invite' }).click()
   const confirm = page.getByRole('dialog')
   if (await confirm.isVisible().catch(() => false)) await confirm.getByRole('button', { name: /Cancel invite|Yes|Confirm/ }).last().click()
   await expect(page.getByRole('listitem').filter({ hasText: 'For Anne' })).toHaveCount(0)
@@ -126,20 +138,20 @@ test('members add files, and the admin sees kinds, extensions and costs that add
   const total = users.body.reduce((a, u) => a + u.cost_month, 0)
   expect(total).toBeCloseTo(10.9, 1) // each member pays their share of the one box price
   // the page shows them
-  const table = page.getByRole('table').first()
-  await expect(table.getByText('marie')).toBeVisible()
-  await expect(table.getByText('louis')).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Space by kind of file' })).toBeVisible()
-  await expect(page.getByText(/\.txt|txt/).first()).toBeVisible()
+  // (the extensions are in the data above; the page itself shows kinds, as the board does)
+  const members = page.getByRole('list', { name: 'Members' })
+  await expect(members.getByText('marie')).toBeVisible()
+  await expect(members.getByText('louis')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'What is stored' })).toBeVisible()
 })
 
 test('raise space only goes up: lower values are refused, a higher one is saved', async ({ page, isMobile }) => {
   test.skip(isMobile, 'desktop table')
   await login(page, admin)
   await openAdmin(page)
-  await page.getByRole('button', { name: 'Raise space for marie' }).click()
+  await memberAction(page, 'marie', 'Raise space')
   const d = dlg(page, "Raise marie's space")
-  await expect(d).toContainText('Now: 2 GB')
+  await expect(d).toContainText(/Now.*of 2 GB/) // "Now 302 KB of 2 GB", then "After"
   const amount = d.getByLabel('New space', { exact: true })
   await amount.fill('1')
   await d.getByRole('radio', { name: 'GB' }).click()
@@ -161,7 +173,7 @@ test('pausing a member: they can still open and rename but cannot add; resuming 
   test.setTimeout(120_000)
   await login(page, admin)
   await openAdmin(page)
-  await page.getByRole('button', { name: "Pause marie's account" }).click()
+  await memberAction(page, 'marie', 'Pause account')
   const d = dlg(page, "Pause marie's account?")
   await expect(d).toContainText('open, download, rename, move and delete')
   await d.getByRole('button', { name: 'Pause account' }).click()
@@ -179,7 +191,7 @@ test('pausing a member: they can still open and rename but cannot add; resuming 
   await expect(m.page.getByText('plain notes')).toBeVisible()
   await m.page.keyboard.press('Escape')
 
-  await page.getByRole('button', { name: "Resume marie's account" }).click()
+  await memberAction(page, 'marie', 'Resume account')
   await dlg(page, "Resume marie's account?").getByRole('button', { name: 'Resume account' }).click()
   await m.page.reload()
   await expectShell(m.page)
@@ -192,7 +204,7 @@ test('the admin cannot pause themself, and a member gets the not-found path for 
   test.skip(isMobile, 'desktop table')
   await login(page, admin)
   await openAdmin(page)
-  await expect(page.getByRole('button', { name: "Pause louis's account" })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'More for louis', exact: true })).toHaveCount(0) // the admin row has no actions
   const users = await api<{ id: number; username: string }[]>(page, 'GET', '/api/admin/users')
   const self = users.body.find((u) => u.username === 'louis')!
   const res = await api<{ error: string }>(page, 'POST', `/api/admin/users/${self.id}/disabled`, { disabled: true })
@@ -217,19 +229,26 @@ test('the cache card: too small and too big are refused, a good size is kept, cl
   const before = await stats()
   expect(before.pieces).toBeGreaterThan(0) // marie opened a file earlier
 
+  await page.getByRole('radio', { name: 'Server' }).click() // the cache is on the Server page of the switch
   await page.getByRole('button', { name: 'Change size' }).click()
   const d = dlg(page, 'Cache size')
-  const field = d.getByLabel('New size', { exact: true })
-  await field.fill('0.5')
-  await expect(d.getByText(/at least 1 GB|1 GB/i).first()).toBeVisible()
-  await expect(d.getByRole('button', { name: /^Set/ })).toBeDisabled()
-  const tooBig = Math.ceil(before.max_limit / 1e9) + 50
-  await field.fill(String(tooBig))
-  await expect(d.getByText(/At most/).first()).toBeVisible()
-  await expect(d.getByRole('button', { name: /^Set/ })).toBeDisabled()
-  await field.fill('2')
+  // the size is a slider from 1 GB to the most this disk allows: too small and too big cannot be picked at all
+  const thumb = d.getByRole('slider', { name: 'Cache size' })
+  await thumb.focus()
+  await page.keyboard.press('Home')
+  await expect(d.getByRole('button', { name: 'Set to 1 GB' })).toBeEnabled()
+  await page.keyboard.press('End')
+  await expect(thumb).toHaveAttribute('aria-valuenow', String(Math.floor(before.max_limit / 1e9)))
+  await page.keyboard.press('Home')
+  await page.keyboard.press('ArrowRight')
   await d.getByRole('button', { name: 'Set to 2 GB' }).click()
   await expect(d).toHaveCount(0)
+  expect((await stats()).limit).toBe(2e9)
+  // and the server refuses both whatever the page does
+  const small = await api<{ error: string }>(page, 'POST', '/api/admin/cache', { limit: 0.5e9 })
+  expect([small.status, small.body.error]).toEqual([400, 'cache_too_small'])
+  const big = await api<{ error: string }>(page, 'POST', '/api/admin/cache', { limit: before.max_limit + 50e9 })
+  expect([big.status, big.body.error]).toEqual([400, 'cache_too_big'])
   expect((await stats()).limit).toBe(2e9)
 
   await page.getByRole('button', { name: 'Clear cache' }).click()
@@ -254,8 +273,12 @@ test('on a phone the members are cards and every action is reachable', async ({ 
   await page.goto('/admin')
   const members = page.getByRole('list', { name: 'Members' })
   await expect(members.getByText('marie')).toBeVisible()
-  await expect(members.getByRole('button', { name: 'Raise space for marie' })).toBeVisible()
-  await expect(members.getByRole('button', { name: /Pause marie|Resume marie/ })).toBeVisible()
+  // a tap on a member opens their sheet, with both actions
+  await members.getByRole('button', { name: /marie/ }).click()
+  const sheet = page.getByRole('dialog', { name: 'marie' })
+  await expect(sheet.getByRole('button', { name: 'Raise space' })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: /^(Pause|Resume) account$/ })).toBeVisible()
+  await sheet.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Invite someone' }).first().click()
   const d = page.getByRole('dialog', { name: 'Invite someone' })
   await expect(d).toBeVisible()

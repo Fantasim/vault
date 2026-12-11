@@ -96,6 +96,7 @@ describe('SignInForm', () => {
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('Wrong name or password. 4 tries left before a pause.')
     expect((screen.getByLabelText('Password') as HTMLInputElement).value).toBe('')
+    expect(screen.getByLabelText('Password').getAttribute('aria-invalid')).toBe('true')
     expect(crypto.saveKeys).not.toHaveBeenCalled()
   })
 
@@ -151,8 +152,13 @@ describe('SignUpForm', () => {
     expect(join().disabled).toBe(true) // the repeat does not match yet
 
     await user.clear(screen.getByLabelText('Type it again'))
+    await user.type(screen.getByLabelText('Type it again'), 'otter lantern')
+    expect(screen.getByText('Not the same yet.').isConnected).toBe(true)
+    expect(join().disabled).toBe(true)
+
+    await user.clear(screen.getByLabelText('Type it again'))
     await user.type(screen.getByLabelText('Type it again'), STRONG)
-    expect(document.body.textContent).toContain('Same')
+    expect(screen.queryByText('Not the same yet.')).toBeNull()
     expect(join().disabled).toBe(false)
 
     await user.click(screen.getByRole('checkbox'))
@@ -259,7 +265,7 @@ describe('AuthGate', () => {
       return undefined
     })
     renderApp(<AuthGate>{child}</AuthGate>)
-    expect((await screen.findByRole('heading', { name: "You're invited to Vault" })).isConnected).toBe(true)
+    expect((await screen.findByRole('heading', { name: 'Join Vault' })).isConnected).toBe(true)
     expect(document.body.textContent).toContain('100 GB of space')
     expect(calls.find((c) => c.url === '/api/join')!.body).toEqual({ code: 'CODE' })
   })
@@ -299,6 +305,17 @@ describe('AuthGate', () => {
     expect((await screen.findByRole('heading', { name: 'Sign in' })).isConnected).toBe(true)
   })
 
+  it('lets someone without an account read How it works from the sign-in form, and come back', async () => {
+    const user = userEvent.setup()
+    mockFetch(() => ({ body: okState }))
+    renderApp(<AuthGate>{child}</AuthGate>)
+    await user.click(await screen.findByRole('link', { name: 'How it works' }))
+    expect((await screen.findByRole('heading', { name: 'How it works' })).isConnected).toBe(true)
+    expect(screen.getByText('Locked on your device.', { exact: false }).isConnected).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    expect((await screen.findByRole('heading', { name: 'Sign in' })).isConnected).toBe(true)
+  })
+
   it('goes back to sign-in when the session ends while using the app', async () => {
     vi.mocked(crypto.loadKeys).mockResolvedValue({ metaKey: 'm', fpKey: 'f' } as never)
     let signedIn = true
@@ -314,8 +331,11 @@ describe('AuthGate', () => {
     signedIn = false
     const { api } = await import('@/lib/api')
     await api.usage().catch(() => {})
+    const user = userEvent.setup()
+    expect((await screen.findByRole('heading', { name: 'You are signed out' })).isConnected).toBe(true)
+    expect(document.body.textContent).toContain('usually after 30 days')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
     expect((await screen.findByRole('heading', { name: 'Sign in' })).isConnected).toBe(true)
-    expect(document.body.textContent).toContain('You were signed out')
     rerender(<></>)
   })
 })

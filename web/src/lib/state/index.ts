@@ -1,5 +1,6 @@
 export { useSession } from './session'
 export { useUi, type ViewMode } from './ui'
-export { usePrefs, readSmallerPref, type SmallerPref } from './prefs'
+export { usePrefs, readSmallerPref, readAppearance, type SmallerPref, type Appearance } from './prefs'
+export { initAppearance, applyTheme, resolveTheme, useTheme, THEME_COLOR, type Theme } from './appearance'
 export { useOnline, useAppUpdate, useInstall, browserSupportsVault } from './device'
 export { useCounts } from './counts'

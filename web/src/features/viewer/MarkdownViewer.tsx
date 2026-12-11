@@ -1,62 +1,86 @@
-import { useMemo, useState } from 'react'
+import { openSearchPanel } from '@codemirror/search'
+import type { EditorView } from '@codemirror/view'
+import { Search } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Segmented } from '@/components/ui'
 import type { LibFile } from '@/features/library/types'
-import { BytesGate, ViewerBar } from './BytesGate'
+import { BytesGate } from './BytesGate'
+import { ICON } from './chrome'
 import { CodeView } from './code/CodeView'
+import { useReportActions, useReportExtra } from './extras'
+import { formatCount } from './facts'
 import { renderMarkdown } from './markdown'
-import { fitForText, measureText, useReportFit } from './fit'
-import { decodeText } from './text'
+import { decodeText, lineCount } from './text'
+import { ToolButton, copyAction } from './tools'
 import { useBytes, type FileSource } from './useBytes'
 
 export function MarkdownViewer({ file, source, onDownload }: { file: LibFile; source: FileSource; onDownload: () => void }) {
   const state = useBytes(source)
   return (
-    <BytesGate state={state} retry={state.retry} onDownload={onDownload}>
+    <BytesGate file={file} state={state} retry={state.retry} onDownload={onDownload}>
       {(bytes) => <MarkdownBody file={file} bytes={bytes} />}
     </BytesGate>
   )
 }
 
-export function MarkdownBody({ file, bytes }: { file: Pick<LibFile, 'name'>; bytes: Uint8Array }) {
+export function MarkdownBody({ file, bytes, lead }: { file: Pick<LibFile, 'name'>; bytes: Uint8Array; lead?: ReactNode }) {
   const text = useMemo(() => decodeText(bytes), [bytes])
   const rendered = useMemo(() => renderMarkdown(text), [text])
-  const [mode, setMode] = useState<'formatted' | 'source'>('formatted')
-  useReportFit(
-    useMemo(() => {
-      if (mode === 'source') return fitForText(text, true)
-      // Formatted text reads best at a fixed measure; it only needs the whole height when it is long.
-      const { lines } = measureText(text)
-      return { width: 'md' as const, tall: lines > 30 || text.length > 2_500 }
-    }, [mode, text]),
-  )
+  const [mode, setMode] = useState<'reading' | 'source'>('reading')
+  const view = useRef<EditorView | null>(null)
+  const findNext = useRef(false)
+  useReportExtra({ icon: 'lines', text: `${formatCount(lineCount(text))} lines` })
+  useReportActions(useMemo(() => [copyAction(text)], [text]))
+  // "Find" from the reading view goes to the source, where the text can be searched.
+  useEffect(() => {
+    if (mode !== 'source' || !findNext.current) return
+    findNext.current = false
+    if (view.current) openSearchPanel(view.current)
+  }, [mode])
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <ViewerBar>
+    <>
+      <div className="d-tools">
+        {lead}
         <Segmented
-          aria-label="How to show this file"
+          aria-label="Show as"
           value={mode}
           onValueChange={setMode}
           options={[
-            { value: 'formatted', label: 'Formatted' },
+            { value: 'reading', label: 'Reading' },
             { value: 'source', label: 'Source' },
           ]}
         />
         {rendered.blockedImages > 0 ? (
-          <span role="status">Pictures from the internet are not loaded</span>
+          <span role="status" className="v-muted small">
+            Pictures from the internet are not loaded
+          </span>
         ) : null}
-      </ViewerBar>
-      <div className="min-h-0 flex-1 overflow-auto">
-        {mode === 'formatted' ? (
+        <span className="grow" />
+        <ToolButton
+          label="Find in file"
+          onClick={() => {
+            if (mode === 'source' && view.current) openSearchPanel(view.current)
+            else {
+              findNext.current = true
+              setMode('source')
+            }
+          }}
+        >
+          <Search {...ICON} aria-hidden="true" />
+        </ToolButton>
+      </div>
+      <div className={mode === 'reading' ? 'd-scroll v-scroll' : 'd-scroll'}>
+        {mode === 'reading' ? (
           <article
-            className="vault-markdown mx-auto max-w-3xl px-5 py-6 text-lg"
+            className="vault-markdown d-prose"
             data-testid="markdown"
             // Sanitised by renderMarkdown (DOMPurify allow-list, no raw HTML, no pictures, no scripts).
             dangerouslySetInnerHTML={{ __html: rendered.html }}
           />
         ) : (
-          <CodeView text={text} language="markdown" wrap label={file.name} />
+          <CodeView text={text} language="markdown" wrap viewRef={view} label={file.name} />
         )}
       </div>
-    </div>
+    </>
   )
 }

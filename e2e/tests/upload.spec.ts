@@ -123,7 +123,7 @@ test('the same file whose original is in Recently deleted: Restore it instead', 
   await addFiles(admin, [{ ...a, name: 'again.png' }])
   await waitAdded(admin, /already there/)
   await expect(row(admin, 'again.png')).toContainText('In Recently deleted · Restore it instead')
-  await row(admin, 'again.png').getByRole('button', { name: 'Restore it' }).click()
+  await row(admin, 'again.png').getByRole('button', { name: 'Restore', exact: true }).click()
   await expect(row(admin, 'again.png')).toContainText('Restored from Recently deleted.')
   await closeUploadPanel(admin)
   await openFolder(admin, 'Pictures')
@@ -137,8 +137,9 @@ test('the same name in the folder: Keep both numbers the new one, Cancel leaves 
   await waitAdded(admin, /^All 1 file added/)
   await closeUploadPanel(admin)
   await addFiles(admin, [unique('report.txt', 'second')])
-  const dialog = admin.getByRole('dialog', { name: 'There is already a report.txt here.' })
-  await expect(dialog).toContainText('Vault never replaces a file.')
+  const dialog = admin.getByRole('dialog', { name: 'Same name' })
+  await expect(dialog).toContainText('There is already a report.txt here.')
+  await expect(dialog).toContainText('report (2).txt')
   await dialog.getByRole('button', { name: 'Keep both' }).click()
   await waitAdded(admin, /^All 1 file added/)
   await closeUploadPanel(admin)
@@ -146,7 +147,7 @@ test('the same name in the folder: Keep both numbers the new one, Cancel leaves 
   await expect(fileItem(admin, 'report.txt')).toBeVisible()
   // Cancel: the third copy is left out and nothing is added
   await addFiles(admin, [unique('report.txt', 'third')])
-  await admin.getByRole('dialog', { name: 'There is already a report.txt here.' }).getByRole('button', { name: 'Cancel' }).click()
+  await admin.getByRole('dialog', { name: 'Same name' }).getByRole('button', { name: 'Cancel' }).click()
   await waitAdded(admin, /left out/)
   await expect(row(admin, 'report.txt')).toContainText('Left out: there was already a file with this name.')
   await closeUploadPanel(admin)
@@ -166,8 +167,8 @@ test('a dropped folder keeps its structure; the server only sees ids', async ({ 
       ],
     },
   ])
-  const ask = admin.getByRole('dialog', { name: 'Add the folder “Italy 2025” to My files?' })
-  await expect(ask).toContainText('It has 2 folders and 4 files')
+  const ask = admin.getByRole('dialog', { name: 'Add the folder Italy 2025?' })
+  await expect(ask).toContainText(/2 folders, 4 files, .* will be added inside My files/)
   await ask.getByRole('button', { name: 'Add folder' }).click()
   await waitAdded(admin, /^All 4 files added/)
   await closeUploadPanel(admin)
@@ -184,7 +185,7 @@ test('a dropped folder keeps its structure; the server only sees ids', async ({ 
   await goHome(admin)
   // Cancel on the question adds nothing
   await dropTree(admin, [{ name: 'Nope', children: [{ name: 'a.txt', bytes: Buffer.from('nope ' + Math.random()) }] }])
-  await admin.getByRole('dialog', { name: 'Add the folder “Nope” to My files?' }).getByRole('button', { name: 'Cancel' }).click()
+  await admin.getByRole('dialog', { name: 'Add the folder Nope?' }).getByRole('button', { name: 'Cancel' }).click()
   await expect(folderItem(admin, 'Nope')).toHaveCount(0)
 })
 
@@ -311,6 +312,8 @@ test('leaving the page while files are being added asks first, but a download do
     void d.dismiss()
   }
   page.on('dialog', count)
+  // a phone's adding panel covers the list: fold it away to reach the file
+  if (phone) await page.getByRole('complementary', { name: 'Adding files' }).getByRole('button', { name: 'Hide the list' }).click()
   const [dl] = await Promise.all([page.waitForEvent('download'), itemAction(page, phone, 'leave-me.txt', 'Download')])
   expect((await downloadBytes(dl)).length).toBeGreaterThan(0)
   expect(questions).toBe(0)

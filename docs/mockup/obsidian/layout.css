@@ -1,0 +1,205 @@
+
+/* ================= Mockup layout layer (screens, not components) ================= */
+:root { --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+x-dc { display: block; }
+h1, h2, h3, p { margin: 0; }
+.display { font: 500 46px/1 var(--font-display); letter-spacing: -0.03em; }
+.title { font: 500 30px/1.1 var(--font-display); letter-spacing: -0.02em; }
+.heading { font: 500 22px/1.25 var(--font-display); letter-spacing: -0.01em; }
+.numeral { font: 500 40px/1 var(--font-display); letter-spacing: -0.02em; }
+.body-lg { font: 400 18px/1.5 var(--font-text); }
+.label { font: 500 16px/1.25 var(--font-text); }
+.small { font: 500 14px/1.4 var(--font-text); }
+.grow { flex: 1; min-width: 0; }
+.col { display: flex; flex-direction: column; }
+.row { display: flex; align-items: center; }
+
+/* ---- Computer screen: 1440 x 900 ---- */
+.a-screen { width: 1440px; height: 900px; position: relative; overflow: hidden; font-family: var(--font-text); }
+.a-rail { position: absolute; left: 20px; top: 20px; bottom: 20px; }
+.a-head { position: absolute; left: 124px; right: 32px; top: 28px; height: 52px; display: flex; align-items: center; gap: 14px; }
+.a-head .display { margin-left: 6px; white-space: nowrap; }
+.a-search { width: 320px; }
+.a-body { position: absolute; left: 124px; right: 32px; top: 112px; bottom: 28px; display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 24px; }
+.a-body--full { grid-template-columns: minmax(0, 1fr); }
+.a-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; }
+.a-side { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.a-folders { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.a-files { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.a-files--fill { flex: 1; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+.a-files--fill .v-tile { aspect-ratio: auto; }
+.a-scrim { position: absolute; inset: 0; background: var(--scrim); display: flex; align-items: center; justify-content: center; }
+
+/* ---- Phone strip: n phones side by side, each with a caption ---- */
+.m-strip { padding: 48px; display: flex; gap: 48px; align-items: flex-start; background: var(--bg); color: var(--text); font-family: var(--font-text); }
+.m-col { width: 390px; flex: none; display: flex; flex-direction: column; gap: 16px; }
+.m-cap { min-height: 72px; display: flex; flex-direction: column; gap: 4px; }
+.m-cap h2 { font: 500 22px/1.2 var(--font-display); }
+.m-cap p { font: 400 15px/1.4 var(--font-text); color: var(--text-muted); }
+.m-phone { width: 390px; height: 844px; border-radius: 44px; border: 1px solid var(--hairline-strong); position: relative; overflow: hidden; }
+.m-head { position: absolute; left: 16px; right: 16px; top: 56px; height: 48px; display: flex; align-items: center; gap: 12px; }
+.m-head .title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-body { position: absolute; left: 16px; right: 16px; top: 120px; bottom: 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+.m-folders { display: flex; gap: 12px; }
+.m-folders .v-folder { width: 148px; height: 104px; flex: none; padding: 14px 16px; border-radius: 22px; }
+.m-files { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.m-files .v-tile { border-radius: 18px; }
+.m-files .v-tile--file { gap: 10px; padding: 0 8px; }
+.m-files .v-tile-name { font-size: 14px; }
+.m-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(180deg, transparent, var(--bg) 70%); pointer-events: none; }
+.m-dock { position: absolute; left: 16px; right: 16px; bottom: 22px; }
+.m-scrim { position: absolute; inset: 0; background: var(--scrim); }
+.m-sheet { position: absolute; left: 0; right: 0; bottom: 0; }
+
+/* ---- Viewer, computer: 1440 x 900, always dark (.v-viewer) ---- */
+.w-screen { width: 1440px; height: 900px; position: relative; overflow: hidden; font-family: var(--font-text); }
+.w-blur { position: absolute; inset: -80px; filter: blur(90px) brightness(0.45); transform: scale(1.1); }
+.w-stage { position: absolute; left: 96px; top: 28px; right: 456px; bottom: 136px; border-radius: 22px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.w-stage--wide { right: 96px; }
+.w-stage--tall { bottom: 28px; }
+.w-media { position: absolute; inset: 0; box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7); }
+.w-close { position: absolute; left: 24px; top: 28px; }
+.w-prev { position: absolute; left: 24px; top: 370px; }
+.w-next { position: absolute; right: 384px; top: 370px; }
+.w-stage--wide ~ .w-next { right: 24px; }
+.w-bar { position: absolute; left: 96px; right: 456px; bottom: 28px; display: flex; justify-content: center; }
+.w-bar--wide { right: 96px; }
+.w-panel { position: absolute; right: 24px; top: 28px; bottom: 28px; width: 336px; border-radius: 28px; padding: 28px 24px 24px; display: flex; flex-direction: column; gap: 26px; }
+.w-facts { display: flex; flex-direction: column; gap: 14px; }
+
+/* ---- Video controls (inside .v-viewerbar or a phone bar) ---- */
+.v-scrub { flex: 1; min-width: 120px; height: 6px; border-radius: 6px; background: var(--track); position: relative; }
+.v-scrub span { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 0) * 1%); border-radius: 6px; background: var(--text); }
+.v-scrub i { position: absolute; top: 50%; left: calc(var(--p, 0) * 1%); width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--text); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+.v-scrub b { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--buf, 0) * 1%); border-radius: 6px; background: var(--control-border); }
+.v-time { font: 500 15px/1 var(--font-text); font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.v-playbig { width: 96px; height: 96px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text); }
+
+/* ---- Document surface: what a non-picture file is shown on ---- */
+.d-surface { position: absolute; inset: 0; border-radius: 22px; background: #0d0e10; border: 1px solid var(--hairline-strong); overflow: hidden; display: flex; flex-direction: column; color: var(--text); }
+.d-tools { height: 60px; flex: none; padding: 0 12px 0 20px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--hairline); }
+.d-scroll { flex: 1; min-height: 0; overflow: hidden; position: relative; }
+/* PDF: grey desk with white sheets */
+.d-desk { background: #1a1b1e; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 24px; }
+.d-paper { width: 560px; flex: none; min-height: 720px; background: #fff; color: #1a1b1e; border-radius: 4px; padding: 56px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); font: 400 15px/1.6 Georgia, serif; }
+.d-paper h3 { font: 700 26px/1.2 Georgia, serif; margin-bottom: 18px; }
+.d-paper p { margin-bottom: 12px; }
+/* Text and code: mono, with line numbers */
+.d-code { padding: 20px 0; font: 400 15px/1.7 var(--font-mono); white-space: pre; counter-reset: ln; }
+.d-code > div { padding: 0 24px 0 0; display: flex; }
+.d-code > div::before { counter-increment: ln; content: counter(ln); width: 64px; flex: none; padding-right: 20px; text-align: right; color: #7c838c; }
+.d-code .k { color: #e3c99a; } .d-code .s { color: #a8d5ba; } .d-code .n { color: #9cc4f0; } .d-code .c { color: #7c838c; } .d-code .f { color: #7c838c; padding-right: 6px; }
+/* Rendered text (markdown) */
+.d-prose { padding: 36px 48px; max-width: 760px; font: 400 17px/1.65 var(--font-text); }
+.d-prose h3 { font: 500 30px/1.15 var(--font-display); margin-bottom: 16px; }
+.d-prose h4 { font: 500 20px/1.3 var(--font-display); margin: 22px 0 8px; }
+.d-prose li { margin-bottom: 4px; }
+/* Table (CSV, admin lists) */
+.d-table { width: 100%; border-collapse: collapse; font: 400 15px/1.3 var(--font-text); font-variant-numeric: tabular-nums; }
+.d-table th { height: 48px; padding: 0 16px; text-align: left; font-weight: 500; color: var(--text-muted); background: var(--glass); border-bottom: 1px solid var(--hairline-strong); white-space: nowrap; }
+.d-table td { height: 48px; padding: 0 16px; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+.d-table .num { text-align: right; }
+.d-table td.ln { width: 56px; color: #7c838c; text-align: right; }
+/* Message state: too large, cannot show, damaged, needs password, empty */
+.d-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px; text-align: center; }
+.d-msg-icon { width: 96px; height: 96px; border-radius: 30px; background: var(--track); color: var(--text); display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.d-msg-icon--warn { color: var(--warn); } .d-msg-icon--danger { color: var(--danger); } .d-msg-icon--gold { color: var(--gold); }
+.d-msg p { max-width: 440px; color: var(--text-muted); font: 400 17px/1.5 var(--font-text); }
+.d-msg .v-actions { justify-content: center; margin-top: 8px; }
+
+/* ---- States board: a labelled grid of small situations ---- */
+.s-board { width: 1440px; padding: 48px; display: flex; flex-direction: column; gap: 32px; font-family: var(--font-text); }
+.s-board > p { color: var(--text-muted); font-size: 17px; margin-top: -20px; }
+.s-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+.s-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.s-cell { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.s-cap { font: 500 16px/1.3 var(--font-text); color: var(--text-muted); }
+.s-frame { position: relative; height: 420px; border-radius: 26px; overflow: hidden; border: 1px solid var(--hairline); }
+.s-frame--pad { padding: 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; justify-content: center; }
+
+/* ---- Settings and admin rows ---- */
+.v-setting { min-height: 72px; padding: 12px 0; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 16px; border-bottom: 1px solid var(--hairline); }
+.v-setting:last-child { border-bottom: 0; }
+.v-setting b { display: block; font: 500 17px/1.3 var(--font-text); }
+.v-setting small { display: block; font: 400 15px/1.4 var(--font-text); color: var(--text-muted); }
+.v-stat { display: flex; flex-direction: column; gap: 6px; }
+.v-stat b { font: 500 34px/1 var(--font-display); letter-spacing: -0.02em; }
+.v-stat span { font: 400 15px/1.3 var(--font-text); color: var(--text-muted); }
+.m-head .title { font-size: 26px; }
+
+/* ---- Fixed-size containers with long content ---- */
+/* A region that keeps its size and scrolls inside, with a quiet glass scrollbar. Give it a height (or flex: 1; min-height: 0). */
+.v-scroll { overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--control-border) transparent; padding-right: 6px; margin-right: -6px; }
+.v-scroll::-webkit-scrollbar { width: 10px; }
+.v-scroll::-webkit-scrollbar-track { background: transparent; }
+.v-scroll::-webkit-scrollbar-thumb { background: var(--control-border); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+.v-scroll::-webkit-scrollbar-thumb:hover { background: var(--text-muted); background-clip: padding-box; border: 3px solid transparent; }
+/* Soft fade at the bottom edge of a scrolling region, to show there is more. Put it as the last child of a position: relative parent. */
+.v-scroll-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; pointer-events: none; background: linear-gradient(180deg, transparent, var(--bg)); opacity: 0.85; border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
+/* A dashboard panel: header on top, body fills and scrolls, optional footer pinned. All panels in a grid row get the same size from the grid. */
+.v-card { border-radius: var(--radius-panel); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; min-height: 0; overflow: hidden; position: relative; }
+.v-card-head { display: flex; align-items: center; gap: var(--space-3); flex: none; min-height: 32px; }
+.v-card-head .heading { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v-card-body { flex: 1; min-height: 0; }
+.v-card-foot { flex: none; display: flex; gap: var(--space-3); }
+/* Dashboard grids: equal tracks, so every cell is the same size whatever it holds. */
+.a-dash { display: grid; gap: 16px; min-height: 0; height: 100%; }
+.a-dash--3x2 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.a-dash--2x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+/* A dialog of fixed size: title on top, body scrolls if long, actions pinned at the bottom. Every dialog on a board uses the same size. */
+.v-dialog--fixed { height: 460px; }
+.v-dialog--fixed .v-dialog-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.v-dialog--fixed .v-actions { margin-top: auto; flex: none; }
+/* One line that never grows its container. */
+.v-clip { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Where the browser supports styled scrollbars, use them (no arrow buttons) instead of the thin system one. */
+@supports selector(::-webkit-scrollbar) { .v-scroll { scrollbar-width: auto; scrollbar-color: auto; } }
+.v-scroll::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
+/* ================= Polish pass (owner's notes, 11 Dec) ================= */
+/* 1. Scrolling content never ends in a hard cut: it fades out under whatever is pinned above and below it.
+      The top fade appears only once scrolled; the bottom fade disappears at the end. */
+@property --fade-top { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-bot { syntax: "<length>"; inherits: false; initial-value: 44px; }
+@keyframes v-scroll-fade { 0% { --fade-top: 0px; --fade-bot: 44px; } 8% { --fade-top: 44px; --fade-bot: 44px; } 92% { --fade-top: 44px; --fade-bot: 44px; } 100% { --fade-top: 44px; --fade-bot: 0px; } }
+.v-scroll { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bot)), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bot)), transparent 100%); animation: v-scroll-fade linear both; animation-timeline: scroll(self); }
+/* Same soft end for a list that is simply cut by its container (no scrolling in the mock). */
+.v-fade-end { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent 100%); mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent 100%); }
+.v-fade-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent 100%); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent 100%); }
+/* The scrollbar itself: a slim floating pill, only as visible as it needs to be. */
+.v-scroll::-webkit-scrollbar { width: 8px; }
+.v-scroll::-webkit-scrollbar-thumb { background: var(--hairline-strong); border: 2px solid transparent; background-clip: padding-box; border-radius: 8px; }
+.v-scroll:hover::-webkit-scrollbar-thumb { background: var(--control-border); background-clip: padding-box; }
+
+/* 2. Share bar: ONE continuous pill, no gaps between parts, lively data colours. Each part: <span class="k1" style="--w: 57"></span>. */
+.v-stack { display: flex; height: 16px; border-radius: var(--radius-full); overflow: hidden; background: var(--track); box-shadow: inset 0 1px 0 var(--hairline); }
+.v-stack span { flex: none; width: calc(var(--w, 0) * 1%); height: 100%; position: relative; }
+.v-stack span + span { margin-left: 0; }
+.v-stack span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%); }
+.k1 { background: var(--chart-1); } .k2 { background: var(--chart-2); } .k3 { background: var(--chart-3); } .k4 { background: var(--chart-4); } .k5 { background: var(--chart-5); }
+/* Legend dot or icon in a data colour. */
+.kc1 { color: var(--chart-1); } .kc2 { color: var(--chart-2); } .kc3 { color: var(--chart-3); } .kc4 { color: var(--chart-4); } .kc5 { color: var(--chart-5); }
+.v-key { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+/* Rings in data colours get a soft glow of their own colour. */
+.v-ring-1 { filter: drop-shadow(0 0 6px var(--chart-1)); } .v-ring-2 { filter: drop-shadow(0 0 6px var(--chart-2)); }
+.v-ring-4 { fill: none; stroke: var(--chart-4); stroke-linecap: round; filter: drop-shadow(0 0 6px var(--chart-4)); }
+.v-ring-5 { fill: none; stroke: var(--chart-5); stroke-linecap: round; filter: drop-shadow(0 0 6px var(--chart-5)); }
+.v-legend .c1 { color: var(--chart-1); } .v-legend .c2 { color: var(--chart-2); }
+
+/* 3. Say less, reveal on hover. A ring shows ONE number (the percentage). The exact amount lives in a tooltip that
+      appears on hover (and on focus / tap). Wrap the chart: <span class="v-hover" tabindex="0"> chart <span class="v-tip v-float v-tip--above">64.2 of 100 GB</span></span>.
+      Add class "is-shown" to the wrapper to draw the tooltip open in a static mockup (at most one per board). */
+.v-hover { position: relative; display: inline-flex; }
+.v-hover > .v-tip { opacity: 0; pointer-events: none; transition: opacity 0.15s ease-out, transform 0.15s ease-out; z-index: 5; }
+.v-hover > .v-tip--above { transform: translateX(-50%) translateY(4px); }
+.v-hover:hover > .v-tip, .v-hover:focus-visible > .v-tip, .v-hover.is-shown > .v-tip { opacity: 1; }
+.v-hover:hover > .v-tip--above, .v-hover:focus-visible > .v-tip--above, .v-hover.is-shown > .v-tip--above { transform: translateX(-50%); }
+/* Tooltip sitting in the middle-bottom of a ring instead of above it. */
+.v-tip--below { position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%); }
+/* Rings that are NOT data (progress, loading, time left): neutral or gold, never a data colour. */
+.v-ring-ui { fill: none; stroke: var(--text); stroke-linecap: round; }
+.v-ring-gold { fill: none; stroke: var(--gold); stroke-linecap: round; }
+.v-ring-warn { fill: none; stroke: var(--warn); stroke-linecap: round; }
+/* Scrollbar thumb strong enough to be seen on every surface. */
+.v-scroll::-webkit-scrollbar-thumb { background: var(--control-border); background-clip: padding-box; }
+.v-scroll:hover::-webkit-scrollbar-thumb { background: var(--text-muted); background-clip: padding-box; }

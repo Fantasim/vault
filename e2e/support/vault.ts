@@ -1,13 +1,13 @@
 // Helpers for the files, upload and download specs: a signed-in admin page that lives for the whole spec file,
 // extra members, and small UI helpers (the real screens are driven, never the API, except to set up or to assert).
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Browser, BrowserContext, Page } from '@playwright/test'
 import { writeTo, type Fixture } from '../fixtures/make'
 import { createInvite, expect, expectShell, joinWithInvite, member, setUpAdmin, withServer, type Member } from './app'
-import type { Server } from './server'
+import { longPress } from './media'
+import { runTempDir, type Server } from './server'
 
 export { expect, member }
 export type { Member }
@@ -111,8 +111,15 @@ export function folderIdOf(page: Page): string {
   return m?.[1] ?? ''
 }
 
+/** A phone keeps an item selected after an action on it (long press, then the bar); leave that mode before navigating. */
+export async function endSelection(page: Page) {
+  const cancel = page.getByRole('toolbar', { name: 'Selected items', exact: true }).getByRole('button', { name: 'Cancel' })
+  if (await cancel.isVisible().catch(() => false)) await cancel.click()
+}
+
 /** Opens a folder card by name (from the current folder). */
 export async function openFolder(page: Page, name: string) {
+  await endSelection(page)
   await page.getByRole('link', { name: `Open folder ${name}`, exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name, includeHidden: true })).toBeAttached()
 }
@@ -138,12 +145,28 @@ export function folderItem(page: Page, name: string) {
 
 export const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** Opens the ⋯ menu (desktop) or the actions sheet (phone) of one item and picks an entry. */
+/**
+ * One item's action. On a computer: its "More for <name>" button opens a menu. A phone has no per-item button: a long press
+ * selects the item, then the bar above the dock offers Download, Move to… and Delete, and "More" (the sheet with the
+ * rest: Rename, Details…).
+ */
 export async function itemAction(page: Page, phone: boolean, itemName: string, action: string | RegExp) {
-  await page.getByRole('button', { name: `More for ${itemName}`, exact: true }).first().click({ force: true })
   const exact = typeof action === 'string'
-  const entry = phone ? page.getByRole('dialog').getByRole('button', { name: action, exact }) : page.getByRole('menuitem', { name: action, exact })
-  await entry.click()
+  if (!phone) {
+    await page.getByRole('button', { name: `More for ${itemName}`, exact: true }).first().click({ force: true })
+    await page.getByRole('menuitem', { name: action, exact }).click()
+    return
+  }
+  await endSelection(page)
+  const item = page.locator('[data-item]').filter({ has: page.getByRole('button', { name: new RegExp(`^(Open|Select) ${escapeRe(itemName)}$`) }).or(page.getByRole('link', { name: new RegExp(`^(Open folder )?${escapeRe(itemName)}$`) })) })
+  await longPress(page, item.first())
+  const bar = page.getByRole('toolbar', { name: 'Actions for selected items' })
+  if (typeof action === 'string' && ['Download', 'Move to…', 'Delete'].includes(action)) {
+    await bar.getByRole('button', { name: action, exact: true }).click()
+    return
+  }
+  await bar.getByRole('button', { name: 'More', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: action, exact }).click()
 }
 
 // ------------------------------------------------------------------ adding
@@ -154,7 +177,7 @@ export const asFile = (f: Fixture) => ({ name: f.name, mimeType: f.mimeType, buf
 export async function addFiles(page: Page, files: Fixture[]) {
   // Playwright refuses buffers over 50 MB: when one file is that big, all of them go through temporary files instead
   if (files.some((f) => f.buffer.length > 40 * 1024 * 1024)) {
-    const dir = mkdtempSync(join(tmpdir(), 'vault-e2e-pick-'))
+    const dir = runTempDir('vault-e2e-pick-')
     await page.getByTestId('pick-files').setInputFiles(files.map((f) => writeTo(dir, f)))
     return
   }

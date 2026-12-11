@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Make smaller, states</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./obsidian.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="s-board v-ground" data-theme="dark">
+<h1 class="display">Make smaller: other cases</h1>
+<p>Video compare, what happens while it runs, and the rules in plain words.</p>
+<div class="s-grid">
+<div class="s-cell"><div class="s-cap">Comparing a video</div><div class="s-frame v-ground" style="padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<div class="row" style="gap: 12px"><span class="label">Boat trip.mov</span><span class="small v-muted">5:48 · 4K · 2.1 GB</span><span class="grow"></span><span class="small v-muted">5-second sample from the middle</span></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px"><div class="v-ph-5" role="img" aria-label="Original" style="position: relative; height: 140px; border-radius: 18px; border: 1px solid var(--hairline-strong); overflow: hidden"><span class="v-badge" style="top: 10px; bottom: auto; left: 10px">Original · 4K</span></div><div class="v-ph-5" role="img" aria-label="1080p" style="position: relative; height: 140px; border-radius: 18px; border: 1px solid var(--hairline-strong); overflow: hidden"><span class="v-badge" style="top: 10px; bottom: auto; left: 10px">1080p</span></div></div>
+<div class="row" style="gap: 14px"><button class="v-iconbtn v-iconbtn--sm" aria-label="Play both" style="width: 44px; height: 44px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l12 7-12 7z" fill="currentColor"></path></svg></button><div class="v-scrub" style="--p: 40; --buf: 70"><b></b><span></span><i></i></div><span class="v-time">0:02 / 0:05</span></div>
+<div role="radiogroup" aria-label="Size for this video" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 4px">
+<button class="v-glass" role="radio" aria-checked="false" style="position: relative; height: 112px; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 14px; border-radius: 18px; text-align: left; color: var(--text); cursor: pointer; font: 500 16px/1.2 var(--font-text)"><span>Original</span><span style="position: absolute; right: 10px; top: 10px"></span><span class="heading" style="font-size: 20px">2.1 GB</span><span class="v-progress" style="--p: 100"><span></span></span></button><button class="v-glass" role="radio" aria-checked="true" style="outline: 2px solid var(--gold); outline-offset: 2px; background: var(--glass-active); position: relative; height: 112px; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 14px; border-radius: 18px; text-align: left; color: var(--text); cursor: pointer; font: 500 16px/1.2 var(--font-text)"><span>1080p</span><span style="position: absolute; right: 10px; top: 10px"><span class="caption" style="padding: 2px 8px; border-radius: var(--radius-full); background: var(--track)">Recommended</span></span><span class="heading" style="font-size: 20px">≈ 380 MB</span><span class="v-progress" style="--p: 18"><span></span></span></button><button class="v-glass" role="radio" aria-checked="false" style="position: relative; height: 112px; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 14px; border-radius: 18px; text-align: left; color: var(--text); cursor: pointer; font: 500 16px/1.2 var(--font-text)"><span>720p</span><span style="position: absolute; right: 10px; top: 10px"></span><span class="heading" style="font-size: 20px">≈ 190 MB</span><span class="v-progress" style="--p: 9"><span></span></span></button>
+</div></div></div>
+<div class="s-cell"><div class="s-cap">No real gain</div><div class="s-frame v-ground s-frame--pad" style="align-items: stretch"><div class="v-glass v-panel col" style="gap: 18px">
+<div class="row" style="gap: 14px"><span class="v-chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-8 8"></path></svg></span><span class="label">IMG_5012.heic</span></div>
+<div class="col" style="gap: 12px">
+<div class="row" style="gap: 14px"><span class="small v-muted" style="width: 104px">Original</span><div class="v-progress grow" style="--p: 91"><span></span></div><span class="label" style="width: 64px; text-align: right">2.1 MB</span></div>
+<div class="row" style="gap: 14px"><span class="small v-muted" style="width: 104px">Smaller copy</span><div class="v-progress grow" style="--p: 100"><span></span></div><span class="label" style="width: 64px; text-align: right">2.3 MB</span></div></div>
+<div class="v-banner"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8v.010"></path></svg>No real gain, keeping the original</div></div></div></div>
+<div class="s-cell"><div class="s-cap">Making smaller, in progress</div><div class="s-frame v-ground s-frame--pad" style="align-items: center; height: 340px"><div class="v-glass v-panel row" style="gap: 24px; padding: 28px 32px">
+<span class="v-hover is-shown" tabindex="0" style="width: 120px; height: 120px; flex: none; position: relative">
+<svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="9 of 24 made smaller"><circle class="v-ring-track" cx="60" cy="60" r="54" stroke-width="9"></circle><circle class="v-ring-ui" cx="60" cy="60" r="54" stroke-width="9" stroke-dasharray="127.2 339.3" transform="rotate(-90 60 60)"></circle></svg>
+<span class="v-ring-num" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 500 32px var(--font-display)">38%</span><span class="v-tip v-float v-tip--below">9 of 24 photos</span></span>
+<div class="col" style="gap: 6px"><span class="heading">Making smaller</span><span class="small v-muted">IMG_4830.jpg</span></div>
+<button class="v-iconbtn v-iconbtn--sm v-iconbtn--quiet" aria-label="Cancel" style="width: 44px; height: 44px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div></div></div>
+<div class="s-cell"><div class="s-cap">An iPhone photo</div><div class="s-frame v-ground s-frame--pad" style="align-items: stretch; height: 340px"><div class="v-banner"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8v.010"></path></svg>iPhone photos become JPEG when made smaller</div>
+<div class="v-glass" style="border-radius: 22px; padding: 18px; display: flex; align-items: center; gap: 14px"><span class="v-chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-8 8"></path></svg></span><div class="col grow" style="gap: 2px"><span class="label">IMG_4822.heic</span><span class="small v-muted">2.9 MB</span></div><span class="v-muted" style="display: flex"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span><div class="col grow" style="gap: 2px"><span class="label">IMG_4822.jpg</span><span class="small v-muted">1.3 MB</span></div></div></div></div>
+<div class="s-cell"><div class="s-cap">What is kept and what is removed</div><div class="s-frame v-ground s-frame--pad" style="align-items: stretch; height: 340px"><div class="v-glass v-panel col" style="gap: 22px"><span class="heading">In smaller photos</span>
+<div class="v-fact"><span class="v-chip" style="color: var(--ok)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"></path></svg></span>Kept: date taken</div>
+<div class="v-fact"><span class="v-chip" style="color: var(--text-muted)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></span>Removed: location and camera details</div></div></div></div>
+<div class="s-cell"><div class="s-cap">The default, in Settings</div><div class="s-frame v-ground s-frame--pad" style="align-items: stretch; height: 340px"><div class="v-glass v-panel col" style="gap: 18px"><div class="row" style="gap: 14px"><span class="v-chip"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"></path></svg></span><span class="heading">When adding photos and videos</span></div>
+<div class="v-seg" style="flex-direction: column; display: flex"><button aria-pressed="true" style="width: 100%; justify-content: flex-start; height: 52px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"></path></svg>Ask each time</button><button aria-pressed="false" style="width: 100%; justify-content: flex-start; height: 52px"><span style="width: 20px"></span>Always keep originals</button><button aria-pressed="false" style="width: 100%; justify-content: flex-start; height: 52px"><span style="width: 20px"></span>Always make smaller (High)</button></div></div></div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1474}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

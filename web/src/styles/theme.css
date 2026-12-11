@@ -1,0 +1,177 @@
+/*
+ * Vault Obsidian: what Tailwind knows. Colours point at the per-theme variables of tokens.css, so every colour
+ * utility follows the theme: bg-bg bg-glass bg-glass-hover bg-glass-active bg-glass-float border-hairline
+ * border-hairline-strong border-control-border text-text text-text-muted bg-primary text-on-primary text-gold
+ * bg-gold-wash border-gold-line bg-track text-chart-1..5 bg-chart-1..5 text-danger bg-danger-wash border-danger-line
+ * text-warn bg-warn-wash border-warn-line text-ok bg-scrim bg-viewer-bg, and so on for every token.
+ *
+ * Also here, from docs/mockup/obsidian/tokens.json:
+ *   radius   rounded-tip 12, rounded-chip 14, rounded-icon 16, rounded-control 18, rounded-tile 22, rounded-panel 26,
+ *            rounded-sheet 30, rounded-full
+ *   type     font-display (Inter Tight, titles and numbers) and font-text (Inter); text-display 46, text-title 30,
+ *            text-heading 22, text-numeral 40, text-body-lg 18, text-body 16, text-label 16/500, text-small 14,
+ *            text-caption 13 (the floor: nothing is smaller). The classes t-display, t-title, t-heading, t-numeral,
+ *            t-body-lg, t-label, t-small (components.css) set family, size, weight and spacing together: prefer them.
+ *   size     h-control (52) h-control-lg (56) h-control-sm (48) w-rail (72) size-icon (24) size-icon-tile (44)
+ *   space    --space-1..8 = 4 8 12 16 20 24 32 48 (use Tailwind's p-1 p-2 p-3 p-4 p-5 p-6 p-8 p-12: same steps)
+ *   shadow   shadow-glass, shadow-float, shadow-primary, shadow-gold, shadow-photo (themed, see tokens.css)
+ *   blur     --blur-glass 30px (backdrop-blur-glass)
+ *   dock     --dock-clear: space a phone screen must leave at the bottom for the floating dock (see Shell)
+ *   player   --player-clear: space a computer screen must leave at the bottom while the music bar is up (see Shell)
+ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-glow-cool: var(--glow-cool);
+  --color-glow-warm: var(--glow-warm);
+  --color-glass: var(--glass);
+  --color-glass-hover: var(--glass-hover);
+  --color-glass-active: var(--glass-active);
+  --color-glass-float: var(--glass-float);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-control-border: var(--control-border);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-gold: var(--gold);
+  --color-gold-fill-a: var(--gold-fill-a);
+  --color-gold-fill-b: var(--gold-fill-b);
+  --color-on-gold: var(--on-gold);
+  --color-gold-wash: var(--gold-wash);
+  --color-gold-line: var(--gold-line);
+  --color-track: var(--track);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-danger: var(--danger);
+  --color-danger-wash: var(--danger-wash);
+  --color-danger-line: var(--danger-line);
+  --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
+  --color-warn-line: var(--warn-line);
+  --color-ok: var(--ok);
+  --color-scrim: var(--scrim);
+  --color-viewer-bg: var(--viewer-bg);
+}
+
+@theme static {
+  --font-display: "Inter Tight Variable", "Inter Tight", Inter, system-ui, sans-serif;
+  --font-text: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-text);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --text-display: 46px;
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.03em;
+  --text-display--font-weight: 500;
+  --text-title: 30px;
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 500;
+  --text-heading: 22px;
+  --text-heading--line-height: 1.25;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 500;
+  --text-numeral: 40px;
+  --text-numeral--line-height: 1;
+  --text-numeral--letter-spacing: -0.02em;
+  --text-numeral--font-weight: 500;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 1.5;
+  --text-body: 16px;
+  --text-body--line-height: 1.5;
+  --text-label: 16px;
+  --text-label--line-height: 1.25;
+  --text-label--font-weight: 500;
+  --text-small: 14px;
+  --text-small--line-height: 1.4;
+  --text-small--font-weight: 500;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.3;
+  --text-caption--font-weight: 500;
+
+  --radius-tip: 12px;
+  --radius-chip: 14px;
+  --radius-icon: 16px;
+  --radius-control: 18px;
+  --radius-tile: 22px;
+  --radius-panel: 26px;
+  --radius-sheet: 30px;
+  --radius-full: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+
+  --control: 52px;
+  --control-lg: 56px;
+  --control-sm: 48px;
+  --rail: 72px;
+  --icon: 24px;
+  --icon-tile: 44px;
+  --spacing-control: var(--control);
+  --spacing-control-lg: var(--control-lg);
+  --spacing-control-sm: var(--control-sm);
+  --spacing-rail: var(--rail);
+  --spacing-icon: var(--icon);
+  --spacing-icon-tile: var(--icon-tile);
+
+  --blur-glass: 30px;
+  --dock-clear: calc(var(--rail) + 12px + 12px + env(safe-area-inset-bottom, 0px));
+  /* The music bar on a computer: 92px high, 28px above the bottom edge */
+  --player-clear: 120px;
+}
+
+/* The themed shadows are plain variables (tokens.css), exposed as utilities here. */
+@utility shadow-glass {
+  box-shadow: var(--shadow-glass);
+}
+@utility shadow-float {
+  box-shadow: var(--shadow-float);
+}
+@utility shadow-primary {
+  box-shadow: var(--shadow-primary);
+}
+@utility shadow-gold {
+  box-shadow: var(--shadow-gold);
+}
+@utility shadow-photo {
+  box-shadow: var(--shadow-photo);
+}
+
+/*
+ * Layers, lowest to highest: every z-index in the app is one of these (z-[var(--z-dock)]), so two things that can meet
+ * always stack the same way.
+ *   raised   10  a control on a tile, a row or a picture
+ *   inline   20  a bar or a drop target inside a screen; the fade under the dock
+ *   dock     30  the phone dock and the music bars
+ *   panel    40  the selection bar on a phone, the adding and downloads panels
+ *   viewer   50  the viewer window and the full-screen player
+ *   overlay  60  dialogs, sheets, menus: they open over the viewer
+ *   popover  70  the "?" help bubbles
+ *   toast    80  messages ("Moved to Recently deleted")
+ *   tip      90  the name bubble of an icon: above everything it can point at
+ */
+:root {
+  --z-raised: 10;
+  --z-inline: 20;
+  --z-dock: 30;
+  --z-panel: 40;
+  --z-viewer: 50;
+  --z-overlay: 60;
+  --z-popover: 70;
+  --z-toast: 80;
+  --z-tip: 90;
+}
+/* sonner draws its own layer: put it on the scale */
+:root [data-sonner-toaster] {
+  --z-index: var(--z-toast);
+}

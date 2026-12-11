@@ -48,9 +48,8 @@ test('dropping a real folder asks once, in plain words, and keeps its folders', 
       ],
     },
   ])
-  const ask = admin.getByRole('dialog', { name: 'Add the folder “Summer 2026” to My files?' })
-  await expect(ask).toContainText('It has 1 folder and 2 files')
-  await expect(ask).not.toContainText('will be added inside')
+  const ask = admin.getByRole('dialog', { name: 'Add the folder Summer 2026?' })
+  await expect(ask).toContainText(/1 folder, 2 files, .* will be added inside My files/)
   await ask.getByRole('button', { name: 'Add folder' }).click()
   await waitAdded(admin, /^All 2 files added/)
   await closeUploadPanel(admin)

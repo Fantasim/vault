@@ -1,11 +1,16 @@
-import { ChevronRight } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { Segmented } from '@/components/ui'
+import { foldAll, unfoldAll } from '@codemirror/language'
+import { openSearchPanel } from '@codemirror/search'
+import type { EditorView } from '@codemirror/view'
+import { ChevronRight, ChevronsDownUp, ChevronsUpDown, ListTree, Search } from 'lucide-react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { LibFile } from '@/features/library/types'
-import { BytesGate, ViewerBar } from './BytesGate'
+import { BytesGate } from './BytesGate'
+import { ICON } from './chrome'
 import { CodeView } from './code/CodeView'
-import { FULL, fitForText, useReportFit, type Fit } from './fit'
+import { useReportActions, useReportExtra, type BarAction } from './extras'
+import { formatCount, kindLine } from './facts'
 import { decodeText, lineCount } from './text'
+import { ToolButton, copyAction } from './tools'
 import { useBytes, type FileSource } from './useBytes'
 
 export type JsonParse = { ok: true; value: unknown; lines: boolean } | { ok: false; message: string }
@@ -42,22 +47,29 @@ function summary(v: unknown): string {
   return `{${n} ${n === 1 ? 'key' : 'keys'}}`
 }
 
+/** "Fold all" / "Unfold all" for the tree: a new `epoch` makes every branch open or close. */
+const TreeControl = createContext<{ epoch: number; open: boolean }>({ epoch: 0, open: true })
+
 function Leaf({ value }: { value: unknown }) {
-  if (typeof value === 'string') return <span className="break-all text-pdf">"{value}"</span>
-  if (typeof value === 'number') return <span className="text-data">{String(value)}</span>
-  return <span className="text-info">{String(value)}</span>
+  if (typeof value === 'string') return <span className="vw-j-string break-all">"{value}"</span>
+  if (typeof value === 'number') return <span className="vw-j-number">{String(value)}</span>
+  return <span className="vw-j-key">{String(value)}</span>
 }
 
 function Node({ name, value, depth }: { name?: string; value: unknown; depth: number }) {
   const branch = value !== null && typeof value === 'object'
   const [open, setOpen] = useState(depth < 1)
   const [shown, setShown] = useState(PAGE)
-  const label = name !== undefined ? <span className="text-code">{name}</span> : null
+  const ctl = useContext(TreeControl)
+  useEffect(() => {
+    if (ctl.epoch > 0) setOpen(ctl.open || depth < 1)
+  }, [ctl, depth])
+  const label = name !== undefined ? <span className="vw-j-name">{name}</span> : null
   if (!branch) {
     return (
       <li className="flex gap-2 py-0.5 pl-6">
         {label}
-        {label ? <span className="text-muted">:</span> : null}
+        {label ? <span className="text-text-muted">:</span> : null}
         <Leaf value={value} />
       </li>
     )
@@ -69,21 +81,21 @@ function Node({ name, value, depth }: { name?: string; value: unknown; depth: nu
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-8 w-full items-center gap-1 rounded-chip text-left hover:bg-white/5"
+        className="flex min-h-8 w-full items-center gap-1 rounded-chip text-left hover:bg-glass-hover"
       >
-        <ChevronRight className={`size-5 shrink-0 text-muted transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+        <ChevronRight className={`size-5 shrink-0 text-text-muted transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
         {label}
-        {label ? <span className="text-muted">:</span> : null}
-        <span className="text-muted">{summary(value)}</span>
+        {label ? <span className="text-text-muted">:</span> : null}
+        <span className="text-text-muted">{summary(value)}</span>
       </button>
       {open ? (
-        <ul className="ml-3 border-l border-border pl-2">
+        <ul className="ml-3 border-l border-hairline pl-2">
           {entries.slice(0, shown).map(([k, v]) => (
             <Node key={k} name={k} value={v} depth={depth + 1} />
           ))}
           {entries.length > shown ? (
-            <li className="pl-6 py-1">
-              <button type="button" className="text-mint hover:underline" onClick={() => setShown((s) => s + PAGE)}>
+            <li className="py-1 pl-6">
+              <button type="button" className="text-gold underline-offset-4 hover:underline" onClick={() => setShown((s) => s + PAGE)}>
                 Show {Math.min(PAGE, entries.length - shown)} more of {entries.length - shown}
               </button>
             </li>
@@ -97,55 +109,80 @@ function Node({ name, value, depth }: { name?: string; value: unknown; depth: nu
 export function JsonViewer({ file, source, onDownload }: { file: LibFile; source: FileSource; onDownload: () => void }) {
   const state = useBytes(source)
   return (
-    <BytesGate state={state} retry={state.retry} onDownload={onDownload}>
+    <BytesGate file={file} state={state} retry={state.retry} onDownload={onDownload}>
       {(bytes) => <JsonBody file={file} bytes={bytes} />}
     </BytesGate>
   )
 }
 
-export function JsonBody({ file, bytes }: { file: Pick<LibFile, 'ext' | 'name'>; bytes: Uint8Array }) {
+/** The text with folds (like the boards), or the tree; `lead` goes first on the top line (the way back, inside a ZIP). */
+export function JsonBody({ file, bytes, lead }: { file: Pick<LibFile, 'ext' | 'name' | 'kind'>; bytes: Uint8Array; lead?: ReactNode }) {
   const text = useMemo(() => decodeText(bytes), [bytes])
   const parsed = useMemo(() => parseJson(text, file.ext), [text, file.ext])
-  const [mode, setMode] = useState<'tree' | 'raw'>('tree')
+  const [mode, setMode] = useState<'raw' | 'tree'>('raw')
   const effective = parsed.ok ? mode : 'raw'
-  useReportFit(
-    useMemo<Fit>(() => {
-      if (effective === 'raw' || !parsed.ok) return fitForText(text)
-      // The tree is about as big as the value written out with two-space indents (first level open).
-      if (text.length > 512_000) return FULL
-      return fitForText(JSON.stringify(parsed.value, null, 2) ?? '')
-    }, [effective, parsed, text]),
+  const view = useRef<EditorView | null>(null)
+  const [tree, setTree] = useState({ epoch: 0, open: true })
+  useReportExtra({ icon: 'lines', text: `${formatCount(lineCount(text))} lines` })
+  const actions = useMemo<BarAction[]>(
+    () => [
+      {
+        id: 'fold',
+        label: 'Fold all',
+        icon: <ChevronsDownUp {...ICON} aria-hidden="true" />,
+        onClick: () => (effective === 'tree' ? setTree((t) => ({ epoch: t.epoch + 1, open: false })) : view.current && foldAll(view.current)),
+      },
+      {
+        id: 'unfold',
+        label: 'Unfold all',
+        icon: <ChevronsUpDown {...ICON} aria-hidden="true" />,
+        onClick: () => (effective === 'tree' ? setTree((t) => ({ epoch: t.epoch + 1, open: true })) : view.current && unfoldAll(view.current)),
+      },
+      copyAction(text),
+    ],
+    [effective, text],
   )
+  useReportActions(actions)
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <ViewerBar>
-        <Segmented
-          aria-label="How to show this file"
-          value={effective}
-          onValueChange={setMode}
-          options={[
-            { value: 'tree', label: 'Tree' },
-            { value: 'raw', label: 'Raw' },
-          ]}
-        />
+    <>
+      <div className="d-tools">
+        {lead}
+        <span className="label v-clip">{file.name}</span>
+        <span className="v-muted small flex-none">{kindLine(file)}</span>
         {parsed.ok ? (
-          <span>{parsed.lines ? 'One value per line' : summary(parsed.value)}</span>
+          parsed.lines ? (
+            <span className="v-muted small flex-none">One value per line</span>
+          ) : null
         ) : (
-          <span className="text-amber" role="status">
+          <span className="small flex-none text-warn" role="status">
             Can't show it as a tree: {parsed.message}
           </span>
         )}
-        <span className="ml-auto tabular-nums">{lineCount(text).toLocaleString('en-GB')} lines</span>
-      </ViewerBar>
-      <div className="min-h-0 flex-1 overflow-auto">
-        {effective === 'tree' && parsed.ok ? (
-          <ul className="p-4 font-mono text-[0.9375rem]" data-testid="json-tree">
-            <Node value={parsed.value} depth={0} />
-          </ul>
-        ) : (
-          <CodeView text={text} language="json" wrap={false} fold label={file.name} />
-        )}
+        <span className="grow" />
+        {parsed.ok ? (
+          <ToolButton label="Show as tree" pressed={effective === 'tree'} onClick={() => setMode((m) => (m === 'tree' ? 'raw' : 'tree'))}>
+            <ListTree {...ICON} aria-hidden="true" />
+          </ToolButton>
+        ) : null}
+        {effective === 'raw' ? (
+          <ToolButton label="Find in file" onClick={() => view.current && openSearchPanel(view.current)}>
+            <Search {...ICON} aria-hidden="true" />
+          </ToolButton>
+        ) : null}
       </div>
-    </div>
+      {effective === 'tree' && parsed.ok ? (
+        <div className="d-scroll v-scroll">
+          <TreeControl.Provider value={tree}>
+            <ul className="vw-tree p-5" data-testid="json-tree">
+              <Node value={parsed.value} depth={0} />
+            </ul>
+          </TreeControl.Provider>
+        </div>
+      ) : (
+        <div className="d-scroll">
+          <CodeView text={text} language="json" wrap={false} fold viewRef={view} label={file.name} />
+        </div>
+      )}
+    </>
   )
 }

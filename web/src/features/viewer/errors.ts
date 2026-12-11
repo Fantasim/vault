@@ -4,18 +4,18 @@ export type OpenProblem = 'damaged' | 'unreachable' | 'expired' | 'signin' | 'ot
 
 export const PROBLEM_TEXT: Record<OpenProblem, { title: string; body: string; retry: boolean }> = {
   damaged: {
-    title: "This file couldn't be checked",
-    body: 'This file failed its check: part of it was changed or damaged. Download it to try anyway, or ask Louis.',
+    title: 'This file failed its check',
+    body: 'Part of it was changed or damaged. Download it to try anyway, or ask Louis.',
     retry: false,
   },
   unreachable: {
-    title: 'Not reachable right now',
-    body: "Couldn't reach where your files are kept. Check your connection and try again.",
+    title: "Couldn't reach where your files are kept",
+    body: 'Check your connection and try again. Nothing was lost.',
     retry: true,
   },
   expired: { title: 'Opening again', body: 'This file needs to be opened again.', retry: true },
   signin: { title: 'Please sign in again', body: 'Your session ended. Sign in again to open this file.', retry: false },
-  other: { title: "Couldn't open this file", body: "Couldn't open this file. Try again.", retry: true },
+  other: { title: "Couldn't open this file", body: 'Something went wrong. Try again.', retry: true },
 }
 
 /** HTTP status from the file reader (service worker, PROTOCOL 7) to a problem. */

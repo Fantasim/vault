@@ -1,7 +1,8 @@
 import { chmodSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, member, setUpAdmin, withServer } from '../support/app'
-import { addFiles, api, closeViewer, fileButton, login, openFile, setSmallerPref, trackChunkReads, viewer } from '../support/media'
+import { itemAction } from '../support/vault'
+import { addFiles, api, closeViewer, fileButton, login, openFile, setSmallerPref, showDetails, trackChunkReads, viewer } from '../support/media'
 import type { Page } from '@playwright/test'
 import * as fx from '../fixtures/make'
 import * as more from '../fixtures/more'
@@ -56,7 +57,7 @@ test('a text file opens with its real content, a counter and Escape closes it', 
   await openFile(page, 'notes.txt')
   await expect(viewer(page)).toBeVisible()
   await expect(page.getByText('plain notes')).toBeVisible()
-  await expect(viewer(page).getByText(/\d+ of \d+/)).toBeVisible()
+  await expect(viewer(page).getByText(/\d+ of \d+/).first()).toBeVisible() // the counter, also said once more for screen readers
   await closeViewer(page)
 })
 
@@ -72,23 +73,30 @@ test('code shows line numbers and colours, wrap can be switched, and the file is
   await code.locator('.cm-content').click()
   await page.keyboard.type('zzz')
   await expect(code.getByText('zzz')).toHaveCount(0) // typing changes nothing: it is a viewer
-  const wrap = page.getByRole('switch', { name: 'Wrap long lines' })
+  const wrap = page.getByRole('button', { name: 'Wrap long lines' })
+  await expect(wrap).toHaveAttribute('aria-pressed', 'false')
   await wrap.click()
-  await expect(wrap).toBeChecked()
+  await expect(wrap).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('JSON opens as a tree and as raw text', async ({ page }) => {
+test('JSON opens as text with fold marks and can be shown as a tree', async ({ page }) => {
   await login(page, admin)
   await openFile(page, 'route.json')
+  // it opens as text with fold marks; "Show as tree" switches to the tree and back
+  await expect(page.getByTestId('code-view')).toBeVisible()
+  await expect(page.getByTestId('code-view').getByText('"km": 464')).toBeVisible()
+  const asTree = page.getByRole('button', { name: 'Show as tree' })
+  await expect(asTree).toHaveAttribute('aria-pressed', 'false')
+  await asTree.click()
+  await expect(asTree).toHaveAttribute('aria-pressed', 'true')
   const tree = page.getByTestId('json-tree')
   await expect(tree).toBeVisible()
   await expect(tree.getByText('km')).toBeVisible()
   await expect(tree.getByText('Nice')).toHaveCount(0) // folded until opened
   await tree.getByText('stops').click()
   await expect(tree.getByText('Nice')).toBeVisible()
-  await page.getByRole('radio', { name: 'Raw' }).click()
+  await asTree.click()
   await expect(page.getByTestId('code-view')).toBeVisible()
-  await expect(page.getByTestId('code-view').getByText('"km": 464')).toBeVisible()
 })
 
 test('a CSV of 100 000 rows is a virtual table: few rows exist, the last one is reachable', async ({ page }) => {
@@ -141,12 +149,11 @@ test('a Word document says Vault cannot show it and offers Download', async ({ p
   expect((await download).suggestedFilename()).toBe('tax.docx')
 })
 
-test('a PDF shows its pages and a page rail', async ({ page, isMobile }) => {
+test('a PDF shows its pages, one after the other', async ({ page }) => {
   await login(page, admin)
   await openFile(page, 'report.pdf')
   await expect(page.getByTestId('pdf-page-count')).toContainText('3')
   await expect(page.getByText('Page 1 of 3').first()).toBeVisible({ timeout: 30_000 })
-  if (!isMobile) await expect(page.getByRole('navigation', { name: 'Pages' })).toBeVisible()
   const pane = page.getByLabel('report.pdf, 3 pages')
   await pane.evaluate((el) => el.scrollTo(0, el.scrollHeight))
   await expect(page.getByText('Page 3 of 3').first()).toBeVisible()
@@ -171,15 +178,16 @@ test('a ZIP lists its folders without downloading everything, opens an entry and
   await login(page, admin)
   await openFile(page, 'export.zip')
   const list = page.getByTestId('zip-list')
-  await expect(list.getByRole('button', { name: /readme\.txt/ })).toBeVisible()
-  await list.getByRole('button', { name: /2019/ }).click()
-  await list.getByRole('button', { name: /notes\.md/ }).click()
-  await page.getByTestId('zip-actions').getByRole('button', { name: 'Open', exact: true }).click()
+  await expect(list.getByRole('button', { name: 'readme.txt', exact: true })).toBeVisible()
+  await list.getByRole('button', { name: 'Open folder 2019' }).click()
+  // a tap or click on a file selects it, and its Open and Download icons appear on its row
+  await list.getByRole('button', { name: 'notes.md', exact: true }).click()
+  await list.getByRole('button', { name: 'Open notes.md', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Inside' })).toBeVisible()
-  await page.getByRole('button', { name: 'Back to the list' }).click()
-  await list.getByRole('button', { name: /notes\.md/ }).click()
+  await page.getByRole('button', { name: 'Back to the archive' }).click()
   const dl = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Download this file' }).click()
+  await list.getByRole('button', { name: 'notes.md', exact: true }).click()
+  await list.getByRole('button', { name: 'Download notes.md', exact: true }).click()
   expect((await dl).suggestedFilename()).toBe('notes.md')
 })
 
@@ -187,9 +195,13 @@ test('a ZIP entry with its own password is download-only', async ({ page }) => {
   test.skip(!more.hasZip, 'the zip command is needed')
   await login(page, admin)
   await openFile(page, 'secret.zip')
-  await page.getByTestId('zip-list').getByRole('button', { name: /readme\.txt/ }).click()
+  const list = page.getByTestId('zip-list')
+  await list.getByRole('button', { name: 'readme.txt', exact: true }).click()
+  await list.getByRole('button', { name: 'Open readme.txt', exact: true }).click()
+  // no preview: the screen says it has its own password and offers only the download
   await expect(page.getByText('This item has its own password')).toBeVisible()
-  await expect(page.getByTestId('zip-actions').getByRole('button', { name: 'Open', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Download this file' }).first()).toBeVisible()
+  await expect(page.getByTestId('code-view')).toHaveCount(0)
 })
 
 test('a photo opens as the real file in the gallery: arrows, counter, filmstrip, Escape', async ({ page }) => {
@@ -207,7 +219,7 @@ test('a photo opens as the real file in the gallery: arrows, counter, filmstrip,
   await expect(page.getByTestId('gallery-header')).toContainText('IMG_3.jpg')
   await page.keyboard.press('ArrowLeft')
   await expect(page.getByTestId('gallery-header')).toContainText('IMG_2.jpg')
-  await page.getByRole('button', { name: 'Details', exact: true }).click()
+  await showDetails(page)
   await expect(page.getByTestId('gallery-info')).toContainText(/15 July 2026/)
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
@@ -219,7 +231,7 @@ test('a HEIC photo is converted for display and still downloads as the original'
   await login(page, admin)
   await openFile(page, 'IMG_0001.heic')
   const gallery = page.getByRole('dialog').first()
-  await expect(page.getByText('Shown as a converted picture. Download gives the original.')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('Converted to show')).toBeVisible({ timeout: 60_000 }) // its badge (the title says: Shown as a converted picture. Download gives the original.)
   const dl = page.waitForEvent('download')
   await gallery.getByRole('button', { name: 'Download' }).click()
   const d = await dl
@@ -269,8 +281,8 @@ test('a text file over 50 MB says too large and never reads a chunk', async ({ p
   const tracker = trackChunkReads(page)
   tracker.clear()
   await openFile(page, 'server-2026.log')
-  await expect(page.getByRole('heading', { name: 'Too large to scroll through' })).toBeVisible()
-  await expect(page.getByText(/Downloads go straight through|never kept|no copy/i).first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Too large to show here' })).toBeVisible()
+  await expect(page.getByText(/Download it to open it\./)).toBeVisible()
   expect(tracker.reads).toHaveLength(0)
   await expect(viewer(page).getByRole('button', { name: /^Download/ }).first()).toBeVisible()
 })
@@ -336,11 +348,7 @@ test('opening fills the server cache and a download neither fills nor counts', a
   const third = await ctx2.newPage()
   await login(third, admin)
   const before = await stats(third)
-  const dl = third.waitForEvent('download')
-  await third.getByRole('button', { name: 'More for download-only.txt' }).first().click()
-  // a menu on a computer, a bottom sheet of buttons on a phone
-  await third.getByRole(isMobile ? 'button' : 'menuitem', { name: 'Download', exact: true }).last().click()
-  const got = await dl
+  const [got] = await Promise.all([third.waitForEvent('download'), itemAction(third, isMobile, 'download-only.txt', 'Download')])
   expect(got.suggestedFilename()).toBe('download-only.txt')
   expect(readFileSync((await got.path())!).toString()).toContain('never opened, only downloaded')
   const after = await stats(third)

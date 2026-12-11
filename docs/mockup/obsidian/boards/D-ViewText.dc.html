@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Text viewer, computer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./obsidian.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="w-screen v-viewer">
+<a class="v-iconbtn v-float w-close" href="#" aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+<a class="v-iconbtn v-float w-prev" href="#" aria-label="Previous"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+<a class="v-iconbtn v-float w-next" href="#" aria-label="Next"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></a>
+<div class="w-stage">
+<div class="d-surface">
+<div class="d-tools"><div class="v-seg" role="group" aria-label="Show as" style="padding: 3px"><button aria-pressed="true" style="height: 40px">Reading</button><button aria-pressed="false" style="height: 40px">Source</button></div><span class="grow"></span><button class="v-iconbtn v-iconbtn--quiet v-iconbtn--sm" aria-label="Find in file"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.500-3.500"></path></svg></button></div>
+<div class="d-scroll v-scroll">
+<div class="d-prose" style="margin: 0 auto">
+<h3>Packing list</h3>
+<p>Leave Saturday at 8:00. Ask Paul for the cooler.</p>
+<h4>Bags</h4>
+<ul style="list-style: none; padding: 0; margin: 0"><li style="display: flex; align-items: center; min-height: 36px"><label class="v-check" for="viewtext-c1"><input type="checkbox" id="viewtext-c1" checked disabled>Sunscreen</label></li><li style="display: flex; align-items: center; min-height: 36px"><label class="v-check" for="viewtext-c2"><input type="checkbox" id="viewtext-c2" checked disabled>Beach towels</label></li><li style="display: flex; align-items: center; min-height: 36px"><label class="v-check" for="viewtext-c3"><input type="checkbox" id="viewtext-c3" disabled>Phone chargers</label></li><li style="display: flex; align-items: center; min-height: 36px"><label class="v-check" for="viewtext-c4"><input type="checkbox" id="viewtext-c4" disabled>Snorkels (garage, top shelf)</label></li></ul>
+<h4>Food</h4>
+<ul style="list-style: none; padding: 0; margin: 0"><li style="display: flex; align-items: center; min-height: 36px"><label class="v-check" for="viewtext-c5"><input type="checkbox" id="viewtext-c5" disabled>Cooler (ask Paul)</label></li><li style="display: flex; align-items: center; min-height: 36px"><label class="v-check" for="viewtext-c6"><input type="checkbox" id="viewtext-c6" checked disabled>Water bottles</label></li><li style="display: flex; align-items: center; min-height: 36px"><label class="v-check" for="viewtext-c7"><input type="checkbox" id="viewtext-c7" disabled>Bread and cheese</label></li></ul>
+<h4>Before leaving</h4>
+<ul style="list-style: none; padding: 0; margin: 0"><li style="display: flex; align-items: center; min-height: 36px"><label class="v-check" for="viewtext-c8"><input type="checkbox" id="viewtext-c8" disabled>Keys for the neighbour</label></li><li style="display: flex; align-items: center; min-height: 36px"><label class="v-check" for="viewtext-c9"><input type="checkbox" id="viewtext-c9" checked disabled>Print the itinerary</label></li><li style="display: flex; align-items: center; min-height: 36px"><label class="v-check" for="viewtext-c10"><input type="checkbox" id="viewtext-c10" disabled>Check the tide times</label></li></ul>
+<h4>For the car</h4>
+<ul style="list-style: none; padding: 0; margin: 0"><li style="display: flex; align-items: center; min-height: 36px"><label class="v-check" for="viewtext-c11"><input type="checkbox" id="viewtext-c11" disabled>Road map</label></li><li style="display: flex; align-items: center; min-height: 36px"><label class="v-check" for="viewtext-c12"><input type="checkbox" id="viewtext-c12" disabled>Spare jackets</label></li><li style="display: flex; align-items: center; min-height: 36px"><label class="v-check" for="viewtext-c13"><input type="checkbox" id="viewtext-c13" checked disabled>Games for the kids</label></li></ul>
+</div>
+</div>
+</div>
+</div>
+<div class="w-bar"><div class="v-viewerbar v-float">
+<button class="v-iconbtn v-iconbtn--quiet v-iconbtn--active" aria-label="Copy all"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg><span class="v-tip v-float v-tip--above">Copy all</span></button><span class="v-sep"></span><button class="v-iconbtn v-iconbtn--quiet" aria-label="Move to…"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"></path><path d="M10 13h5M13 10.500l2.500 2.500-2.500 2.500"></path></svg></button><button class="v-iconbtn v-iconbtn--quiet" aria-label="Delete"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg></button><button class="v-iconbtn v-iconbtn--quiet" aria-label="Hide details"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8v.010"></path></svg></button>
+</div></div>
+<aside class="w-panel v-float">
+<div class="col" style="gap: 6px"><span class="v-muted" style="font-size: 15px">16 of 23</span><h1 class="title v-clip">Packing list.md</h1></div>
+<div class="w-facts"><div class="v-fact" aria-label="Kind"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 10h14M5 14h9M5 18h11"></path></svg></span>Text (Markdown)</div><div class="v-fact" aria-label="Size"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.700 3.100 3 7 3s7-1.300 7-3V6M5 12v6c0 1.700 3.100 3 7 3s7-1.300 7-3v-6"></path></svg></span>2 KB</div><div class="v-fact" aria-label="Lines"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.010M4 12h.010M4 18h.010"></path></svg></span>38 lines</div><div class="v-fact" aria-label="Folder"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"></path></svg></span>Summer 2026</div><div class="v-fact" aria-label="Protection"><span class="v-chip v-chip--gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.500-3 7.600-7 9-4-1.400-7-4.500-7-9V6l7-3z"></path></svg></span>Sealed, only you</div></div>
+<span class="grow"></span>
+<button class="v-btn v-btn--primary v-btn--lg v-btn--block"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path></svg>Download</button>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

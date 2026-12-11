@@ -38,11 +38,8 @@ describe('IosInstallSheet', () => {
   it('shows the three steps in plain words', async () => {
     render(<IosInstallSheet open onOpenChange={() => undefined} />)
     expect(await screen.findByRole('heading', { name: 'Add Vault to your Home Screen' })).toBeTruthy()
-    expect(screen.getByText('It opens full screen, like an app.')).toBeTruthy()
-    expect(screen.getByText(/Tap the Share button/)).toBeTruthy()
-    expect(screen.getByText('Add to Home Screen')).toBeTruthy()
-    expect(screen.getByText('Add')).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'Share' })).toBeTruthy()
+    const steps = screen.getAllByRole('listitem').map((li) => li.textContent)
+    expect(steps).toEqual(['1. Tap Share', '2. Choose Add to Home Screen', '3. Tap Add'])
   })
 
   it('closes with "Not now"', async () => {

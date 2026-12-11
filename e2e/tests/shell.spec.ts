@@ -29,7 +29,7 @@ test('a computer gets the sidebar, a phone gets the tab bar', async ({ page, ser
     await expect(nav.getByRole('link', { name: 'Photos' })).toHaveCount(0)
   } else {
     for (const name of ['Files', 'More']) {
-      await expect(nav.getByRole('link', { name }).or(nav.getByRole('button', { name }))).toBeVisible()
+      await expect(nav.getByRole('link', { name, exact: true }).or(nav.getByRole('button', { name, exact: true }))).toBeVisible()
     }
     for (const name of ['Photos', 'Music']) await expect(nav.getByRole('link', { name })).toHaveCount(0)
     await nav.getByRole('link', { name: 'More' }).click()

@@ -26,5 +26,6 @@ test('the admin page says Vault reached its limit and what members will see', as
   await login(page, admin)
   await page.goto('/admin')
   await expect(page.getByText(/Vault reached its .* limit\. Nobody can add files\./)).toBeVisible()
-  await expect(page.getByText(/Full: 100 % of/)).toBeVisible()
+  // the ring of the Vault's space says the limit it stopped at (the old "Full: 100 % of" line became the ring's name)
+  await expect(page.getByRole('img', { name: /Vault space: .* Vault limit 50 KB/ })).toBeVisible()
 })

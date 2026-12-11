@@ -14,6 +14,7 @@ import {
   goHome,
   itemAction,
   member,
+  endSelection,
   openFolder,
   waitAdded,
   closeUploadPanel,
@@ -30,7 +31,7 @@ const names = ['notes.txt', 'budget.csv', 'route.json', 'packing.md', 'main.go']
 test('a new account sees an invitation to add files, and the bin is empty', async ({ admin }) => {
   await goHome(admin)
   await expect(admin.getByText('Add your first files')).toBeVisible()
-  await expect(admin.getByText('Drag files here, or use Add files.')).toBeVisible()
+  await expect(admin.getByText('Locked on this device before it leaves it.')).toBeVisible()
   await expect(admin.getByRole('button', { name: 'About adding files' })).toBeVisible()
   await expect(admin.getByTestId('counts')).toHaveText('0 folders · 0 files · 0 B')
   await admin.goto('/bin')
@@ -41,28 +42,18 @@ test('a new account sees an invitation to add files, and the bin is empty', asyn
 test('nested folders: create, open, rename; the path shows where you are', async ({ admin, phone }) => {
   await goHome(admin)
   await createFolderUI(admin, 'Family')
-  await expect(folderItem(admin, 'Family')).toContainText('Empty')
+  await expect(folderItem(admin, 'Family')).toContainText('0') // a folder tile carries its name and its count
   await openFolder(admin, 'Family')
-  await expect(admin.getByText('This folder is empty')).toBeVisible()
+  await expect(admin.getByText('Nothing here yet')).toBeVisible()
   await createFolderUI(admin, 'Summer 2026')
   await openFolder(admin, 'Summer 2026')
   await createFolderUI(admin, 'Beach day')
-  if (phone) {
-    // on the phone the folder name is the heading and Back goes one level up
-    await expect(admin.getByRole('heading', { level: 1, name: 'Summer 2026' })).toBeVisible()
-    await admin.getByRole('link', { name: 'Back' }).click()
-    await expect(admin.getByRole('heading', { level: 1, name: 'Family' })).toBeVisible()
-    await openFolder(admin, 'Summer 2026')
-  } else {
-    const crumbs = admin.getByRole('navigation', { name: 'Where you are' })
-    await expect(crumbs).toContainText('My files')
-    await expect(crumbs).toContainText('Family')
-    await expect(crumbs).toContainText('Summer 2026')
-    await expect(crumbs.getByRole('link', { name: 'Family' })).toBeVisible()
-    await crumbs.getByRole('link', { name: 'Family' }).click()
-    await expect(admin.getByRole('link', { name: 'Open folder Summer 2026', exact: true })).toBeVisible()
-    await openFolder(admin, 'Summer 2026')
-  }
+  // the folder name is the heading and the back button goes one level up, to the folder it sits in
+  await expect(admin.getByRole('heading', { level: 1, name: 'Summer 2026' })).toBeVisible()
+  await admin.getByRole('link', { name: 'Back to Family' }).click()
+  await expect(admin.getByRole('heading', { level: 1, name: 'Family' })).toBeVisible()
+  await expect(admin.getByRole('link', { name: 'Open folder Summer 2026', exact: true })).toBeVisible()
+  await openFolder(admin, 'Summer 2026')
   // an existing name is refused in the dialog, in plain words
   await admin.getByRole('button', { name: 'New folder' }).first().click()
   const dialog = admin.getByRole('dialog', { name: 'New folder' })
@@ -87,7 +78,6 @@ test('files go in; rename keeps the ending and refuses a clash with Keep both', 
   const dialog = admin.getByRole('dialog', { name: 'Rename' })
   await expect(dialog.getByLabel('Name')).toHaveValue('beach')
   await expect(dialog.getByLabel('Ending .png stays')).toHaveText('.png')
-  await expect(dialog.getByText('The ending (.png) stays the same so the file keeps opening.')).toBeVisible()
   await dialog.getByLabel('Name').fill('sunset')
   await dialog.getByRole('button', { name: 'Rename' }).click()
   await expect(fileItem(admin, 'sunset.png')).toBeVisible()
@@ -101,8 +91,8 @@ test('files go in; rename keeps the ending and refuses a clash with Keep both', 
   const d2 = admin.getByRole('dialog', { name: 'Rename' })
   await d2.getByLabel('Name').fill('sunset')
   await d2.getByRole('button', { name: 'Rename' }).click()
-  const clash = admin.getByRole('dialog', { name: 'There is already a sunset.png here.' })
-  await expect(clash).toContainText('Vault never replaces a file.')
+  const clash = admin.getByRole('dialog', { name: 'Same name' })
+  await expect(clash).toContainText('There is already a sunset.png here.')
   await expect(clash.getByText('sunset (2).png')).toBeVisible()
   await clash.getByRole('button', { name: 'Cancel' }).click()
   // the rename box stays open so the name can be changed; closing it leaves the file as it was
@@ -112,7 +102,7 @@ test('files go in; rename keeps the ending and refuses a clash with Keep both', 
   await itemAction(admin, phone, 'other.png', 'Rename')
   await admin.getByRole('dialog', { name: 'Rename' }).getByLabel('Name').fill('sunset')
   await admin.getByRole('dialog', { name: 'Rename' }).getByRole('button', { name: 'Rename' }).click()
-  await admin.getByRole('dialog', { name: 'There is already a sunset.png here.' }).getByRole('button', { name: 'Keep both' }).click()
+  await admin.getByRole('dialog', { name: 'Same name' }).getByRole('button', { name: 'Keep both' }).click()
   await expect(fileItem(admin, 'sunset (2).png')).toBeVisible()
   await expect(fileItem(admin, 'sunset.png')).toBeVisible()
   // tidy: make the names simple for the next tests
@@ -152,8 +142,7 @@ test('move by the dialog, a clash asks first, and a folder cannot go inside itse
   expect(idx.files.find((f) => f.ext === 'go')!.folder).toBe(beach.id)
 
   // Undo from the toast is covered by moving it back with the toast action
-  if (phone) await admin.getByRole('link', { name: 'Back' }).click()
-  else await admin.getByRole('navigation', { name: 'Where you are' }).getByRole('link', { name: 'Summer 2026' }).click()
+  await admin.getByRole('link', { name: 'Back to Summer 2026' }).click()
   await expect(admin.getByRole('link', { name: 'Open folder Beach day', exact: true })).toBeVisible()
 
   // A folder inside its own sub folder is refused with the plain message and the button stays off
@@ -235,7 +224,7 @@ test('selection: checkbox, shift range, select all, Escape, and the Delete key a
   await expect(fileItem(admin, 'a1.txt')).toBeVisible()
   // it is not deleted yet: the server still lists it live
   expect(await inBin()).toBe(binBefore)
-  await admin.getByRole('button', { name: /^(Clear|Cancel)$/ }).click()
+  await admin.getByRole('button', { name: /^(Clear selection|Cancel)$/ }).click()
 })
 
 test('grid and list views show the same things', async ({ admin }) => {
@@ -262,7 +251,7 @@ test('delete goes to Recently deleted with a 12 hour countdown; restore puts it 
   const list = admin.getByRole('list', { name: 'Recently deleted items' })
   await expect(list).toContainText('a4.txt')
   await expect(list).toContainText(/Gone in 1[12] h/)
-  await expect(list).toContainText('From My files')
+  if (!phone) await expect(list).toContainText('My files') // where it was (a phone's row says only when it goes)
   await list.getByRole('button', { name: 'Restore a4.txt' }).click()
   await expect(list).not.toContainText('a4.txt')
   await goHome(admin)
@@ -296,7 +285,13 @@ test('a file whose folder is deleted too comes back at the top level when restor
 test('Delete now asks first; Empty now empties the bin', async ({ admin, phone }) => {
   await admin.goto('/bin')
   const list = admin.getByRole('list', { name: 'Recently deleted items' })
-  await list.getByRole('button', { name: /^Delete .* now$/ }).first().click()
+  // a computer's row has Delete now; a phone's row has Restore and More, and the sheet of More has Delete now
+  if (phone) {
+    await list.getByRole('button', { name: /^More for / }).first().click()
+    await admin.getByRole('dialog').getByRole('button', { name: 'Delete now' }).click()
+  } else {
+    await list.getByRole('button', { name: /^Delete .* now$/ }).first().click()
+  }
   const dialog = admin.getByRole('dialog', { name: 'Delete for good?' })
   await expect(dialog).toContainText("can't be undone")
   await dialog.getByRole('button', { name: 'Cancel' }).click()
@@ -321,14 +316,15 @@ test('Delete now asks first; Empty now empties the bin', async ({ admin, phone }
 
 test('search finds names on this device, shows the folder path, and the chips narrow it', async ({ admin, phone }) => {
   await goHome(admin)
+  await endSelection(admin)
+  if (phone) await admin.getByRole('button', { name: 'Search', exact: true }).click() // a phone opens the field from the header icon
   const q = admin.getByLabel('Search your files')
   await q.fill('budget')
   const results = admin.getByRole('region', { name: 'Search results' })
   await expect(results).toContainText('budget.csv')
   await expect(results).toContainText('Family › Summer 2026')
-  await expect(results.getByText('Searching happens on this device')).toBeVisible()
   await q.fill('beach')
-  await expect(results.getByText('Family › Summer 2026').filter({ visible: true }).first()).toBeVisible()
+  // a folder is a tile (its path is in the file rows, as on the board)
   await expect(results.getByRole('link', { name: /Beach day/ })).toBeVisible()
   await q.fill('a')
   const chips = results.getByRole('radiogroup', { name: 'Kinds of files' })
@@ -337,10 +333,9 @@ test('search finds names on this device, shows the folder path, and the chips na
   await expect(results).not.toContainText('Beach day')
   await chips.getByRole('radio', { name: /^All/ }).click()
   await q.fill('beahc')
-  await expect(admin.getByText('Nothing called "beahc"')).toBeVisible()
+  await expect(admin.getByText(/Nothing called .beahc./)).toBeVisible()
   await admin.getByRole('button', { name: 'Clear search' }).click()
   await expect(results).toHaveCount(0)
-  void phone
 })
 
 test('the context menu (right click) and the keyboard open and act on an item', async ({ admin, phone }) => {
@@ -348,7 +343,7 @@ test('the context menu (right click) and the keyboard open and act on an item', 
   await goHome(admin)
   await fileItem(admin, 'a1.txt').click({ button: 'right' })
   const menu = admin.getByRole('menu')
-  for (const label of ['Open', 'Download', 'Rename', 'Move to…', 'Details · last downloads', 'Delete']) await expect(menu.getByRole('menuitem', { name: label, exact: true })).toBeVisible()
+  for (const label of ['Details', 'Download', 'Rename', 'Move to…', 'Delete']) await expect(menu.getByRole('menuitem', { name: label, exact: true })).toBeVisible()
   await admin.keyboard.press('Escape')
   await expect(menu).toHaveCount(0)
   // Tab reaches the first card and the arrow keys move between cards

@@ -51,7 +51,14 @@ test('mutations need the X-Vault header, and everything private needs a session'
   const withHeader = await request.post(srv.url + '/api/login', { headers: { 'X-Vault': '1' }, data: { username: 'x', auth: 'y' } })
   expect(withHeader.status()).toBe(401)
   expect((await withHeader.json()).error).toBe('bad_login')
-  for (const path of ['/api/me', '/api/index?since=0', '/api/usage', '/api/uploads']) {
+  // the QR-code claim needs no session but the header, and answers one thing for any code it does not know
+  const claim = { id: 'AAAAAAAAAAAAAAAAAAAAAA', auth: 'A'.repeat(43) }
+  expect((await request.post(srv.url + '/api/device-link/claim', { data: claim })).status()).toBe(403)
+  const unknown = await request.post(srv.url + '/api/device-link/claim', { headers: { 'X-Vault': '1' }, data: claim })
+  expect(unknown.status()).toBe(404)
+  expect((await unknown.json()).error).toBe('bad_device_link')
+  expect((await request.delete(srv.url + '/api/me/device-link', { headers: { 'X-Vault': '1' } })).status()).toBe(401)
+  for (const path of ['/api/me', '/api/index?since=0', '/api/usage', '/api/uploads', '/api/me/device-link']) {
     expect((await request.get(srv.url + path)).status(), path).toBe(401)
   }
   for (const path of ['/api/admin/overview', '/api/admin/users', '/api/admin/cache']) {

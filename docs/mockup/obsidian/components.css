@@ -1,0 +1,200 @@
+/* Vault Obsidian: component styles. Every value comes from tokens.css. Class prefix: v- */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@400;500;600&display=swap");
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font-text); font-size: 16px; line-height: 1.5; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+svg { flex: none; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+/* ---------- Page ground ---------- */
+.v-ground { background: radial-gradient(ellipse 900px 600px at 18% -10%, var(--glow-cool), transparent 70%), radial-gradient(ellipse 800px 600px at 100% 100%, var(--glow-warm), transparent 70%), var(--bg); color: var(--text); }
+/* Preview stage: the ground plus a wrapping row. Previews only. */
+.v-stage { padding: var(--space-6); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); min-height: 100vh; }
+.v-stage--col { flex-direction: column; align-items: flex-start; }
+
+/* ---------- Glass ---------- */
+.v-glass { background: var(--glass); border: 1px solid var(--hairline); box-shadow: var(--shadow-glass); -webkit-backdrop-filter: blur(var(--blur-glass)); backdrop-filter: blur(var(--blur-glass)); }
+.v-float { background: var(--glass-float); border: 1px solid var(--hairline-strong); box-shadow: var(--shadow-float); -webkit-backdrop-filter: blur(var(--blur-glass)) saturate(140%); backdrop-filter: blur(var(--blur-glass)) saturate(140%); }
+.v-panel { border-radius: var(--radius-panel); padding: var(--space-6); }
+.v-muted { color: var(--text-muted); }
+.v-gold { color: var(--gold); }
+
+/* ---------- Button ---------- */
+.v-btn { height: var(--control); padding: 0 22px; border-radius: var(--radius-control); border: 1px solid transparent; background: transparent; color: var(--text); font: 600 16px/1 var(--font-text); display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); white-space: nowrap; cursor: pointer; text-decoration: none; }
+.v-btn--primary { background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-primary); }
+.v-btn--glass { background: var(--glass); border-color: var(--hairline-strong); box-shadow: var(--shadow-glass); font-weight: 500; -webkit-backdrop-filter: blur(var(--blur-glass)); backdrop-filter: blur(var(--blur-glass)); }
+.v-btn--glass:hover { background: var(--glass-hover); }
+.v-btn--danger { border-color: var(--danger-line); color: var(--danger); font-weight: 500; }
+.v-btn--danger:hover { background: var(--danger-wash); }
+.v-btn--quiet { font-weight: 500; }
+.v-btn--quiet:hover { background: var(--glass-hover); }
+.v-btn--lg { height: var(--control-lg); font-size: 17px; }
+.v-btn--block { display: flex; width: 100%; }
+.v-btn:disabled, .v-btn[aria-disabled="true"] { background: var(--track); color: var(--text-muted); box-shadow: none; border-color: transparent; cursor: not-allowed; }
+
+/* ---------- Icon button and tooltip ---------- */
+.v-iconbtn { width: var(--control); height: var(--control); border-radius: var(--radius-control); border: 1px solid var(--hairline); background: var(--glass); box-shadow: var(--shadow-glass); color: var(--text); display: inline-flex; align-items: center; justify-content: center; position: relative; cursor: pointer; text-decoration: none; -webkit-backdrop-filter: blur(var(--blur-glass)); backdrop-filter: blur(var(--blur-glass)); }
+.v-iconbtn:hover { background: var(--glass-hover); }
+.v-iconbtn--sm { width: var(--control-sm); height: var(--control-sm); border-radius: var(--radius-icon); }
+.v-iconbtn--quiet { background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.v-iconbtn[aria-pressed="true"], .v-iconbtn--active { background: var(--glass-active); }
+.v-iconbtn--gold { color: var(--gold); }
+.v-iconbtn--danger { color: var(--danger); }
+.v-tip { height: 36px; padding: 0 14px; border-radius: var(--radius-tip); display: inline-flex; align-items: center; font: 500 14px/1 var(--font-text); color: var(--text); white-space: nowrap; }
+/* A tooltip placed above its trigger (the trigger is position: relative). */
+.v-tip--above { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); }
+.v-tip--right { position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); }
+
+/* ---------- Field ---------- */
+.v-field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.v-label { font: 500 15px/1.3 var(--font-text); color: var(--text); }
+.v-input { height: var(--control); border-radius: var(--radius-control); background: var(--glass); border: 1px solid var(--control-border); color: var(--text); display: flex; align-items: center; gap: var(--space-3); padding: 0 18px; -webkit-backdrop-filter: blur(var(--blur-glass)); backdrop-filter: blur(var(--blur-glass)); }
+.v-input > svg { color: var(--text-muted); }
+.v-input input { flex: 1; min-width: 0; height: 44px; border: 0; background: transparent; color: inherit; font: 400 16px var(--font-text); outline: none; }
+.v-input input::placeholder { color: var(--text-muted); opacity: 1; }
+.v-input:focus-within { outline: 2px solid var(--gold); outline-offset: 3px; }
+.v-input--search { border-color: var(--hairline); box-shadow: var(--shadow-glass); }
+.v-input--error { border-color: var(--danger); }
+.v-hint { font: 400 14px/1.4 var(--font-text); color: var(--text-muted); }
+.v-hint--error { color: var(--danger); }
+/* Password strength: five segments, lit left to right. */
+.v-strength { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.v-strength span { height: 6px; border-radius: 6px; background: var(--track); }
+.v-strength span.on { background: var(--text); }
+.v-strength--weak span.on { background: var(--danger); }
+.v-strength--fair span.on { background: var(--warn); }
+.v-strength--full span.on { background: var(--gold); }
+
+/* ---------- Choices ---------- */
+.v-seg { display: inline-flex; padding: 4px; gap: 4px; border-radius: var(--radius-control); background: var(--glass); border: 1px solid var(--hairline); }
+.v-seg button { height: 44px; padding: 0 16px; border-radius: var(--radius-chip); border: 0; background: transparent; color: var(--text-muted); font: 500 16px/1 var(--font-text); display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; }
+.v-seg button[aria-pressed="true"] { background: var(--glass-active); color: var(--text); }
+.v-check { display: inline-flex; align-items: center; gap: var(--space-3); font: 400 16px/1.4 var(--font-text); cursor: pointer; }
+.v-check input:not(.v-switch) { appearance: none; -webkit-appearance: none; width: 26px; height: 26px; flex: none; margin: 0; border-radius: 8px; border: 1.5px solid var(--control-border); background: var(--glass); display: grid; place-content: center; cursor: pointer; }
+.v-check input:not(.v-switch):checked { background: var(--primary); border-color: var(--primary); }
+.v-check input:not(.v-switch):checked::after { content: ""; width: 12px; height: 7px; border-left: 2.5px solid var(--on-primary); border-bottom: 2.5px solid var(--on-primary); transform: rotate(-45deg) translate(1px, -1px); }
+.v-switch { appearance: none; -webkit-appearance: none; width: 52px; height: 32px; flex: none; margin: 0; border-radius: var(--radius-full); border: 1.5px solid var(--control-border); background: var(--glass); position: relative; cursor: pointer; }
+.v-switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 23px; height: 23px; border-radius: 50%; background: var(--text-muted); transition: transform 0.15s; }
+.v-switch:checked { background: var(--primary); border-color: var(--primary); }
+.v-switch:checked::after { background: var(--on-primary); transform: translateX(20px); }
+
+/* ---------- Mark, avatar ---------- */
+.v-mark { width: 44px; height: 44px; border-radius: var(--radius-chip); background: linear-gradient(160deg, var(--gold-fill-a), var(--gold-fill-b)); color: var(--on-gold); box-shadow: var(--shadow-gold); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.v-avatar { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--hairline-strong); background: var(--glass-active); color: var(--text); font: 600 16px/1 var(--font-text); display: inline-flex; align-items: center; justify-content: center; flex: none; cursor: pointer; text-decoration: none; }
+
+/* ---------- Rail (computer) ---------- */
+.v-rail { width: var(--rail); padding: 14px 0; border-radius: var(--radius-panel); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.v-rail .v-mark { margin-bottom: 14px; }
+.v-rail-item { width: 48px; height: 48px; border-radius: var(--radius-icon); color: var(--text-muted); display: flex; align-items: center; justify-content: center; position: relative; text-decoration: none; }
+.v-rail-item:hover { background: var(--glass-hover); color: var(--text); }
+.v-rail-item[aria-current="page"] { background: var(--glass-active); color: var(--text); }
+.v-rail-spacer { flex: 1; }
+/* Count dot on a rail item or tab (e.g. Recently deleted). */
+.v-dot { position: absolute; right: 6px; top: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-full); background: var(--gold); color: var(--bg); font: 600 13px/18px var(--font-text); text-align: center; }
+
+/* ---------- Tab bar (phone) ---------- */
+.v-tabbar { height: var(--rail); padding: 0 var(--space-2); border-radius: var(--radius-panel); display: flex; align-items: center; }
+.v-tab { flex: 1; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); color: var(--text-muted); font: 500 13px/1 var(--font-text); text-decoration: none; position: relative; }
+.v-tab[aria-current="page"] { color: var(--text); }
+.v-add { width: 60px; height: 60px; flex: none; margin: 0 6px; border-radius: var(--radius-tile); border: 0; background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-primary); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+/* ---------- Dialog, sheet, menu, toast, banner ---------- */
+.v-dialog { width: 440px; max-width: 100%; border-radius: var(--radius-sheet); padding: 28px; display: flex; flex-direction: column; gap: var(--space-4); }
+.v-dialog h2 { margin: 0; font: 500 30px/1.1 var(--font-display); letter-spacing: -0.02em; }
+.v-dialog p { margin: 0; color: var(--text-muted); }
+.v-actions { display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-2); }
+.v-sheet { border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding: 12px 20px 26px; display: flex; flex-direction: column; gap: var(--space-5); }
+.v-grab { align-self: center; width: 44px; height: 5px; border-radius: 5px; background: var(--control-border); }
+.v-menu { min-width: 240px; padding: var(--space-2); border-radius: var(--radius-tile); display: flex; flex-direction: column; gap: 2px; }
+.v-menu button { height: var(--control-sm); padding: 0 14px; border-radius: var(--radius-chip); border: 0; background: transparent; color: var(--text); font: 500 16px/1 var(--font-text); display: flex; align-items: center; gap: var(--space-3); text-align: left; cursor: pointer; }
+.v-menu button:hover { background: var(--glass-active); }
+.v-menu button.v-menu-danger { color: var(--danger); }
+.v-menu button.v-menu-danger:hover { background: var(--danger-wash); }
+.v-menu hr { width: 100%; height: 1px; margin: 4px 0; border: 0; background: var(--hairline); }
+.v-toast { min-height: 60px; padding: 10px 12px 10px 18px; border-radius: var(--radius-icon); display: inline-flex; align-items: center; gap: var(--space-3); font: 500 16px/1.3 var(--font-text); }
+.v-toast .v-btn { height: 40px; padding: 0 14px; color: var(--gold); }
+.v-banner { padding: 14px 16px; border-radius: var(--radius-control); display: flex; align-items: center; gap: var(--space-3); font: 500 16px/1.4 var(--font-text); border: 1px solid var(--hairline); background: var(--glass); }
+.v-banner--gold { background: var(--gold-wash); border-color: var(--gold-line); color: var(--gold); }
+.v-banner--warn { background: var(--warn-wash); border-color: var(--warn-line); color: var(--warn); }
+.v-banner--danger { background: var(--danger-wash); border-color: var(--danger-line); color: var(--danger); }
+.v-banner span { color: var(--text); }
+
+/* ---------- Tiles ---------- */
+.v-folder { height: 124px; padding: 18px 20px; border-radius: 24px; display: flex; flex-direction: column; justify-content: space-between; color: var(--text); text-decoration: none; }
+.v-folder:hover { background: var(--glass-hover); }
+.v-folder-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.v-folder-top svg { color: var(--gold); }
+.v-folder-count { font: 500 20px/1 var(--font-display); color: var(--text-muted); }
+.v-folder-name { font: 500 18px/1.2 var(--font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v-tile { aspect-ratio: 1 / 1; border-radius: var(--radius-tile); position: relative; overflow: hidden; display: block; border: 1px solid var(--hairline); box-shadow: var(--shadow-photo); color: var(--text); text-decoration: none; background-size: cover; background-position: center; }
+.v-tile--file { background: var(--glass); box-shadow: var(--shadow-glass); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 12px; -webkit-backdrop-filter: blur(var(--blur-glass)); backdrop-filter: blur(var(--blur-glass)); }
+.v-tile--file:hover { background: var(--glass-hover); }
+.v-tile-name { font: 500 15px/1.2 var(--font-text); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v-tile[aria-selected="true"], .v-folder[aria-selected="true"] { outline: 2px solid var(--gold); outline-offset: 3px; }
+/* Tick shown on a selected tile, top-right. */
+.v-tick { position: absolute; right: 10px; top: 10px; width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: var(--bg); display: flex; align-items: center; justify-content: center; }
+/* Pill over a photo or video tile: a duration, "Made smaller". Always dark, it sits on a picture. */
+.v-badge { position: absolute; left: 12px; bottom: 12px; height: 32px; padding: 0 12px 0 8px; border-radius: var(--radius-full); background: rgba(7, 8, 9, 0.6); border: 1px solid rgba(255, 255, 255, 0.16); color: #fff; font: 500 14px/1 var(--font-text); display: inline-flex; align-items: center; gap: 4px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+
+/* ---------- List row ---------- */
+.v-row { height: 64px; padding: 0 10px; border-radius: var(--radius-control); display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-4); color: var(--text); text-decoration: none; }
+.v-row:hover { background: var(--glass); }
+.v-row[aria-selected="true"] { background: var(--glass-active); }
+.v-row-name { font: 500 16px/1.2 var(--font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v-row-meta { font: 400 15px/1 var(--font-text); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+/* Square chip holding one icon: list rows, fact rows. */
+.v-chip { width: 44px; height: 44px; border-radius: var(--radius-chip); background: var(--track); color: var(--text); display: flex; align-items: center; justify-content: center; flex: none; }
+.v-chip--gold { color: var(--gold); }
+
+/* ---------- Facts, sealed ---------- */
+.v-fact { display: flex; align-items: center; gap: 14px; font: 500 17px/1.2 var(--font-text); }
+.v-sealed { height: var(--control); padding: 0 18px 0 14px; border-radius: var(--radius-control); display: inline-flex; align-items: center; gap: 10px; color: var(--gold); font: 500 16px/1 var(--font-text); text-decoration: none; }
+
+/* ---------- Charts ---------- */
+.v-ring-track { fill: none; stroke: var(--track); }
+.v-ring-1 { fill: none; stroke: var(--chart-1); stroke-linecap: round; }
+.v-ring-2 { fill: none; stroke: var(--chart-2); stroke-linecap: round; }
+.v-ring-3 { fill: none; stroke: var(--chart-3); stroke-linecap: round; }
+.v-ring-num { fill: var(--text); font: 500 40px var(--font-display); letter-spacing: -1px; }
+.v-ring-cap { fill: var(--text-muted); font: 400 14px var(--font-text); }
+.v-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-self: stretch; }
+.v-legend > * { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 500 15px/1 var(--font-text); }
+.v-legend .c1 { color: var(--chart-1); } .v-legend .c2 { color: var(--gold); } .v-legend .c3 { color: var(--chart-3); }
+.v-legend b { font-weight: 500; color: var(--text); }
+/* Compact space strip (phone, settings). */
+.v-space { height: 64px; padding: 0 16px 0 12px; border-radius: 20px; display: flex; align-items: center; gap: var(--space-3); color: var(--text); text-decoration: none; }
+.v-space b { font: 500 20px/1 var(--font-display); }
+/* Bar chart: one span per period; set --h (px) on lit bars. */
+.v-bars { display: flex; align-items: flex-end; gap: var(--space-2); height: 56px; }
+.v-bars span { flex: 1; height: 4px; border-radius: 4px; background: var(--track); }
+.v-bars span.on { height: var(--h, 24px); border-radius: 6px; background: var(--chart-2); }
+.v-axis { display: flex; justify-content: space-between; font: 400 14px/1 var(--font-text); color: var(--text-muted); }
+/* Progress bar; set --p (0 to 100). */
+.v-progress { height: 8px; border-radius: 8px; background: var(--track); overflow: hidden; }
+.v-progress span { display: block; height: 100%; width: calc(var(--p, 0) * 1%); border-radius: 8px; background: var(--text); }
+.v-progress--warn span { background: var(--warn); }
+.v-progress--danger span { background: var(--danger); }
+.v-progress--done span { background: var(--ok); }
+
+/* ---------- Trust diagram ---------- */
+.v-trust { display: flex; align-items: center; gap: 10px; }
+.v-node { width: 64px; height: 64px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; background: var(--glass-active); border: 1px solid var(--hairline-strong); color: var(--text); }
+.v-node--key { background: linear-gradient(160deg, var(--gold-fill-a), var(--gold-fill-b)); border: 0; color: var(--on-gold); box-shadow: var(--shadow-gold); }
+.v-dash { flex: 1; min-width: 16px; height: 0; border-top: 2px dashed var(--control-border); }
+
+/* ---------- Viewer (always dark, in both themes) ---------- */
+.v-viewer { --text: #f4f5f6; --text-muted: #b4b8bd; --glass: rgba(255, 255, 255, 0.05); --glass-hover: rgba(255, 255, 255, 0.09); --glass-active: rgba(255, 255, 255, 0.14); --glass-float: rgba(14, 15, 17, 0.62); --hairline: rgba(255, 255, 255, 0.10); --hairline-strong: rgba(255, 255, 255, 0.16); --control-border: rgba(255, 255, 255, 0.40); --primary: #f4f5f6; --on-primary: #070809; --gold: #e3c99a; --track: rgba(255, 255, 255, 0.10); --chart-2: #e3c99a; --danger: #ff8a80; --shadow-float: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 24px 60px rgba(0, 0, 0, 0.6); --shadow-glass: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 60px rgba(0, 0, 0, 0.45); --shadow-primary: 0 10px 30px rgba(255, 255, 255, 0.14); color: var(--text); background: var(--viewer-bg); }
+.v-viewerbar { height: 76px; padding: 0 12px; border-radius: var(--radius-panel); display: inline-flex; align-items: center; gap: var(--space-2); }
+.v-thumb { width: 44px; height: 44px; flex: none; border-radius: var(--radius-tip); border: 1px solid var(--hairline-strong); opacity: 0.75; background-size: cover; background-position: center; display: block; }
+.v-thumb[aria-current="true"] { width: 64px; height: 52px; border: 2px solid #fff; opacity: 1; }
+.v-sep { width: 1px; height: 36px; margin: 0 var(--space-2); background: var(--hairline-strong); flex: none; }
+/* Phone action bar: icon over a 13px word, because a phone has no tooltips. */
+.v-act { flex: 1; height: 60px; border-radius: var(--radius-control); border: 0; background: transparent; color: var(--text); font: 500 13px/1 var(--font-text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); cursor: pointer; }
+.v-act--primary { background: var(--primary); color: var(--on-primary); }
+
+/* ---------- Mock pictures (previews and mockups only: the real app shows thumbnails) ---------- */
+.v-ph-1 { background: radial-gradient(circle at 62% 52%, #ffe9a8 0 5%, rgba(255, 233, 168, 0) 17%), linear-gradient(180deg, #2b2f77 0%, #c9518f 34%, #ff9a62 52%, #ffd27a 59%, #1e4e7a 60%, #0d2440 100%); }
+.v-ph-2 { background: linear-gradient(180deg, #bfe6d8 0%, #6fb8a0 42%, #2f6f5c 43%, #123b32 100%); }
+.v-ph-3 { background: radial-gradient(circle at 70% 28%, #fdf3c4 0 7%, rgba(253, 243, 196, 0) 8%), linear-gradient(180deg, #0b1030, #2a2f6b 62%, #0a0d22 63%); }
+.v-ph-4 { background: linear-gradient(135deg, #27c4d9, #1479b8); }
+.v-ph-5 { background: linear-gradient(180deg, #8ec5ff 0%, #dcebfa 46%, #e9b872 47%, #b9783a 100%); }

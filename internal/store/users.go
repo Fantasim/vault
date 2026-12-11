@@ -175,7 +175,8 @@ func boolInt(b bool) int {
 	return 0
 }
 
-// ChangePassword stores the material of a new password and ends every other session of the user.
+// ChangePassword stores the material of a new password, ends every other session of the user and every open
+// device link (PROTOCOL.md 3.1: a link made by someone who knew the old password must not outlive it).
 func (s *Store) ChangePassword(ctx context.Context, userID, keepSession int64, kdfSalt string, kdfIter int, authSalt, authHash []byte, wrapMaster string) error {
 	return withTx(ctx, s.db, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE users SET kdf_salt = ?, kdf_iter = ?, auth_salt = ?, auth_hash = ?, wrap_master = ? WHERE id = ?`,
@@ -184,6 +185,9 @@ func (s *Store) ChangePassword(ctx context.Context, userID, keepSession int64, k
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM sessions WHERE user_id = ? AND id <> ?`, userID, keepSession); err != nil {
 			return fmt.Errorf("end other sessions: %w", err)
+		}
+		if err := cancelDeviceLink(ctx, tx, userID); err != nil {
+			return err
 		}
 		return nil
 	})

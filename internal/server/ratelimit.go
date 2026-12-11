@@ -59,7 +59,7 @@ func (s *Server) limitRate(next http.Handler) http.Handler {
 		case !strings.HasPrefix(r.URL.Path, "/api/"):
 			class, perSec, burst = "static", 200.0, 1000
 		case r.URL.Path == "/api/login" || r.URL.Path == "/api/register" || r.URL.Path == "/api/join" ||
-			r.URL.Path == "/api/kdf" || r.URL.Path == "/api/me/password":
+			r.URL.Path == "/api/kdf" || r.URL.Path == "/api/me/password" || r.URL.Path == "/api/device-link/claim":
 			class, perSec, burst = "auth", 5.0, 20
 		}
 		if !s.rate.allow(class, ip, perSec, burst) {

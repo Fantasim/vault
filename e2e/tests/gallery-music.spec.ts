@@ -54,7 +54,8 @@ test('Photos lists photos and videos from every folder by date, with month heade
   const grid = page.getByTestId('photos-grid')
   await expect(grid.getByRole('button', { name: /^Photo IMG_july\.jpg/ })).toBeVisible()
   const heads = await grid.getByRole('heading', { level: 2 }).allInnerTexts()
-  const labels = heads.map((h) => h.replace(/\s*·.*$/, '').trim())
+  // a month header is its name and, on its own line, how many it holds
+  const labels = heads.map((h) => h.replace(/\s+\d+\s*$/, '').trim())
   expect(labels).toContain('July 2026')
   expect(labels).toContain('June 2026')
   expect(labels).toContain('December 2025')
@@ -159,11 +160,14 @@ test('add to queue puts a track under Up next', async ({ page, isMobile }) => {
   await section.getByRole('button', { name: 'More for Third Song' }).click()
   await page.getByRole('menuitem', { name: 'Add to queue' }).click()
   // "Add to queue" puts the track at the END of the queue: the playlist goes on (Second Song, Third Song), then the queued one
-  const next = page.getByRole('region', { name: 'Up next' })
-  await expect(next.getByText('Second Song')).toBeVisible()
-  await expect.poll(async () => (await next.locator('span.truncate').allInnerTexts()).filter((t) => t === 'Third Song').length).toBe(2)
-  const order = await next.locator('span.truncate').allInnerTexts()
-  expect(order).toEqual(['Second Song', 'Third Song', 'Third Song'])
+  // the queue is opened from the player bar (its "Up next" button); a paused track cannot move on while it is read
+  const bar = page.getByRole('region', { name: 'Music player' })
+  await bar.getByRole('button', { name: 'Pause' }).click()
+  await bar.getByRole('button', { name: 'Up next' }).click()
+  await expect(page.getByRole('dialog', { name: 'Up next' })).toBeVisible()
+  // the rows are read in the page itself (a title, then its length): Firefox's headless build crashed on a locator read of this list
+  const titles = () => page.evaluate(() => [...document.querySelectorAll('[role=dialog] li')].map((li) => (li as HTMLElement).innerText.split('\n')[0]))
+  await expect.poll(titles).toEqual(['Second Song', 'Third Song', 'Third Song'])
 })
 
 test('on a phone the mini player sits above the tab bar and opens a full Now playing screen', async ({ page, isMobile }) => {
@@ -182,7 +186,6 @@ test('on a phone the mini player sits above the tab bar and opens a full Now pla
   const full = page.getByRole('dialog')
   await expect(full.getByText('Now playing')).toBeVisible()
   await expect(full.getByTestId('np-title')).toHaveText('First Song')
-  await expect(full.getByText('Keeps playing with the screen locked.')).toBeVisible()
   await page.getByRole('button', { name: 'Close the player' }).click()
   await expect(mini).toBeVisible()
 })

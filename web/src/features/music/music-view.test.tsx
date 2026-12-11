@@ -26,6 +26,15 @@ vi.mock('@/features/viewer/audio/tags', async (orig) => ({
   readAudioTags: () => Promise.resolve({}),
 }))
 
+// The screen header's Sealed badge links to "How it works": a plain anchor stands in for the router's Link here.
+vi.mock('@tanstack/react-router', async (orig) => {
+  const { createElement } = await import('react')
+  return {
+    ...(await orig<typeof import('@tanstack/react-router')>()),
+    Link: ({ to, children, ...rest }: { to: string; children?: React.ReactNode }) => createElement('a', { href: to, ...rest }, children),
+  }
+})
+
 // p-queue checks Node's EventTarget, which the jsdom test window replaces; in a browser it is fine.
 vi.mock('p-queue', () => ({
   default: class {
@@ -50,8 +59,9 @@ describe('Music view', () => {
     expect(screen.getByRole('heading', { name: 'Music' })).toBeTruthy()
     const list = screen.getByRole('navigation', { name: 'Playlists' })
     expect(within(list).getByText('Piano')).toBeTruthy()
-    expect(within(list).getByText('3 tracks · 13 min')).toBeTruthy()
-    expect(screen.getByText(/Every folder with music becomes a playlist/)).toBeTruthy()
+    // the card shows the number of tracks; the length is in its name and on hover
+    expect(within(list).getByRole('button', { name: 'Piano, 3 tracks · 13 min' })).toBeTruthy()
+    expect(within(list).getByText('3')).toBeTruthy()
   })
 
   it('lists the tracks with their lengths and plays one when asked', async () => {
@@ -84,7 +94,7 @@ describe('Music view', () => {
   it('marks the track that is playing', async () => {
     render(<MusicView />)
     await userEvent.click(screen.getByRole('button', { name: 'Play' }))
-    const row = screen.getByRole('button', { name: /Pause Clair de lune/ }).closest('tr')!
+    const row = screen.getByRole('button', { name: /Pause Clair de lune/ }).closest('[role="row"]')!
     expect(row.getAttribute('aria-current')).toBe('true')
   })
 })

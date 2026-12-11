@@ -20,7 +20,8 @@ func TestCSRFHeaderIsRequiredOnEveryMutation(t *testing.T) {
 	a := e.register("louis", e.firstInvite())
 	for _, c := range []struct{ method, path string }{
 		{"POST", "/api/login"}, {"POST", "/api/register"}, {"POST", "/api/join"}, {"POST", "/api/logout"},
-		{"POST", "/api/me/password"}, {"PUT", "/api/anything"}, {"PATCH", "/api/anything"}, {"DELETE", "/api/anything"},
+		{"POST", "/api/me/password"}, {"POST", "/api/me/device-link"}, {"DELETE", "/api/me/device-link"},
+		{"POST", "/api/device-link/claim"}, {"PUT", "/api/anything"}, {"PATCH", "/api/anything"}, {"DELETE", "/api/anything"},
 	} {
 		req, _ := http.NewRequest(c.method, e.ts.URL+c.path, strings.NewReader("{}"))
 		req.Header.Set("Content-Type", "application/json")

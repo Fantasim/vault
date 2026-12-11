@@ -1,19 +1,22 @@
-import { ChevronDown, ChevronRight, Download, FolderInput, FolderPlus, Info, Pencil, Trash2, ExternalLink } from 'lucide-react'
-import { nameProblem } from '@/lib/names'
+import { ChevronDown, ChevronRight, Check, Download, Folder, FolderInput, FolderPlus, Info, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { ApiError, messageFor } from '@/lib/api'
-import { Button, Dialog, Sheet, TextField } from '@/components/ui'
+import { messageFor } from '@/lib/api'
+import { nameProblem } from '@/lib/names'
+import { Button, Dialog, Field, Input, KindIcon, ScrollArea, Sheet, TextField } from '@/components/ui'
+import { extOf, kindForExt } from '@/components/ui/kinds'
 import { cn } from '@/components/ui/cn'
 import { formatBytes } from '@/components/format'
-import { FileTile } from '@/components/ui'
 import { pathLabel, isInside, descendantFolders } from '@/features/library/derive'
-import { NameClashError, createFolder, moveItems, nameTaken, renameFile, renameFolder } from '@/features/library/ops'
+import { NameClashError, createFolder, nameTaken, renameFile, renameFolder } from '@/features/library/ops'
 import { getIndex, useLibraryStore } from '@/features/library/store'
 import { useAllFolders } from '@/features/library/hooks'
 import { openDetails } from '@/features/details/store'
+import type { LibFolder } from '@/features/library/types'
 import { useUi } from '@/lib/state'
 import { askClash, closeDialog, openDialog, useDialogs, type Item } from './dialogs-store'
-import { describeCount, downloadItems, moveWithUndo, openFile, trashWithUndo } from './actions'
+import { describeCount, downloadItems, moveWithUndo, trashWithUndo } from './actions'
+import { FileChip } from './ItemViews'
+import { splitName } from './shared'
 
 /** Mounted once; every menu, sheet and key shortcut opens its dialogs through the store. */
 export function FilesDialogs() {
@@ -31,9 +34,12 @@ export function FilesDialogs() {
   )
 }
 
+// The dialogs of this screen share one size (docs/mockup/obsidian D-Organize): title on top, the body scrolls if long,
+// the buttons stay in the same place.
+
 // ---------------------------------------------------------------- New folder
 
-function NewFolderDialog({ parent, onCreated }: { parent: string; onCreated?: (f: import('@/features/library/types').LibFolder) => void }) {
+function NewFolderDialog({ parent, onCreated }: { parent: string; onCreated?: (f: LibFolder) => void }) {
   const [name, setName] = useState('')
   const [error, setError] = useState<string | undefined>()
   const [busy, setBusy] = useState(false)
@@ -63,9 +69,10 @@ function NewFolderDialog({ parent, onCreated }: { parent: string; onCreated?: (f
       onOpenChange={(o) => !o && closeDialog()}
       title="New folder"
       persistent
+      fixed
       actions={
         <>
-          <Button variant="secondary" onClick={closeDialog}>
+          <Button variant="glass" onClick={closeDialog}>
             Cancel
           </Button>
           <Button onClick={() => void submit()} loading={busy}>
@@ -80,19 +87,26 @@ function NewFolderDialog({ parent, onCreated }: { parent: string; onCreated?: (f
           void submit()
         }}
       >
-        <TextField label="Name" value={name} autoFocus autoComplete="off" onChange={(e) => (setName(e.target.value), setError(undefined))} error={error} hint={`Inside ${where}`} />
+        <TextField
+          label="Name"
+          value={name}
+          autoFocus
+          autoComplete="off"
+          onChange={(e) => (setName(e.target.value), setError(undefined))}
+          error={error}
+          hint={
+            <span className="flex items-center gap-2">
+              <Folder className="size-[18px] shrink-0" aria-hidden="true" />
+              <span className="v-clip">In {where}</span>
+            </span>
+          }
+        />
       </form>
     </Dialog>
   )
 }
 
 // ---------------------------------------------------------------- Rename
-
-export function splitName(name: string): { base: string; ext: string } {
-  const dot = name.lastIndexOf('.')
-  if (dot > 0 && name.length - dot <= 11) return { base: name.slice(0, dot), ext: name.slice(dot) }
-  return { base: name, ext: '' }
-}
 
 function RenameDialog({ item }: { item: Item }) {
   const isFile = item.kind === 'file'
@@ -136,9 +150,10 @@ function RenameDialog({ item }: { item: Item }) {
       onOpenChange={(o) => !o && closeDialog()}
       title="Rename"
       persistent
+      fixed
       actions={
         <>
-          <Button variant="secondary" onClick={closeDialog}>
+          <Button variant="glass" onClick={closeDialog}>
             Cancel
           </Button>
           <Button onClick={() => void submit()} loading={busy}>
@@ -152,26 +167,28 @@ function RenameDialog({ item }: { item: Item }) {
           e.preventDefault()
           void submit()
         }}
-        className="flex flex-col gap-3"
       >
-        <div className="flex items-start gap-2">
-          <TextField
-            label="Name"
-            value={value}
-            autoFocus
-            autoComplete="off"
-            fieldClassName="min-w-0 flex-1"
-            onChange={(e) => (setValue(e.target.value), setError(undefined))}
-            onFocus={(e) => e.currentTarget.select()}
-            error={error}
-          />
-          {ext ? (
-            <span className="mt-[1.9rem] inline-flex min-h-12 items-center rounded-control border border-border bg-surface px-3 font-mono text-muted" aria-label={`Ending ${ext} stays`}>
-              {ext}
-            </span>
-          ) : null}
-        </div>
-        {ext ? <p className="text-small text-muted">The ending ({ext}) stays the same so the file keeps opening.</p> : null}
+        <Field label="Name" error={error} hint={ext ? 'The ending stays the same, so the file keeps opening.' : undefined}>
+          {(p) => (
+            <Input
+              id={p.id}
+              value={value}
+              autoFocus
+              autoComplete="off"
+              aria-describedby={p.describedBy}
+              aria-invalid={p.invalid || undefined}
+              onChange={(e) => (setValue(e.target.value), setError(undefined))}
+              onFocus={(e) => e.currentTarget.select()}
+              trailing={
+                ext ? (
+                  <span className="v-chip h-10 w-auto px-3.5 font-medium" aria-label={`Ending ${ext} stays`}>
+                    {ext}
+                  </span>
+                ) : undefined
+              }
+            />
+          )}
+        </Field>
       </form>
     </Dialog>
   )
@@ -250,15 +267,24 @@ function MoveDialog({ files, folders }: { files: string[]; folders: string[] }) 
     }
   }
 
-  const rows: { id: string; name: string; depth: number; hasKids: boolean }[] = []
+  const rows: { id: string; name: string; depth: number; hasKids: boolean; count: number }[] = []
   const walk = (parent: string, depth: number) => {
     for (const f of children.get(parent)?.folders ?? []) {
-      const hasKids = (children.get(f.id)?.folders.length ?? 0) > 0
-      rows.push({ id: f.id, name: f.name, depth, hasKids })
+      const kids = children.get(f.id)
+      rows.push({ id: f.id, name: f.name, depth, hasKids: (kids?.folders.length ?? 0) > 0, count: (kids?.files.length ?? 0) + (kids?.folders.length ?? 0) })
       if (open.has(f.id)) walk(f.id, depth + 1)
     }
   }
   walk('', 1)
+
+  const trail = target
+    ? [
+        { id: '', name: 'My files' },
+        ...pathLabel(lib.folders, target)
+          .split(' › ')
+          .map((name, i) => ({ id: `${i}`, name })),
+      ]
+    : [{ id: '', name: 'My files' }]
 
   return (
     <Dialog
@@ -266,72 +292,89 @@ function MoveDialog({ files, folders }: { files: string[]; folders: string[] }) 
       onOpenChange={(o) => !o && closeDialog()}
       title={movedName ? `Move ${movedName}` : `Move ${describeCount(files.length, folders.length)}`}
       persistent
+      fixed
       actions={
         <>
-          <Button variant="secondary" onClick={closeDialog}>
+          <Button variant="glass" onClick={closeDialog}>
             Cancel
           </Button>
-          <Button onClick={() => void go()} loading={busy} disabled={invalid || nothingToDo}>
+          <Button onClick={() => void go()} loading={busy} disabled={invalid || nothingToDo} icon={<FolderInput className="size-5" aria-hidden="true" />}>
             {count === 1 ? 'Move here' : `Move ${count} items here`}
           </Button>
         </>
       }
     >
-      <div className="flex flex-col gap-2">
-        <p className="text-[0.9375rem] font-semibold" id="move-choose">
-          Choose a folder
-        </p>
-        <div role="tree" aria-labelledby="move-choose" className="flex max-h-72 flex-col overflow-y-auto rounded-control border border-border bg-surface p-1.5">
-          <TreeRow id="" name="My files" depth={0} selected={target === ''} here={hereNow === ''} hasKids expanded onSelect={() => setTarget('')} onToggle={() => undefined} disabled={false} />
-          {rows.map((r) => (
-            <TreeRow
-              key={r.id}
-              id={r.id}
-              name={r.name}
-              depth={r.depth}
-              selected={target === r.id}
-              here={hereNow === r.id}
-              hasKids={r.hasKids}
-              expanded={open.has(r.id)}
-              moving={blocked.has(r.id)}
-              onSelect={() => setTarget(r.id)}
-              onToggle={() =>
-                setOpen((o) => {
-                  const n = new Set(o)
-                  if (n.has(r.id)) n.delete(r.id)
-                  else n.add(r.id)
-                  return n
-                })
-              }
-              disabled={false}
-            />
+      <span id="move-choose" className="sr-only">
+        Choose a folder
+      </span>
+      <div className="flex items-center gap-2">
+        <p aria-live="polite" className="t-small flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 !text-text-muted">
+          {trail.map((c, i) => (
+            <span key={c.id + c.name} className="flex items-center gap-1.5">
+              {i > 0 ? <ChevronRight className="size-4" aria-hidden="true" /> : null}
+              <span className={i === trail.length - 1 ? 'text-text' : undefined}>{c.name}</span>
+            </span>
           ))}
-        </div>
-        {invalid ? (
-          <p role="alert" className="text-small text-danger">
-            A folder can&apos;t go inside itself.{movedName ? ` Pick a folder outside ${movedName}.` : ''}
-          </p>
-        ) : null}
+        </p>
         {adding === null ? (
-          <button type="button" className="inline-flex min-h-11 items-center gap-2 self-start text-mint hover:text-mint-hover" onClick={() => setAdding(target)}>
-            <FolderPlus className="size-5" aria-hidden="true" />
+          <Button variant="quiet" size="sm" className="shrink-0" icon={<FolderPlus className="size-5" aria-hidden="true" />} onClick={() => setAdding(target)}>
             New folder
-          </button>
-        ) : (
-          <form
-            className="flex items-start gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void createHere()
-            }}
-          >
-            <TextField label={`New folder inside ${pathLabel(lib.folders, adding)}`} value={newName} autoFocus autoComplete="off" onChange={(e) => (setNewName(e.target.value), setNewError(undefined))} error={newError} fieldClassName="min-w-0 flex-1" />
-            <Button type="submit" variant="secondary" className="mt-[1.9rem]">
-              Create
-            </Button>
-          </form>
-        )}
+          </Button>
+        ) : null}
       </div>
+      <ScrollArea role="tree" aria-labelledby="move-choose" className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 px-1 py-1">
+        <TreeRow id="" name="My files" depth={0} selected={target === ''} here={hereNow === ''} hasKids expanded onSelect={() => setTarget('')} onToggle={() => undefined} />
+        {rows.map((r) => (
+          <TreeRow
+            key={r.id}
+            id={r.id}
+            name={r.name}
+            depth={r.depth}
+            count={r.count}
+            selected={target === r.id}
+            here={hereNow === r.id}
+            hasKids={r.hasKids}
+            expanded={open.has(r.id)}
+            moving={blocked.has(r.id)}
+            onSelect={() => setTarget(r.id)}
+            onToggle={() =>
+              setOpen((o) => {
+                const n = new Set(o)
+                if (n.has(r.id)) n.delete(r.id)
+                else n.add(r.id)
+                return n
+              })
+            }
+          />
+        ))}
+      </ScrollArea>
+      {invalid ? (
+        <p role="alert" className="t-small !text-danger">
+          A folder can&apos;t go inside itself.{movedName ? ` Pick a folder outside ${movedName}.` : ''}
+        </p>
+      ) : null}
+      {adding === null ? null : (
+        <form
+          className="flex items-start gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void createHere()
+          }}
+        >
+          <TextField
+            label={`New folder inside ${pathLabel(lib.folders, adding)}`}
+            value={newName}
+            autoFocus
+            autoComplete="off"
+            onChange={(e) => (setNewName(e.target.value), setNewError(undefined))}
+            error={newError}
+            fieldClassName="min-w-0 flex-1"
+          />
+          <Button type="submit" variant="glass" className="mt-[1.9rem]">
+            Create
+          </Button>
+        </form>
+      )}
     </Dialog>
   )
 }
@@ -340,6 +383,7 @@ function TreeRow({
   id,
   name,
   depth,
+  count,
   selected,
   here,
   hasKids,
@@ -351,6 +395,7 @@ function TreeRow({
   id: string
   name: string
   depth: number
+  count?: number
   selected: boolean
   here: boolean
   hasKids: boolean
@@ -358,7 +403,6 @@ function TreeRow({
   moving?: boolean
   onSelect: () => void
   onToggle: () => void
-  disabled: boolean
 }) {
   return (
     <div
@@ -366,21 +410,33 @@ function TreeRow({
       aria-selected={selected}
       aria-expanded={hasKids ? expanded : undefined}
       data-folder={id}
-      className={cn('flex min-h-11 items-center gap-1 rounded-sm pr-2', selected ? 'bg-mint-deep' : 'hover:bg-white/5')}
-      style={{ paddingLeft: `${depth * 18 + 4}px` }}
+      className={cn('flex min-h-12 flex-none items-center rounded-chip border pr-1', selected ? 'border-gold-line bg-gold-wash' : 'border-transparent hover:bg-glass')}
+      style={{ paddingLeft: `${depth * 16 + 8}px` }}
     >
+      <button type="button" onClick={onSelect} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-chip text-left">
+        <KindIcon kind="folder" size={22} className="shrink-0 text-gold" />
+        <span className={cn('v-clip text-[17px]', selected ? 'font-medium' : 'font-normal')}>{name}</span>
+        {moving ? <span className="t-small text-text-muted">Moving</span> : null}
+        {here ? <span className="ml-auto rounded-full border border-hairline-strong px-2.5 text-caption whitespace-nowrap text-text-muted">Here now</span> : null}
+        {selected && !here ? <Check className="ml-auto size-5 shrink-0 text-gold" aria-hidden="true" /> : null}
+        {!selected && !here && count !== undefined ? (
+          <span aria-hidden="true" className="v-row-meta ml-auto">
+            {count}
+          </span>
+        ) : null}
+      </button>
       {hasKids && id ? (
-        <button type="button" aria-label={expanded ? `Close ${name}` : `Open ${name}`} onClick={onToggle} className="inline-flex size-8 items-center justify-center rounded-full text-muted hover:bg-white/10">
-          {expanded ? <ChevronDown className="size-4" aria-hidden="true" /> : <ChevronRight className="size-4" aria-hidden="true" />}
+        <button
+          type="button"
+          aria-label={expanded ? `Close ${name}` : `Open ${name}`}
+          onClick={onToggle}
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-text-muted hover:text-text"
+        >
+          {expanded ? <ChevronDown className="size-5" aria-hidden="true" /> : <ChevronRight className="size-5" aria-hidden="true" />}
         </button>
       ) : (
-        <span className="size-8" aria-hidden="true" />
+        <span className="size-10 shrink-0" aria-hidden="true" />
       )}
-      <button type="button" onClick={onSelect} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left">
-        <span className={cn('truncate', selected && 'font-semibold')}>{name}</span>
-        {moving ? <span className="text-caption text-muted">Moving</span> : null}
-        {here ? <span className="ml-auto rounded-chip border border-border-strong px-1.5 text-caption text-muted">Here now</span> : null}
-      </button>
     </div>
   )
 }
@@ -389,9 +445,12 @@ function TreeRow({
 
 function DeleteDialog({ files, folders }: { files: string[]; folders: string[] }) {
   const lib = useLibraryStore.getState()
-  const names = [
-    ...folders.map((id) => ({ id, name: lib.folders.get(id)?.name ?? '', size: '' })),
-    ...files.map((id) => ({ id, name: lib.files.get(id)?.name ?? '', size: formatBytes(lib.files.get(id)?.size ?? 0) })),
+  const rows = [
+    ...folders.map((id) => ({ id, name: lib.folders.get(id)?.name ?? '', size: '', file: undefined })),
+    ...files.map((id) => {
+      const f = lib.files.get(id)
+      return { id, name: f?.name ?? '', size: formatBytes(f?.size ?? 0), file: f }
+    }),
   ]
   const [busy, setBusy] = useState(false)
   async function go() {
@@ -406,25 +465,33 @@ function DeleteDialog({ files, folders }: { files: string[]; folders: string[] }
       onOpenChange={(o) => !o && closeDialog()}
       title={`Delete ${describeCount(files.length, folders.length)}?`}
       description="They stay in Recently deleted for 12 hours, then they are gone for good."
+      fixed
       actions={
         <>
-          <Button variant="secondary" onClick={closeDialog}>
+          <Button variant="glass" onClick={closeDialog}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={() => void go()} loading={busy}>
+          <Button variant="danger" onClick={() => void go()} loading={busy} icon={<Trash2 className="size-5" aria-hidden="true" />}>
             Delete
           </Button>
         </>
       }
     >
-      <ul className="flex flex-col divide-y divide-border rounded-control border border-border bg-surface">
-        {names.slice(0, 5).map((n) => (
-          <li key={n.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-            <span className="truncate">{n.name}</span>
-            <span className="shrink-0 text-small text-muted">{n.size}</span>
+      <ul className="flex flex-col gap-0.5">
+        {rows.slice(0, 5).map((r) => (
+          <li key={r.id} className="v-row grid-cols-[44px_minmax(0,1fr)_auto] gap-3 !h-[52px] !px-0">
+            {r.file ? (
+              <FileChip file={r.file} />
+            ) : (
+              <span aria-hidden="true" className="v-chip v-chip--gold">
+                <KindIcon kind="folder" />
+              </span>
+            )}
+            <span className="v-row-name">{r.name}</span>
+            <span className="v-row-meta">{r.size}</span>
           </li>
         ))}
-        {names.length > 5 ? <li className="px-4 py-2.5 text-small text-muted">and {names.length - 5} more</li> : null}
+        {rows.length > 5 ? <li className="v-row-meta px-1 pt-2">and {rows.length - 5} more</li> : null}
       </ul>
     </Dialog>
   )
@@ -439,27 +506,41 @@ function ClashDialog() {
     clash.resolve(keep)
   }
   const [first, ...rest] = clash.names
+  const name = first ?? 'file'
+  const kind = kindForExt(extOf(name))
   return (
     <Dialog
       open
       onOpenChange={(o) => !o && settle(false)}
-      title={rest.length ? `${clash.names.length} files have the same name as files already here` : `There is already a ${first} here.`}
-      description={
-        <>
-          Vault never replaces a file. &quot;Keep both&quot; saves the new one with a number added, like <strong>{numbered(first ?? 'file')}</strong>.
-        </>
-      }
+      title="Same name"
       persistent
+      fixed
       actions={
         <>
-          <Button variant="secondary" onClick={() => settle(false)}>
+          <Button variant="glass" onClick={() => settle(false)}>
             Cancel
           </Button>
           <Button onClick={() => settle(true)}>Keep both</Button>
         </>
       }
     >
-      <p className="text-small text-muted">In {clash.where}</p>
+      <p>{rest.length ? `${clash.names.length} files have names that are already taken here.` : `There is already a ${first} here.`}</p>
+      <div className="flex items-center justify-center gap-3 pt-2">
+        <span aria-hidden="true" className="v-chip">
+          <KindIcon kind={kind} />
+        </span>
+        <ChevronRight className="size-5 text-text-muted" aria-hidden="true" />
+        <div className="v-fact !text-base">
+          <span aria-hidden="true" className="v-chip">
+            <KindIcon kind={kind} />
+          </span>
+          <span className="v-clip">{numbered(name)}</span>
+        </div>
+      </div>
+      <p className="t-small flex items-center justify-center gap-2 text-center">
+        <Folder className="size-[18px] shrink-0" aria-hidden="true" />
+        <span className="v-clip">In {clash.where}</span>
+      </p>
     </Dialog>
   )
 }
@@ -471,6 +552,7 @@ function numbered(name: string): string {
 
 // ---------------------------------------------------------------- Phone actions sheet
 
+/** What a phone offers for one item (the same list as the computer's item menu), as big rows in a sheet. */
 function ActionsSheet({ item }: { item: Item }) {
   const isFile = item.kind === 'file'
   const name = isFile ? item.file.name : item.folder.name
@@ -479,30 +561,23 @@ function ActionsSheet({ item }: { item: Item }) {
     closeDialog()
     fn()
   }
+  const ids = { files: isFile ? [item.file.id] : [], folders: isFile ? [] : [item.folder.id] }
   const rows: { label: string; icon: React.ReactNode; onClick: () => void; danger?: boolean }[] = []
-  if (isFile) {
-    const siblings = getIndex().children.get(item.file.folder)?.files ?? [item.file]
-    rows.push({ label: 'Open', icon: <ExternalLink className="size-5" aria-hidden="true" />, onClick: act(() => openFile(item.file, siblings)) })
-  }
-  rows.push({ label: 'Download', icon: <Download className="size-5" aria-hidden="true" />, onClick: act(() => void downloadItems(isFile ? [item.file] : [], isFile ? [] : [item.folder])) })
-  rows.push({ label: 'Rename', icon: <Pencil className="size-5" aria-hidden="true" />, onClick: act(() => openDialog({ type: 'rename', item })) })
-  rows.push({
-    label: 'Move to…',
-    icon: <FolderInput className="size-5" aria-hidden="true" />,
-    onClick: act(() => openDialog({ type: 'move', files: isFile ? [item.file.id] : [], folders: isFile ? [] : [item.folder.id] })),
-  })
-  if (isFile) rows.push({ label: 'Details · last downloads', icon: <Info className="size-5" aria-hidden="true" />, onClick: act(() => openDetails(item.file)) })
-  rows.push({
-    label: 'Delete',
-    danger: true,
-    icon: <Trash2 className="size-5" aria-hidden="true" />,
-    onClick: act(() => openDialog({ type: 'delete', files: isFile ? [item.file.id] : [], folders: isFile ? [] : [item.folder.id] })),
-  })
+  if (isFile) rows.push({ label: 'Details', icon: <Info size={24} aria-hidden="true" />, onClick: act(() => openDetails(item.file)) })
+  rows.push({ label: 'Download', icon: <Download size={24} aria-hidden="true" />, onClick: act(() => void downloadItems(isFile ? [item.file] : [], isFile ? [] : [item.folder])) })
+  rows.push({ label: 'Move to…', icon: <FolderInput size={24} aria-hidden="true" />, onClick: act(() => openDialog({ type: 'move', ...ids })) })
+  rows.push({ label: 'Rename', icon: <Pencil size={24} aria-hidden="true" />, onClick: act(() => openDialog({ type: 'rename', item })) })
+  rows.push({ label: 'Delete', danger: true, icon: <Trash2 size={24} aria-hidden="true" />, onClick: act(() => openDialog({ type: 'delete', ...ids })) })
   return (
     <Sheet open onOpenChange={(o) => !o && closeDialog()} title={name} description={sub}>
       <div className="flex flex-col">
         {rows.map((r) => (
-          <button key={r.label} type="button" onClick={r.onClick} className={cn('flex min-h-14 items-center gap-4 rounded-control px-2 text-left text-base hover:bg-white/5', r.danger ? 'text-danger' : 'text-text')}>
+          <button
+            key={r.label}
+            type="button"
+            onClick={r.onClick}
+            className={cn('t-label flex min-h-14 items-center gap-4 rounded-control px-2 text-left hover:bg-glass-hover', r.danger ? 'text-danger' : 'text-text')}
+          >
             {r.icon}
             {r.label}
           </button>

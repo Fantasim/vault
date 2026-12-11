@@ -1,36 +1,32 @@
 import { cn } from './cn'
-import { KIND_CLASS, type Kind } from './kinds'
+import { KindIcon } from './kind-icon'
+import type { Kind } from './kinds'
 
-/** Type tile for files without a picture: tinted square with the extension in the kind's colour. */
+/**
+ * The stand-in for a file without a picture: its kind's icon. `sm` is a 36 px chip (list rows), `md` a 64 px tile,
+ * `fill` fills its parent (a file card, a filmstrip cell) with the 44 px icon. The icon tells the kind, not the extension.
+ */
 export function FileTile({
   kind,
-  ext,
   size = 'md',
   className,
 }: {
   kind: Kind
-  ext: string
   size?: 'sm' | 'md' | 'fill'
   className?: string
 }) {
-  const c = KIND_CLASS[kind]
-  const label = ext ? ext.toUpperCase() : kind === 'other' ? 'FILE' : kind.toUpperCase()
-  const long = label.length > 5
   return (
     <span
       aria-hidden="true"
       className={cn(
-        'inline-flex shrink-0 items-center justify-center font-mono font-bold tracking-wide',
-        c.tile,
-        c.text,
-        size === 'sm' && 'size-8 rounded-sm text-[0.8125rem]',
-        size === 'md' && 'size-16 rounded-control text-sm',
-        size === 'fill' && 'size-full text-xl',
-        long && size !== 'fill' && '!text-[0.8125rem] tracking-normal',
+        'inline-flex shrink-0 items-center justify-center bg-track text-text',
+        size === 'sm' && 'size-9 rounded-chip',
+        size === 'md' && 'size-16 rounded-tile',
+        size === 'fill' && 'size-full',
         className,
       )}
     >
-      {label}
+      <KindIcon kind={kind} size={size === 'fill' ? 44 : size === 'md' ? 32 : 20} />
     </span>
   )
 }

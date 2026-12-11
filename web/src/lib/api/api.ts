@@ -6,6 +6,9 @@ import type {
   AdminUser,
   ChangePasswordBody,
   CheckResponse,
+  DeviceClaim,
+  DeviceLinkBody,
+  DeviceLinkState,
   DownloadEntry,
   FileRow,
   Folder,
@@ -37,6 +40,17 @@ export const api = {
   logout: () => post('/api/logout', undefined, { auth: true }),
   me: () => get<Me>('/api/me'),
   changePassword: (body: ChangePasswordBody) => post('/api/me/password', body),
+  // 3.1 Signing in on another device with a QR code
+  createDeviceLink: (body: DeviceLinkBody) => post<{ expires_at: number }>('/api/me/device-link', body),
+  deviceLinkState: () => get<DeviceLinkState>('/api/me/device-link'),
+  cancelDeviceLink: () => del('/api/me/device-link'),
+  /** The page is going away with a code on screen: cancel it with a request that outlives the page. */
+  cancelDeviceLinkOnLeave: () => {
+    void globalThis
+      .fetch('/api/me/device-link', { method: 'DELETE', headers: { 'X-Vault': '1' }, credentials: 'same-origin', keepalive: true })
+      .catch(() => undefined)
+  },
+  claimDeviceLink: (id: string, auth: string) => post<DeviceClaim>('/api/device-link/claim', { id, auth }, { auth: true }),
 
   // 6.2 Folders, files, index
   index: (since = 0) => get<IndexResponse>(`/api/index?since=${since}`),

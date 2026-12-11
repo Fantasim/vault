@@ -11,6 +11,9 @@ interface UiState {
   toggleSelected: (id: string) => void
   selectMany: (ids: string[]) => void
   clearSelection: () => void
+  /** A file the folder screen should highlight (select and scroll to) when it opens: "Show in folder" from the viewer */
+  reveal: string | null
+  setReveal: (id: string | null) => void
 }
 
 const KEY = 'vault.viewMode'
@@ -43,4 +46,6 @@ export const useUi = create<UiState>((set) => ({
     }),
   selectMany: (ids) => set({ selected: new Set(ids) }),
   clearSelection: () => set({ selected: new Set<string>() }),
+  reveal: null,
+  setReveal: (reveal) => set({ reveal }),
 }))
