@@ -2,10 +2,14 @@ package storage
 
 import (
 	"bytes"
+	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/rsa"
 	"encoding/pem"
 	"errors"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -49,6 +53,13 @@ func newSigner(t *testing.T) (ssh.Signer, ed25519.PrivateKey) {
 
 func startSFTPServer(t *testing.T) *sftpTestServer {
 	t.Helper()
+	return startSFTPServerWith(t)
+}
+
+// startSFTPServerWith also offers the given host keys, as a Hetzner Storage Box offers ED25519, ECDSA and RSA keys.
+// known_hosts holds only the first (ED25519) key, like a file in which some key types were not recorded.
+func startSFTPServerWith(t *testing.T, moreHostKeys ...ssh.Signer) *sftpTestServer {
+	t.Helper()
 	dir := t.TempDir()
 	srv := &sftpTestServer{t: t, root: filepath.Join(dir, "box")}
 	if err := os.MkdirAll(srv.root, 0o700); err != nil {
@@ -88,6 +99,9 @@ func startSFTPServer(t *testing.T) *sftpTestServer {
 		return nil, errors.New("unknown key")
 	}}
 	cfg.AddHostKey(srv.hostSigner)
+	for _, k := range moreHostKeys {
+		cfg.AddHostKey(k)
+	}
 	go func() {
 		for {
 			nc, err := srv.ln.Accept()
@@ -349,5 +363,117 @@ func TestOpenSFTPRefusesAKeyEveryoneCanRead(t *testing.T) {
 			t.Fatalf("mode %o: %v", mode, err)
 		}
 		_ = b.Close()
+	}
+}
+
+func hostKeysLikeHetzner(t *testing.T) (ecdsaKey, rsaKey ssh.Signer) {
+	t.Helper()
+	ec, err := ecdsa.GenerateKey(elliptic.P521(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rk, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ecdsaKey, err = ssh.NewSignerFromKey(ec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rsaKey, err = ssh.NewSignerFromKey(rk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ecdsaKey, rsaKey
+}
+
+// The production failure of 11 Dec 2026: the box offers ED25519, ECDSA and RSA host keys, known_hosts recorded only
+// ED25519 and RSA, and the SSH library asked for ECDSA first, then refused the box with "knownhosts: key mismatch".
+// The client must ask only for the key types it has recorded for that host.
+func TestSFTPConnectsWhenTheBoxOffersMoreKeyTypesThanAreRecorded(t *testing.T) {
+	ecdsaKey, rsaKey := hostKeysLikeHetzner(t)
+	for _, tc := range []struct {
+		name     string
+		recorded []ssh.PublicKey
+	}{
+		{"only ED25519 recorded", nil}, // the server's first key, written by startSFTPServerWith
+		{"ED25519 and RSA recorded (what the setup script first wrote)", []ssh.PublicKey{rsaKey.PublicKey()}},
+		{"only RSA recorded", []ssh.PublicKey{rsaKey.PublicKey()}},
+		{"all three recorded", []ssh.PublicKey{ecdsaKey.PublicKey(), rsaKey.PublicKey()}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := startSFTPServerWith(t, ecdsaKey, rsaKey)
+			host := knownhosts.Normalize(srv.ln.Addr().String())
+			var lines []string
+			if tc.name != "only RSA recorded" {
+				lines = append(lines, knownhosts.Line([]string{host}, srv.hostSigner.PublicKey()))
+			}
+			for _, k := range tc.recorded {
+				lines = append(lines, knownhosts.Line([]string{host}, k))
+			}
+			if err := os.WriteFile(srv.hostsFile, []byte(strings.Join(lines, "\n")+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			b := srv.backend(t)
+			key := NewKey()
+			if err := b.Put(bg, key, bytes.NewReader([]byte("hello")), 5); err != nil {
+				t.Fatalf("put: %v", err)
+			}
+			rc, err := b.Get(bg, key, 0, -1)
+			if err != nil {
+				t.Fatalf("get: %v", err)
+			}
+			got, _ := io.ReadAll(rc)
+			rc.Close()
+			if string(got) != "hello" {
+				t.Fatalf("read back %q", got)
+			}
+		})
+	}
+}
+
+// Asking only for recorded key types must not weaken the check: a recorded key that does not match is still refused.
+func TestSFTPStillRefusesAChangedKeyOfARecordedType(t *testing.T) {
+	ecdsaKey, rsaKey := hostKeysLikeHetzner(t)
+	srv := startSFTPServerWith(t, ecdsaKey, rsaKey)
+	impostor, _ := hostKeysLikeHetzner(t) // an ECDSA key that is not the box's
+	host := knownhosts.Normalize(srv.ln.Addr().String())
+	if err := os.WriteFile(srv.hostsFile, []byte(knownhosts.Line([]string{host}, impostor.PublicKey())+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	b := srv.backend(t)
+	err := b.Put(bg, NewKey(), bytes.NewReader([]byte("x")), 1)
+	var ke *knownhosts.KeyError
+	if err == nil || !errors.As(err, &ke) {
+		t.Fatalf("want a host key error, got %v", err)
+	}
+}
+
+func TestRecordedHostKeyAlgorithms(t *testing.T) {
+	ecdsaKey, rsaKey := hostKeysLikeHetzner(t)
+	ed, _ := newSigner(t)
+	host := "box.example:23"
+	norm := knownhosts.Normalize(host)
+	file := filepath.Join(t.TempDir(), "known_hosts")
+	lines := strings.Join([]string{
+		"# a comment",
+		knownhosts.Line([]string{knownhosts.HashHostname(norm)}, ed.PublicKey()), // hashed entry
+		knownhosts.Line([]string{norm}, rsaKey.PublicKey()),
+		knownhosts.Line([]string{"[other.example]:23"}, ecdsaKey.PublicKey()), // another host
+		"@revoked " + knownhosts.Line([]string{norm}, ecdsaKey.PublicKey()),   // never asked for
+	}, "\n") + "\n"
+	if err := os.WriteFile(file, []byte(lines), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := recordedHostKeyAlgorithms(file, host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{ssh.KeyAlgoED25519, ssh.KeyAlgoRSASHA512, ssh.KeyAlgoRSASHA256, ssh.KeyAlgoRSA}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if none, _ := recordedHostKeyAlgorithms(file, "unknown.example:23"); len(none) != 0 {
+		t.Fatalf("unknown host: %v", none)
 	}
 }

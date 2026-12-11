@@ -32,6 +32,10 @@ type Config struct {
 	// machine. Off by default, because a second copy on the same disk gains nothing; the tests turn it on.
 	CacheLocal bool
 
+	// WebDir (VAULT_WEB_DIR) serves the browser app from this folder instead of the copy built into the program. For
+	// the end-to-end tests only (they swap the app mid-test to play a deploy), so it needs VAULT_DEV_MODE=true.
+	WebDir string
+
 	// Storage backend (PROTOCOL.md 5): "dir:/path" or "sftp://user@host:port/base".
 	Storage        string
 	SFTPKey        string // path of the SSH private key
@@ -58,6 +62,9 @@ func Load() (Config, error) {
 	}
 	if c.BoxTotalBytes <= 0 {
 		errs = append(errs, "VAULT_BOX_TOTAL_GB must be positive")
+	}
+	if c.WebDir != "" && !c.DevMode {
+		errs = append(errs, "VAULT_WEB_DIR is for tests only and needs VAULT_DEV_MODE=true")
 	}
 	if c.BoxPriceMonth < 0 {
 		errs = append(errs, "VAULT_BOX_PRICE_MONTH must not be negative")
@@ -92,6 +99,7 @@ func load() Config {
 		Secret:         os.Getenv("VAULT_SECRET"),
 		TrustedProxy:   envBool("VAULT_TRUSTED_PROXY", false),
 		CacheLocal:     envBool("VAULT_CACHE_LOCAL", false),
+		WebDir:         os.Getenv("VAULT_WEB_DIR"),
 		Storage:        os.Getenv("VAULT_STORAGE"),
 		SFTPKey:        os.Getenv("VAULT_SFTP_KEY"),
 		SFTPKnownHosts: os.Getenv("VAULT_SFTP_KNOWN_HOSTS"),

@@ -59,6 +59,8 @@ func TestValidation(t *testing.T) {
 		{"bad backup key", map[string]string{"VAULT_SECRET": goodSecret, "VAULT_BACKUP_KEY": "tooshort"}, "VAULT_BACKUP_KEY"},
 		{"negative cap", map[string]string{"VAULT_SECRET": goodSecret, "VAULT_MAX_TOTAL_GB": "-1"}, "VAULT_MAX_TOTAL_GB"},
 		{"several problems", map[string]string{"VAULT_STORAGE": "nope"}, "VAULT_SECRET"},
+		{"web folder outside dev mode", map[string]string{"VAULT_SECRET": goodSecret, "VAULT_WEB_DIR": "/tmp/app"}, "VAULT_WEB_DIR"},
+		{"web folder in dev mode", map[string]string{"VAULT_SECRET": goodSecret, "VAULT_WEB_DIR": "/tmp/app", "VAULT_DEV_MODE": "true"}, ""},
 	}
 	for _, c := range cases {
 		set(t, c.env)

@@ -17,6 +17,11 @@ export interface Server {
   stop(): Promise<void>
   /** Restart on the same data (proves state survives a restart) */
   restart(): Promise<void>
+  /** Stop the server and keep its data (start it again with start()) */
+  halt(): Promise<void>
+  start(): Promise<void>
+  /** Run a `vault` command (backup, restore-backup...) with this server's settings; returns what it printed */
+  run(args: string[], extraEnv?: Record<string, string>): string
   log(): string
 }
 
@@ -100,6 +105,9 @@ export async function startServer(extraEnv: Record<string, string> = {}): Promis
       await halt()
       await launch()
     },
+    halt,
+    start: launch,
+    run: (args, extraEnv = {}) => execFileSync(BIN, args, { env: { ...env, ...extraEnv }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }),
     stop: async () => {
       await halt()
       rmSync(root, { recursive: true, force: true })

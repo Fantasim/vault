@@ -2,6 +2,7 @@
 //
 //	vault            run the server (same as "vault serve")
 //	vault invite     print the one-time invite for the very first account, the admin (run on the server)
+//	vault backup     send an encrypted copy of the database to the storage now (the nightly copy, on demand)
 //	vault restore-backup <copy.db.enc> <out.db>   decrypt a nightly database copy (key in VAULT_BACKUP_KEY)
 //	vault version
 package main
@@ -42,12 +43,14 @@ func main() {
 		err = serve()
 	case "invite":
 		err = invite()
+	case "backup":
+		err = backupNow()
 	case "restore-backup":
 		err = restoreBackup(os.Args[2:])
 	case "version":
 		fmt.Println(version)
 	default:
-		err = fmt.Errorf("unknown command %q (use serve, invite, restore-backup or version)", cmd)
+		err = fmt.Errorf("unknown command %q (use serve, invite, backup, restore-backup or version)", cmd)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "vault:", err)
@@ -74,6 +77,29 @@ func invite() error {
 	fmt.Printf("Invite code: %s (valid 7 days, works once, creates the first account: the admin)\n", inv.Code)
 	fmt.Printf("Link: https://%s/#join=%s\n", cfg.PublicHost, inv.Code)
 	return nil
+}
+
+// backupNow makes the nightly database copy at once (before a risky change, or to rehearse a restore). It is safe while
+// the server runs: the copy is a consistent snapshot of the database. It counts as that day's copy.
+func backupNow() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("configuration: %w", err)
+	}
+	log := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	st, err := store.Open(cfg.DataDir)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	be, err := storage.Open(cfg)
+	if err != nil {
+		return err
+	}
+	defer be.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	return server.New(cfg, st, be, nil, nil, log).RunBackup(ctx)
 }
 
 // restoreBackup decrypts a nightly database copy (downloaded from the storage under backups/) to a database file.
@@ -133,6 +159,10 @@ func serve() error {
 	static, err := web.FS()
 	if err != nil {
 		return fmt.Errorf("frontend files: %w", err)
+	}
+	if cfg.WebDir != "" {
+		static = os.DirFS(cfg.WebDir) // tests only (validated: dev mode)
+		log.Warn("serving the browser app from a folder (tests only)", "dir", cfg.WebDir)
 	}
 	srv := server.New(cfg, st, be, ca, static, log)
 	srv.Version = version

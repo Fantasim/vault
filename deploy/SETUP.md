@@ -147,7 +147,23 @@ copy. If the console shows slightly different wording, the setting you want is "
 ./deploy/deploy.sh --rollback   # previous binary
 ssh ... 'journalctl -u vault -n 50 --no-pager'
 ssh ... 'systemctl status vault'
+# an encrypted database copy to the box now (the nightly one runs after 03:00 by itself)
+ssh ... 'runuser -u vault -- env $(grep -v "^#" /etc/vault/vault.env | xargs) /opt/vault/vault backup'
 ```
+
+## If the server is lost (restore)
+
+The Storage Box keeps the files and the 14 newest encrypted database copies (`backups/YYYY-MM-DD.db.enc`). With the
+backup key (`VAULT_BACKUP_KEY`, kept in your password manager) a new server gets everything back; members sign in
+with their usual passwords. The end-to-end test `e2e/tests/restore-drill.spec.ts` runs exactly these steps.
+
+1. Set up the new server (steps 1 to 6 above), with the same `VAULT_BACKUP_KEY` and the same Storage Box settings.
+2. With Vault stopped, fetch the newest copy from the box (`sftp ... get vault/backups/<newest>.db.enc /root/`) and:
+   ```bash
+   VAULT_BACKUP_KEY=<the key> /opt/vault/vault restore-backup /root/<newest>.db.enc /var/lib/vault/vault.db
+   chown vault:vault /var/lib/vault/vault.db && systemctl start vault
+   ```
+3. Sign in and open a few files. Thumbnails are rebuilt by themselves as members browse.
 
 Brute-force lockouts work as in Commu: wrong sign-ins and invite codes are counted per IP (and per name for sign-in) in
 the database, and logged with the IP: `journalctl -u vault | grep -E 'auth failure|locked after'`. nginx passes the

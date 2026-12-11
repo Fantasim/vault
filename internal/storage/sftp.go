@@ -1,7 +1,11 @@
 package storage
 
 import (
+	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha1"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
@@ -99,13 +103,20 @@ func OpenSFTP(cfg SFTPConfig) (*SFTP, error) {
 	if err != nil {
 		return nil, fmt.Errorf("storage sftp: read known_hosts: %w", err)
 	}
+	algos, err := recordedHostKeyAlgorithms(cfg.KnownHosts, cfg.Host)
+	if err != nil {
+		return nil, fmt.Errorf("storage sftp: read known_hosts: %w", err)
+	}
 	return &SFTP{
 		cfg: cfg,
 		ssh: &ssh.ClientConfig{
 			User:            cfg.User,
 			Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
 			HostKeyCallback: hostCb, // refuses unknown and changed host keys
-			Timeout:         15 * time.Second,
+			// Ask the box only for key types recorded for it. A Hetzner box offers ED25519, ECDSA and RSA; without this
+			// the client asks for ECDSA first and refuses the box when only the others were recorded ("key mismatch").
+			HostKeyAlgorithms: algos,
+			Timeout:           15 * time.Second,
 		},
 		conns: make([]*sftpConn, cfg.Conns),
 		made:  map[string]bool{},
@@ -493,4 +504,75 @@ func mapNotFound(err error) error {
 		return ErrNotFound
 	}
 	return err
+}
+
+// recordedHostKeyAlgorithms lists the host key algorithms to ask for: those of the keys known_hosts records for
+// hostport (plain or hashed entries; revoked and certificate-authority lines are skipped). An RSA key allows the
+// SHA-2 signatures too. Empty when nothing is recorded: the client then asks for its defaults and the known_hosts
+// check refuses the unknown host as before.
+func recordedHostKeyAlgorithms(file, hostport string) ([]string, error) {
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return nil, err
+	}
+	want := knownhosts.Normalize(hostport)
+	seen := map[string]bool{}
+	var algos []string
+	add := func(a ...string) {
+		for _, x := range a {
+			if !seen[x] {
+				seen[x] = true
+				algos = append(algos, x)
+			}
+		}
+	}
+	for len(data) > 0 {
+		marker, hosts, pub, _, rest, err := ssh.ParseKnownHosts(data)
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			return nil, err
+		}
+		data = rest
+		if marker != "" || !hostListed(hosts, want) {
+			continue
+		}
+		if pub.Type() == ssh.KeyAlgoRSA {
+			add(ssh.KeyAlgoRSASHA512, ssh.KeyAlgoRSASHA256, ssh.KeyAlgoRSA)
+		} else {
+			add(pub.Type())
+		}
+	}
+	return algos, nil
+}
+
+// hostListed says whether a known_hosts host list names host (already normalized), in plain or hashed (|1|salt|hash) form.
+func hostListed(hosts []string, host string) bool {
+	for _, h := range hosts {
+		if h == host {
+			return true
+		}
+		if salt, sum, ok := hashedHost(h); ok {
+			m := hmac.New(sha1.New, salt)
+			m.Write([]byte(host))
+			if hmac.Equal(m.Sum(nil), sum) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func hashedHost(h string) (salt, sum []byte, ok bool) {
+	parts := strings.Split(h, "|")
+	if len(parts) != 4 || parts[0] != "" || parts[1] != "1" {
+		return nil, nil, false
+	}
+	salt, err1 := base64.StdEncoding.DecodeString(parts[2])
+	sum, err2 := base64.StdEncoding.DecodeString(parts[3])
+	if err1 != nil || err2 != nil || len(bytes.TrimSpace(sum)) == 0 {
+		return nil, nil, false
+	}
+	return salt, sum, true
 }
