@@ -1,6 +1,41 @@
-/* Player: three bars that move while a track plays. */
-.vault-eq i { display: block; width: 3px; height: 40%; background: currentColor; border-radius: 1px; }
+/* Player. The equaliser marks the track that is playing: three bars that move while it plays (still when paused). */
+.vault-eq i { display: block; width: 3px; border-radius: 2px; background: currentColor; }
+.vault-eq i:nth-child(1) { height: 56%; }
+.vault-eq i:nth-child(2) { height: 100%; }
+.vault-eq i:nth-child(3) { height: 38%; }
 .vault-eq.is-playing i { animation: vault-eq 0.9s ease-in-out infinite; }
 .vault-eq.is-playing i:nth-child(2) { animation-delay: -0.3s; }
 .vault-eq.is-playing i:nth-child(3) { animation-delay: -0.6s; }
 @keyframes vault-eq { 0%, 100% { height: 30%; } 50% { height: 100%; } }
+
+/* A native slider (keyboard, screen reader, touch) drawn like the boards' .v-scrub: a 6 px pill, the played part in
+   the text colour, a 16 px round handle. --p is the played share, 0 to 100. */
+.vault-range {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  height: 16px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.vault-range:disabled { cursor: default; opacity: 0.6; }
+.vault-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(to right, var(--text) calc(var(--p, 0) * 1%), var(--track) calc(var(--p, 0) * 1%));
+}
+.vault-range::-moz-range-track { height: 6px; border-radius: 6px; background: var(--track); }
+.vault-range::-moz-range-progress { height: 6px; border-radius: 6px; background: var(--text); }
+.vault-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+}
+.vault-range::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--text); box-shadow: 0 2px 8px rgb(0 0 0 / 0.5); }
+.vault-range:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 8px; }
