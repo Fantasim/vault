@@ -12,6 +12,8 @@ export type StreamMessage =
   | { type: typeof STREAM_MESSAGE; op: 'renew' | 'forget'; token: string }
   /** Sign-out or an ended session: forget every registration and every unlocked chunk. */
   | { type: typeof STREAM_MESSAGE; op: 'clear-all' }
+  /** A page the worker does not control yet (after a hard refresh, Ctrl+Shift+R) asks to be taken over. */
+  | { type: typeof STREAM_MESSAGE; op: 'claim' }
 
 function isInfo(x: unknown): x is StreamInfo {
   if (!x || typeof x !== 'object') return false
@@ -34,6 +36,7 @@ export function parseStreamMessage(data: unknown): StreamMessage | null {
   if (!data || typeof data !== 'object') return null
   const m = data as Record<string, unknown>
   if (m.type === STREAM_MESSAGE && m.op === 'clear-all') return { type: STREAM_MESSAGE, op: 'clear-all' }
+  if (m.type === STREAM_MESSAGE && m.op === 'claim') return { type: STREAM_MESSAGE, op: 'claim' }
   if (m.type !== STREAM_MESSAGE || typeof m.token !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(m.token)) return null
   if (m.op === 'register') return isInfo(m.info) ? { type: STREAM_MESSAGE, op: 'register', token: m.token, info: m.info } : null
   if (m.op === 'renew' || m.op === 'forget') return { type: STREAM_MESSAGE, op: m.op, token: m.token }
@@ -55,6 +58,10 @@ export function installStreamHandlers(
     const msg = parseStreamMessage(event.data)
     if (!msg) return
     let ok = true
+    if (msg.op === 'claim') {
+      event.waitUntil(scope.clients.claim())
+      return
+    }
     if (msg.op === 'clear-all') {
       registry.clear()
       cache.clear()

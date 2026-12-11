@@ -50,6 +50,10 @@ You need a Storage Box (the plan is a **BX21, 5 TB**). In its page in Hetzner's 
 3. Note the host name (looks like `u123456.your-storagebox.de`) and the SFTP port. Hetzner has served SFTP on **port
    23**; confirm on their current Storage Box SSH page, and use that number below.
 
+**Shortcut for steps 4 to 6:** `./deploy/storage-box.sh`, run from your computer, asks for the box's details and does
+these steps one by one, asking before each change. It also moves files Vault already keeps on the server's own disk
+to the box and switches Vault over (checking, and putting the old settings back if anything fails).
+
 ### 4. A key for Vault to log in to the box
 
 On the server, as root (replace nothing here, this makes the key):

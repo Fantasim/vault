@@ -33,9 +33,10 @@ async function activeController(): Promise<ServiceWorker> {
   const sw = typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined
   if (!sw) throw new StreamUnavailableError()
   if (sw.controller) return sw.controller
-  await sw.ready
+  const reg = await sw.ready
   if (sw.controller) return sw.controller
-  // First visit: the worker is active but has not taken control of this page yet.
+  // The worker is active but does not control this page: the first visit, or a hard refresh (Ctrl+Shift+R), which
+  // loads the page past the worker. Ask it to take the page over; until it does, no file can be opened.
   return new Promise<ServiceWorker>((resolve, reject) => {
     const timer = setTimeout(() => {
       sw.removeEventListener('controllerchange', onChange)
@@ -48,6 +49,7 @@ async function activeController(): Promise<ServiceWorker> {
       resolve(sw.controller)
     }
     sw.addEventListener('controllerchange', onChange)
+    reg.active?.postMessage({ type: STREAM_MESSAGE, op: 'claim' } satisfies StreamMessage)
   })
 }
 

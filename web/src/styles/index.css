@@ -218,3 +218,16 @@ a:hover {
 .vault-fade[data-ending-style] {
   opacity: 0;
 }
+
+/* Shown only after a short wait (Opening…): quick loads never flash a spinner. */
+.vault-late {
+  animation: vault-late 1ms linear 300ms both;
+}
+@keyframes vault-late {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

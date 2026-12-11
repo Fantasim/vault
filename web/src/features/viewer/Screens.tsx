@@ -29,7 +29,7 @@ export function Message({
         ? 'flex size-20 items-center justify-center rounded-panel bg-amber-deep text-amber'
         : 'flex items-center justify-center'
   return (
-    <div className="flex min-h-full flex-col items-center justify-center gap-4 px-6 py-10 text-center" data-testid={testId}>
+    <div className="flex min-h-full flex-1 flex-col items-center justify-center gap-4 px-6 py-10 text-center" data-testid={testId}>
       <span className={box}>{icon}</span>
       <h2 className="text-2xl font-bold text-balance">{title}</h2>
       <div className="max-w-md text-text-2 text-pretty">{children}</div>
@@ -40,7 +40,9 @@ export function Message({
 
 export function Opening({ label = 'Opening…' }: { label?: string }) {
   return (
-    <div className="flex min-h-full items-center justify-center gap-3 text-text-2" role="status">
+    // Fills the window (at least a comfortable block when the window is sized to its content), and only shows after a
+    // moment: a small file opens before it would appear, so nothing flashes.
+    <div className="vault-late flex min-h-40 flex-1 items-center justify-center gap-3 text-text-2" role="status">
       <Spinner className="size-6 text-mint" />
       <span>{label}</span>
     </div>

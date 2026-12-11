@@ -96,4 +96,30 @@ describe('registerFileStream', () => {
     expect(stream.url).toMatch(/^\/stream\//)
     stream.forget()
   })
+
+  test('after a hard refresh (the page loaded past the worker) it asks the worker to take the page over', async () => {
+    const { worker } = fakeWorker()
+    const listeners: (() => void)[] = []
+    const asked: unknown[] = []
+    const sw: Record<string, unknown> = {
+      controller: null,
+      addEventListener: (_: string, fn: () => void) => listeners.push(fn),
+      removeEventListener: () => {},
+    }
+    // The active worker answers the claim request by taking control, as clients.claim() does.
+    sw.ready = Promise.resolve({
+      active: {
+        postMessage(msg: unknown) {
+          asked.push(msg)
+          sw.controller = worker
+          listeners.forEach((fn) => fn())
+        },
+      },
+    })
+    vi.stubGlobal('navigator', { serviceWorker: sw })
+    const stream = await registerFileStream(await info())
+    expect(parseStreamMessage(asked[0])).toEqual({ type: STREAM_MESSAGE, op: 'claim' })
+    expect(stream.url).toMatch(/^\/stream\//)
+    stream.forget()
+  })
 })
