@@ -1,8 +1,7 @@
-import { Check, Copy, Hourglass, Lock, Minimize2, RotateCcw, ScanSearch, TriangleAlert, WifiOff, X, type LucideIcon } from 'lucide-react'
+import { Check, Clock, Copy, Eye, Lock, Pause, RotateCcw, Shrink, Trash2, TriangleAlert, X, type LucideIcon } from 'lucide-react'
 import { memo, useEffect, useState } from 'react'
-import { Button, FileTile, IconButton, ProgressBar, Tip } from '@/components/ui'
+import { Button, IconButton, KindIcon, Progress, type ProgressTone } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
-import { extOf } from '@/components/ui/kinds'
 import { canShrink, cancelItem, restoreDuplicate, retryItem, shrinkItem } from './engine'
 import type { UploadItem, UploadState } from './store'
 
@@ -12,7 +11,7 @@ export const STILL_WORKING_MS = 30_000
 const ACTIVE: ReadonlySet<UploadState> = new Set(['queued', 'ready', 'checking', 'smaller', 'sending', 'paused'])
 const PROGRESSING: ReadonlySet<UploadState> = new Set(['checking', 'smaller', 'sending'])
 
-/** The time, refreshed every few seconds (for "still working" and time left). */
+/** The time, refreshed every few seconds (for "still working"). */
 function useNow(everyMs = 5000): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -27,161 +26,96 @@ function pct(i: UploadItem): number {
   return Math.min(100, Math.round((i.sent / i.size) * 100))
 }
 
-type Step = { key: 'checking' | 'smaller' | 'sending' | 'done'; label: string; icon: LucideIcon }
-const STEPS: Step[] = [
-  { key: 'checking', label: 'Checking', icon: ScanSearch },
-  { key: 'smaller', label: 'Making smaller', icon: Minimize2 },
-  { key: 'sending', label: 'Locking and sending', icon: Lock },
-  { key: 'done', label: 'Done', icon: Check },
-]
-
-/** Where the file is on its way: index in the steps shown (-1 = not started yet). */
-function stepIndex(state: UploadState, steps: Step[]): number {
-  const at = (k: Step['key']) => steps.findIndex((s) => s.key === k)
-  switch (state) {
-    case 'queued':
-      return -1
-    case 'checking':
-      return at('checking')
-    case 'smaller':
-      return at('smaller')
-    case 'ready':
-      return at('sending') - 0.5
-    case 'sending':
-    case 'paused':
-      return at('sending')
-    case 'done':
-      return at('done')
-    default:
-      return -1
-  }
-}
-
-/** Four icons in a row (three when nothing is made smaller): the finished ones green, the current one ringed. */
-function StageTrack({ item, stalled }: { item: UploadItem; stalled: boolean }) {
-  const steps = STEPS.filter((s) => s.key !== 'smaller' || item.smaller || item.state === 'smaller')
-  const at = stepIndex(item.state, steps)
-  const current = steps[Math.max(0, Math.round(at))]
-  return (
-    <ol className="flex items-center gap-1.5" role="img" aria-label={`Step ${Math.max(1, Math.round(at) + 1)} of ${steps.length}: ${current?.label ?? 'Waiting'}`}>
-      {steps.map((s, i) => {
-        const Icon = s.icon
-        const done = i < at
-        const active = i === Math.round(at) && at >= 0
-        return (
-          <li key={s.key} className="flex items-center gap-1.5">
-            {i > 0 ? <span aria-hidden="true" className={cn('h-0.5 w-5 rounded-full', done || active ? 'bg-mint-line' : 'bg-track')} /> : null}
-            <Tip label={s.label} side="top">
-              <span
-                className={cn(
-                  'inline-flex size-9 items-center justify-center rounded-full border-2',
-                  done && 'border-mint bg-mint text-ink',
-                  active && !stalled && 'border-mint bg-mint-deep text-mint',
-                  active && stalled && 'border-amber bg-amber-deep text-amber',
-                  !done && !active && 'border-track text-faint',
-                )}
-              >
-                {done ? <Check className="size-4" strokeWidth={3} aria-hidden="true" /> : <Icon className="size-4" aria-hidden="true" />}
-              </span>
-            </Tip>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
-type Look = { icon: LucideIcon; label: string; tone: 'muted' | 'mint' | 'amber' | 'danger'; big: string | null; bar: number | null }
+type Tone = 'muted' | 'warn' | 'danger' | 'ok'
+type Look = { icon: LucideIcon; label: string; tone: Tone; iconTone?: Tone; bar: number | null; barTone: ProgressTone }
 
 function look(item: UploadItem, stalled: boolean): Look {
   const p = item.state === 'checking' ? Math.round(item.checked * 100) : pct(item)
+  const working = (label: string): { label: string; tone: Tone; barTone: ProgressTone } =>
+    stalled ? { label: 'Still working…', tone: 'warn', barTone: 'warn' } : { label, tone: 'muted', barTone: 'neutral' }
   switch (item.state) {
     case 'queued':
     case 'ready':
-      return { icon: Hourglass, label: 'Waiting', tone: 'muted', big: null, bar: 0 }
+      return { icon: Clock, label: 'Waiting', tone: 'muted', bar: 0, barTone: 'neutral' }
     case 'checking':
-      return { icon: ScanSearch, label: stalled ? 'Still working…' : 'Checking', tone: stalled ? 'amber' : 'mint', big: `${p} %`, bar: p }
+      return { icon: Eye, ...working('Checking'), bar: p }
     case 'smaller':
-      return { icon: Minimize2, label: stalled ? 'Still working…' : (item.message ?? 'Making smaller'), tone: stalled ? 'amber' : 'mint', big: null, bar: null }
+      return { icon: Shrink, ...working(item.message ?? 'Making smaller'), bar: null }
     case 'sending':
-      return { icon: Lock, label: stalled ? 'Still working…' : 'Locking and sending', tone: stalled ? 'amber' : 'mint', big: `${p} %`, bar: p }
+      return { icon: Lock, ...working(item.continued && item.message ? item.message : `Locking and sending · ${p} %`), bar: p }
     case 'paused':
-      return { icon: WifiOff, label: 'Paused: no connection', tone: 'amber', big: `${p} %`, bar: p }
+      return { icon: Pause, label: 'Paused', tone: 'muted', bar: p, barTone: 'neutral' }
     case 'done':
-      return { icon: Check, label: 'Done', tone: 'mint', big: null, bar: 100 }
+      return { icon: Check, label: 'Done', tone: 'muted', iconTone: 'ok', bar: 100, barTone: 'done' }
     case 'duplicate':
+      return { icon: Copy, label: item.message ?? 'Already there', tone: 'warn', bar: 100, barTone: 'warn' }
     case 'in-bin':
-      return { icon: Copy, label: item.message ?? 'Already there', tone: 'amber', big: null, bar: 100 }
+      return { icon: Trash2, label: item.message ?? 'Already there', tone: 'warn', bar: 100, barTone: 'warn' }
     case 'too-big':
+      return { icon: TriangleAlert, label: item.message ?? 'Could not be added', tone: 'warn', bar: 100, barTone: 'warn' }
     case 'no-space':
     case 'error':
-      return { icon: TriangleAlert, label: item.message ?? 'Could not be added', tone: 'danger', big: null, bar: 100 }
+      return { icon: TriangleAlert, label: item.message ?? 'Could not be added', tone: 'danger', bar: 100, barTone: 'danger' }
     case 'skipped':
-      return { icon: X, label: item.message ?? 'Left out', tone: 'muted', big: null, bar: 100 }
+      return { icon: X, label: item.message ?? 'Left out', tone: 'muted', bar: 0, barTone: 'neutral' }
   }
 }
 
-const TONE_TEXT = { muted: 'text-text-2', mint: 'text-mint', amber: 'text-amber', danger: 'text-danger' } as const
+const TEXT = { muted: 'text-text-muted', warn: 'text-warn', danger: 'text-danger', ok: 'text-ok' } as const
 
+/**
+ * One file in the sending list (docs/mockup/obsidian D-Upload): its kind in a chip, the name, one bar, one line of
+ * words, and the state as an icon on the right. On a computer the icon becomes Cancel when the pointer or the keyboard
+ * is on the row; a touch screen shows Cancel in its place from the start (it has no hover).
+ */
 export const UploadRow = memo(function UploadRow({ item, paused }: { item: UploadItem; paused: boolean }) {
   const now = useNow()
   const stalled = PROGRESSING.has(item.state) && !paused && now - (item.progressAt ?? now) > STILL_WORKING_MS
   const l = look(item, stalled)
   const Icon = l.icon
   const active = ACTIVE.has(item.state)
-  const problem = ['duplicate', 'in-bin', 'too-big', 'no-space', 'error', 'skipped'].includes(item.state)
-  const tone = TONE_TEXT[l.tone]
   return (
-    <li data-state={item.state} className="flex flex-col gap-3 rounded-control border border-border bg-surface p-3.5">
-      <div className="flex items-center gap-3.5">
-        <span className="size-12 shrink-0 overflow-hidden rounded-control">
-          <FileTile kind={item.kind} ext={extOf(item.name)} size="fill" />
+    <li data-state={item.state} className="group/row grid grid-cols-[44px_minmax(0,1fr)_28px] items-center gap-3">
+      <span className="v-chip">
+        <KindIcon kind={item.kind} size={22} />
+      </span>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span className="v-row-name" title={item.name}>
+          {item.name}
         </span>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-base font-bold" title={item.name}>
-            {item.name}
-          </div>
-          {problem ? null : (
-            <div className={cn('flex items-center gap-2 text-base font-semibold', tone)}>
-              {item.state === 'done' ? <Check className="size-5" strokeWidth={3} aria-hidden="true" /> : <Icon className="size-5 shrink-0" aria-hidden="true" />}
-              <span className="truncate">{l.label}</span>
-            </div>
-          )}
-        </div>
-        {item.state === 'done' ? (
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-mint text-ink">
-            <Check className="size-6" strokeWidth={3} aria-hidden="true" />
-          </span>
-        ) : null}
-        {active ? (
-          <Tip label="Cancel" side="top">
-            <IconButton aria-label={`Cancel ${item.name}`} tip="Cancel" onClick={() => cancelItem(item.id)}>
-              <X className="size-5" aria-hidden="true" />
-            </IconButton>
-          </Tip>
-        ) : null}
+        <Progress value={l.bar} tone={l.barTone} label={`${item.name}: ${l.label}`} />
+        <span className={cn('t-small', TEXT[l.tone])}>
+          {l.label}
+          {item.state === 'paused' ? <span className="sr-only">: no connection</span> : null}
+        </span>
+        {stalled ? <span className="t-small text-warn">This is taking longer than usual. You can wait, or cancel this file.</span> : null}
+        <RowActions item={item} />
       </div>
-
-      {problem ? (
-        <div className={cn('flex items-start gap-2.5 text-base font-semibold leading-snug', tone)}>
-          <Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-          <span>{l.label}</span>
-        </div>
-      ) : null}
-
-      {active ? (
-        <>
-          <div className="flex items-center gap-3">
-            <ProgressBar className="flex-1" value={l.bar} tone={l.tone === 'amber' ? 'amber' : 'mint'} label={`${item.name}: ${l.label}`} />
-            {l.big ? <span className={cn('w-14 shrink-0 text-right text-xl font-bold tabular-nums', tone)}>{l.big}</span> : null}
-          </div>
-          <StageTrack item={item} stalled={stalled} />
-        </>
-      ) : null}
-
-      {item.continued && item.state === 'sending' && item.message ? <span className="text-small text-text-2">{item.message}</span> : null}
-      {stalled ? <span className="text-small text-amber">This is taking longer than usual. You can wait, or cancel this file.</span> : null}
-      <RowActions item={item} />
+      <span className="relative flex size-7 items-center justify-center">
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex transition-opacity duration-150 ease-out',
+            TEXT[l.iconTone ?? l.tone],
+            active && 'group-hover/row:opacity-0 group-focus-within/row:opacity-0 [@media(hover:none)]:opacity-0',
+          )}
+        >
+          <Icon className="size-6" />
+        </span>
+        {active ? (
+          <IconButton
+            variant="quiet"
+            size="phone"
+            aria-label={`Cancel ${item.name}`}
+            tip="Cancel"
+            tipSide="left"
+            onClick={() => cancelItem(item.id)}
+            className="absolute top-1/2 left-1/2 size-11 -translate-x-1/2 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+          >
+            <X className="size-5" aria-hidden="true" />
+          </IconButton>
+        ) : null}
+      </span>
     </li>
   )
 })
@@ -189,32 +123,30 @@ export const UploadRow = memo(function UploadRow({ item, paused }: { item: Uploa
 function RowActions({ item }: { item: UploadItem }) {
   if (item.state === 'in-bin' && item.dupFile)
     return (
-      <div>
-        <Button variant="secondary" size="sm" onClick={() => void restoreDuplicate(item.id)}>
-          Restore it
-        </Button>
-      </div>
+      <Button variant="glass" size="sm" className="mt-1 h-10 self-start" icon={<RotateCcw className="size-5" aria-hidden="true" />} onClick={() => void restoreDuplicate(item.id)}>
+        Restore
+      </Button>
     )
   if (item.state === 'too-big')
     return (
-      <div className="flex flex-wrap gap-2">
+      <div className="mt-1 flex flex-wrap gap-2">
         {item.canShrink && canShrink() ? (
-          <Button size="sm" onClick={() => void shrinkItem(item.id)}>
+          <Button variant="glass" size="sm" className="h-10" icon={<Shrink className="size-5" aria-hidden="true" />} onClick={() => void shrinkItem(item.id)}>
             Make it smaller
           </Button>
         ) : null}
-        <Button variant="secondary" size="sm" onClick={() => cancelItem(item.id)}>
+        <Button variant="quiet" size="sm" className="h-10 first:-ml-4" onClick={() => cancelItem(item.id)}>
           Skip
         </Button>
       </div>
     )
   if (item.state === 'error')
     return (
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" icon={<RotateCcw className="size-4" aria-hidden="true" />} onClick={() => retryItem(item.id)}>
+      <div className="mt-1 flex flex-wrap gap-2">
+        <Button variant="glass" size="sm" className="h-10" icon={<RotateCcw className="size-5" aria-hidden="true" />} onClick={() => retryItem(item.id)}>
           Try again
         </Button>
-        <Button variant="secondary" size="sm" onClick={() => cancelItem(item.id)}>
+        <Button variant="quiet" size="sm" className="h-10 first:-ml-4" onClick={() => cancelItem(item.id)}>
           Skip
         </Button>
       </div>

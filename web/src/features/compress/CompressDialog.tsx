@@ -1,12 +1,13 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
-import { Film, Image as ImageIcon, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Banner, Button, Checkbox, Help, IconButton, ProgressBar, Segmented, Spinner } from '@/components/ui'
+import { Film, Laptop, Shrink, Smartphone, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { Banner, Button, Checkbox, Help, HoverTip, IconButton, Ring, Segmented, Spinner } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import { formatBytes } from '@/components/format'
 import { usePrefs } from '@/lib/state'
+import { useIsPhone } from '@/features/files/shared'
 import type { AddEntry } from '@/features/upload/pre-add'
 import { PhotoCompare, VideoCompare } from './compare'
 import {
@@ -15,7 +16,9 @@ import {
   PHOTO_LEVELS,
   VIDEO_LEVELS,
   describeSampleRange,
+  isHeicName,
   planBatch,
+  worthKeeping,
   type Choice,
   type PhotoLevel,
   type VideoLevel,
@@ -43,50 +46,28 @@ function plural(n: number, one: string, many: string): string {
 }
 
 /**
- * "Make smaller" is a large window over the page (the whole screen on a phone): the comparison takes most of it, the
- * files above it (only when there are several) and the choices, always visible, below. Closing it cancels the batch.
+ * The window of "Make smaller" (docs/mockup/obsidian D-Compress, M-Adding): floating glass, 960 x 640 on a computer, a
+ * bottom sheet on a phone. `narrow` is the small one that shows the work in progress. Closing it cancels the batch.
  */
-function Frame({
-  title,
-  subtitle,
-  headerExtra,
-  onClose,
-  children,
-  footer,
-}: {
-  title: string
-  subtitle: ReactNode
-  headerExtra?: ReactNode
-  /** No close button while working */
-  onClose?: () => void
-  children: ReactNode
-  footer: ReactNode
-}) {
+function Shell({ narrow, onClose, children }: { narrow?: boolean; onClose?: () => void; children: ReactNode }) {
   return (
     <BaseDialog.Root open onOpenChange={(o) => (!o ? onClose?.() : undefined)} disablePointerDismissal>
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className="vault-backdrop fixed inset-0 z-50" />
-        <BaseDialog.Viewport className="fixed inset-0 z-50">
+        <BaseDialog.Backdrop className="v-scrim fixed inset-0 z-50" />
+        <BaseDialog.Viewport className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
           <BaseDialog.Popup
             className={cn(
-              'vault-popup absolute inset-0 m-auto flex flex-col overflow-hidden border-border-strong bg-raise shadow-float outline-none',
-              'sm:h-[min(60rem,calc(100dvh-2rem))] sm:w-[min(80rem,calc(100vw-2rem))] sm:rounded-dialog sm:border',
+              'v-dialog v-float max-sm:max-h-[92dvh] sm:gap-5',
+              narrow ? 'sm:w-[520px]' : 'sm:h-[min(640px,calc(100dvh-2rem))] sm:w-[960px] sm:max-w-full',
             )}
           >
-            <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-3 sm:px-6">
-              <div className="flex min-w-0 flex-1 flex-col">
-                <BaseDialog.Title className="text-[1.375rem] leading-snug font-bold">{title}</BaseDialog.Title>
-                <BaseDialog.Description className="truncate text-small text-text-2">{subtitle}</BaseDialog.Description>
-              </div>
-              {headerExtra ? <div className="max-sm:order-last max-sm:w-full max-sm:[&>*]:flex max-sm:[&>*]:w-full max-sm:[&_[role=radio]]:flex-1">{headerExtra}</div> : null}
-              {onClose ? (
-                <BaseDialog.Close render={<IconButton aria-label="Close" className="-mr-2" />}>
-                  <X className="size-5" aria-hidden="true" />
-                </BaseDialog.Close>
-              ) : null}
-            </header>
+            <span aria-hidden="true" className="v-grab sm:hidden" />
             {children}
-            <footer className="shrink-0 border-t border-border bg-raise px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-4 sm:pb-5">{footer}</footer>
+            {onClose ? (
+              <BaseDialog.Close render={<IconButton variant="quiet" aria-label="Close" className="v-dialog-close size-10" />}>
+                <X className="size-5" aria-hidden="true" />
+              </BaseDialog.Close>
+            ) : null}
           </BaseDialog.Popup>
         </BaseDialog.Viewport>
       </BaseDialog.Portal>
@@ -95,6 +76,7 @@ function Frame({
 }
 
 export function CompressDialog({ entries, auto, target, onResult }: CompressDialogProps) {
+  const phone = useIsPhone()
   const plan = useMemo(() => planBatch(entries), [entries])
   const photos = plan.photos.map((e) => e.file)
   const videos = plan.videos.map((e) => e.file)
@@ -170,196 +152,259 @@ export function CompressDialog({ entries, auto, target, onResult }: CompressDial
   const after = photoAfter + videoAfter
   const saved = Math.max(0, before - after)
 
+
   const summary = [
     photos.length ? plural(photos.length, 'photo', 'photos') : '',
     videos.length ? plural(videos.length, 'video', 'videos') : '',
   ]
     .filter(Boolean)
     .join(' · ')
+  const savedText = saved > 0 ? `Saves about ${formatBytes(saved)}` : 'Nothing saved with the originals'
 
   if (phase === 'working') return <WorkingView entries={entries} choice={auto ? AUTO_CHOICE : choice} onStop={() => ctl.current?.abort()} />
 
   const photosShown = tab === 'photos' && photos.length > 0
+  const videosShown = tab === 'videos' && videos.length > 0
+  const photoHelp = (
+    <Help label="About smaller photos" side="top">
+      <p>Smaller photos keep their date. Location and camera details are removed.</p>
+      <p>Your originals stay on this device; only the smaller copies are added.</p>
+      <p>A photo that would not get at least 20 % smaller is added as it is.</p>
+    </Help>
+  )
+  const videoHelp = (
+    <Help label="About smaller videos" side="top">
+      <p>Sound and date are kept. Saved as MP4, which plays everywhere.</p>
+      <p>Your originals stay on this device; only the smaller copies are added.</p>
+    </Help>
+  )
+  const help = photosShown ? photoHelp : videoHelp
+  const showVideoCards = videosShown && encoding !== false
+  const DeviceIcon = phone ? Smartphone : Laptop
+
+  const remember = (
+    <span className="flex items-center">
+      <Checkbox checked={choice.remember} onCheckedChange={(r) => setChoice((c) => ({ ...c, remember: r }))}>
+        Remember my choice
+      </Checkbox>
+      <Help label="About remembering" side="top">
+        <p>Next time Vault will not ask. Keeping originals or making smaller then happens at once. You can change it in Settings.</p>
+      </Help>
+    </span>
+  )
+
+  const fact = (
+    <div className="v-fact !text-[16px] sm:!text-[17px]">
+      <span aria-hidden="true" className="v-chip v-chip--gold">
+        <DeviceIcon className="size-6" />
+      </span>
+      <span className="min-w-0 flex-1">Originals never leave this device</span>
+      {phone ? help : null}
+    </div>
+  )
 
   return (
-    <Frame
-      title="Make smaller"
-      subtitle={`${summary} · ${formatBytes(before)}${target ? ` · going to ${target}` : ''}`}
-      onClose={() => onResult(null)}
-      headerExtra={
-        photos.length > 0 && videos.length > 0 ? (
+    <Shell onClose={() => onResult(null)}>
+      <div className="v-dialog-head flex flex-none flex-wrap items-start gap-x-4 gap-y-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <BaseDialog.Title className="max-sm:!text-[26px]">Make smaller?</BaseDialog.Title>
+          <BaseDialog.Description className="max-sm:!text-[14px]">{`${summary}${target ? ` · going to ${target}` : ''}`}</BaseDialog.Description>
+        </div>
+        {photos.length > 0 && videos.length > 0 ? (
           <Segmented
             aria-label="What to look at"
             value={tab}
             onValueChange={setTab}
+            className="max-sm:w-full max-sm:[&>*]:flex-1 sm:mr-10"
             options={[
               { value: 'photos', label: `Photos ${photos.length}` },
               { value: 'videos', label: `Videos ${videos.length}` },
             ]}
           />
-        ) : null
-      }
-      footer={
-        <div className="flex flex-col gap-3">
+        ) : null}
+      </div>
+
+      <div className={cn('flex min-h-0 flex-1 flex-col gap-4 sm:flex-row sm:gap-6', phone && 'v-scroll')}>
+        <div className="flex min-w-0 flex-col gap-3.5 sm:flex-1">
+          {photosShown ? (
+            <PhotosStage
+              photos={photos}
+              rows={rows}
+              level={choice.photo}
+              selected={selPhoto}
+              onSelect={setSelPhoto}
+              zoom={zoom}
+              onZoom={setZoom}
+              preview={photoPreview}
+              previewLevel={previewLevel}
+              phone={phone}
+            />
+          ) : null}
+          {videosShown ? (
+            <VideosStage videos={videos} encoding={encoding} selected={selVideo} onSelect={setSelVideo} preview={videoPreview} videoLevel={videoLevel} phone={phone} />
+          ) : null}
+        </div>
+
+        <div className="flex flex-none flex-col gap-3.5 sm:w-[320px]">
           {photosShown ? (
             <LevelCards
-              heading={`Size for all ${photos.length === 1 ? 'photos' : `${photos.length} photos`}`}
-              help={
-                <Help label="About smaller photos" side="top">
-                  <p>Smaller photos keep their date. Location and camera details are removed.</p>
-                  <p>Your originals stay on this device; only the smaller copies are added.</p>
-                  <p>A photo that would not get at least 20 % smaller is added as it is.</p>
-                </Help>
-              }
+              phone={phone}
+              heading={photos.length === 1 ? 'Size for this photo' : `Size for all ${photos.length} photos`}
+              help={photoHelp}
               aria-label="Photo size"
               value={choice.photo}
               onValueChange={(photo) => setChoice((c) => ({ ...c, photo }))}
-              columns="sm:grid-cols-4"
               options={(['original', 'high', 'medium', 'small'] as PhotoLevel[]).map((l) => {
                 const sum = l === 'original' ? plan.photoBytes : totals?.[l]
                 return {
                   value: l,
-                  label: l === 'original' ? 'Original' : l === 'high' ? 'High (recommended)' : PHOTO_LEVELS[l].label,
-                  aside: sum === undefined ? '…' : l === 'original' ? formatBytes(sum) : `${formatBytes(plan.photoBytes)} → ${formatBytes(sum)}`,
+                  label: l === 'original' ? 'Original' : PHOTO_LEVELS[l].label,
+                  recommended: l === 'high',
+                  size: sum === undefined ? '…' : formatBytes(sum),
+                  share: sum === undefined || plan.photoBytes === 0 ? 0 : (sum / plan.photoBytes) * 100,
                 }
               })}
             />
           ) : null}
-          {tab === 'videos' && videos.length > 0 && encoding !== false ? (
+          {showVideoCards ? (
             <LevelCards
+              phone={phone}
               heading="Size for this video"
-              help={
-                <Help label="About smaller videos" side="top">
-                  <p>Sound and date are kept. Saved as MP4, which plays everywhere.</p>
-                  <p>Your originals stay on this device; only the smaller copies are added.</p>
-                </Help>
-              }
+              help={videoHelp}
               aria-label="Video size"
               value={choice.video}
               onValueChange={(video) => setChoice((c) => ({ ...c, video }))}
-              columns="sm:grid-cols-3"
               options={(
                 [
-                  { value: 'original', label: 'Original', aside: videos[selVideo] ? formatBytes(videos[selVideo]!.size) : '' },
-                  { value: '1080', label: '1080p (recommended)', aside: videoEstimate(videos[selVideo], videoRatio('1080')) },
-                  { value: '720', label: '720p', aside: videoEstimate(videos[selVideo], videoRatio('720')) },
-                ] as { value: VideoLevel; label: string; aside: string }[]
+                  { value: 'original', label: 'Original', recommended: false, size: videos[selVideo] ? formatBytes(videos[selVideo]!.size) : '', share: 100 },
+                  { value: '1080', label: '1080p', recommended: true, ...videoCard(videos[selVideo], videoRatio('1080')) },
+                  { value: '720', label: '720p', recommended: false, ...videoCard(videos[selVideo], videoRatio('720')) },
+                ] as LevelOption<VideoLevel>[]
               )}
             />
           ) : null}
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <div className="flex items-center justify-between gap-x-4 sm:justify-start">
-              <span className="flex items-center">
-                <Checkbox checked={choice.remember} onCheckedChange={(remember) => setChoice((c) => ({ ...c, remember }))}>
-                  Remember my choice
-                </Checkbox>
-                <Help label="About remembering" side="top">
-                  <p>Next time Vault will not ask. Keeping originals or making smaller then happens at once. You can change it in Settings.</p>
-                </Help>
-              </span>
-              <p className="text-[0.9375rem] font-semibold tabular-nums" aria-live="polite">
-                {saved > 0 ? (
-                  <>
-                    <span className="sm:hidden">Saves {formatBytes(saved)}</span>
-                    <span className="max-sm:hidden">Saves about {formatBytes(saved)}</span>
-                  </>
-                ) : (
-                  'Nothing saved with the originals'
-                )}
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3 [&>*]:px-3 sm:[&>*]:px-5">
-              <Button variant="secondary" onClick={keepOriginals} className="max-sm:text-[0.9375rem]">
-                Keep originals
-              </Button>
-              <Button onClick={makeSmaller} className="max-sm:text-[0.9375rem] max-sm:leading-tight max-sm:whitespace-normal">
-                Make smaller and add
-              </Button>
-            </div>
-          </div>
+          {phone ? null : remember}
         </div>
-      }
-    >
-      {photosShown ? (
-        <PhotosStage
-          photos={photos}
-          rows={rows}
-          level={choice.photo}
-          selected={selPhoto}
-          onSelect={setSelPhoto}
-          zoom={zoom}
-          onZoom={setZoom}
-          preview={photoPreview}
-          previewLevel={previewLevel}
-        />
-      ) : null}
-      {tab === 'videos' && videos.length > 0 ? (
-        <VideosStage
-          videos={videos}
-          encoding={encoding}
-          selected={selVideo}
-          onSelect={setSelVideo}
-          preview={videoPreview}
-          videoLevel={videoLevel}
-        />
-      ) : null}
-    </Frame>
+
+        {phone ? (
+          <div className="flex flex-none flex-col gap-3">
+            {fact}
+            {remember}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="flex flex-none flex-col gap-4 sm:flex-row sm:items-center sm:gap-4">
+        {phone ? null : fact}
+        <span aria-hidden="true" className="hidden sm:block sm:flex-1" />
+        <p className="sr-only" aria-live="polite">
+          {savedText}
+        </p>
+        <div className="flex flex-col-reverse gap-1 sm:flex-row sm:items-center sm:gap-4">
+          <Button variant="quiet" onClick={keepOriginals} className="max-sm:w-full">
+            Keep originals
+          </Button>
+          <Button
+            onClick={makeSmaller}
+            tip={phone ? undefined : savedText}
+            tipSide="top"
+            icon={<Shrink className="size-5" aria-hidden="true" />}
+            className="max-sm:h-control-lg max-sm:w-full"
+          >
+            Make smaller
+          </Button>
+        </div>
+      </div>
+    </Shell>
   )
 }
 
-function videoEstimate(file: File | undefined, ratio: number | undefined): string {
-  return ratio === undefined || !file ? '…' : `≈ ${formatBytes(Math.round(file.size * ratio))}`
+function videoCard(file: File | undefined, ratio: number | undefined): { size: string; share: number } {
+  return ratio === undefined || !file ? { size: '…', share: 0 } : { size: `≈ ${formatBytes(Math.round(file.size * ratio))}`, share: ratio * 100 }
 }
 
 // ——— the choices ———
 
-/** Level choices in one row of compact cards (two rows of two on a phone), each with its size for the whole batch. */
+interface LevelOption<T extends string> {
+  value: T
+  label: string
+  recommended: boolean
+  /** The size of the whole batch at this level, as words */
+  size: string
+  /** 0 to 100: the size on one scale shared by all the cards, where the original is 100 */
+  share: number
+}
+
+/**
+ * The levels as equal cards (a column of them on a computer, a row of small ones on a phone), each with its size for the
+ * whole batch and a bar on ONE scale, so the saving reads at a glance. The chosen one wears the gold ring.
+ */
 function LevelCards<T extends string>({
+  phone,
   heading,
   help,
   value,
   onValueChange,
   options,
-  columns,
   'aria-label': ariaLabel,
 }: {
+  phone: boolean
   heading: string
   help: ReactNode
   value: T
   onValueChange: (v: T) => void
-  options: { value: T; label: string; aside: string }[]
-  columns: string
+  options: LevelOption<T>[]
   'aria-label': string
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-1">
-        <h3 className="text-[0.9375rem] font-semibold">{heading}</h3>
-        {help}
-      </div>
+    <div className="flex min-h-0 flex-col gap-3.5 sm:flex-1">
+      {phone ? null : (
+        <div className="flex flex-none items-center gap-1">
+          <h3 className="t-label">{heading}</h3>
+          {help}
+        </div>
+      )}
       <RadioGroup
         value={value}
         onValueChange={(v) => onValueChange(v as T)}
         aria-label={ariaLabel}
-        className={cn('grid grid-cols-2 gap-2', columns)}
+        className={cn(phone ? 'grid gap-2' : 'flex min-h-0 flex-1 flex-col gap-3.5')}
+        style={phone ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}
       >
-        {options.map((o) => (
-          <label
-            key={o.value}
-            className="flex min-h-12 min-w-0 cursor-pointer items-center gap-2.5 rounded-control border border-border-strong bg-surface px-3 py-1.5 sm:min-h-14 sm:py-2 has-[[data-checked]]:border-mint-line has-[[data-checked]]:bg-mint-deep"
-          >
+        {options.map((o) =>
+          phone ? (
             <Radio.Root
+              key={o.value}
               value={o.value}
-              className="flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-border-strong data-[checked]:border-mint"
+              className="v-glass flex cursor-pointer flex-col items-center gap-1 rounded-control px-1 pt-3 pb-2.5 text-text data-[checked]:bg-glass-active data-[checked]:outline-2 data-[checked]:outline-offset-2 data-[checked]:outline-gold"
             >
-              <Radio.Indicator className="size-3 rounded-full bg-mint" />
+              <span aria-hidden="true" className="flex h-12 items-end">
+                <span className="w-7 rounded-lg bg-text" style={{ height: `${Math.min(100, Math.max(o.share, 6)) * 0.48}px` }} />
+              </span>
+              <span className="t-small">
+                {o.label}
+                {o.recommended ? <span className="sr-only"> (recommended)</span> : null}
+              </span>
+              <span className="text-caption text-text-muted tabular-nums">{o.size}</span>
             </Radio.Root>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[0.9375rem] leading-tight font-semibold sm:truncate">{o.label}</span>
-              <span className="truncate text-small leading-tight tabular-nums text-text-2">{o.aside}</span>
-            </span>
-          </label>
-        ))}
+          ) : (
+            <Radio.Root
+              key={o.value}
+              value={o.value}
+              className="v-glass flex min-h-0 flex-1 cursor-pointer flex-col justify-center gap-3 rounded-tile px-4 py-3.5 text-left text-text data-[checked]:bg-glass-active data-[checked]:outline-2 data-[checked]:outline-offset-2 data-[checked]:outline-gold"
+            >
+              <span className="flex items-center gap-2.5 text-[17px] leading-tight font-medium">
+                <span>{o.label}</span>
+                {o.recommended ? <span className="rounded-full bg-track px-2.5 py-0.5 text-caption leading-tight">Recommended</span> : null}
+                <span className="grow" />
+                <span className="t-heading whitespace-nowrap tabular-nums">{o.size}</span>
+              </span>
+              <span aria-hidden="true" className="v-progress" style={{ '--p': o.share } as CSSProperties}>
+                <span />
+              </span>
+            </Radio.Root>
+          ),
+        )}
       </RadioGroup>
     </div>
   )
@@ -379,6 +424,7 @@ function useThumbs(files: File[], enabled: boolean): (string | undefined)[] {
   return urls
 }
 
+/** The files of the batch as a row of small pictures that fades out at the end: pick one to compare it. A name and its sizes show on hover. */
 function Strip({
   label,
   files,
@@ -404,28 +450,28 @@ function Strip({
     onSelect(next)
     list.current?.querySelectorAll('button')[next]?.focus()
   }
-  // One file: its name is in the line above the comparison, a strip would only repeat it.
+  // One file: its name is on the picture above, a strip would only repeat it.
   if (files.length < 2) return null
   return (
-    <ul
-      ref={list}
-      aria-label={label}
-      onKeyDown={onKey}
-      className="flex shrink-0 gap-2 overflow-x-auto border-b border-border px-4 py-2 sm:px-6"
-    >
+    <ul ref={list} aria-label={label} onKeyDown={onKey} className="v-fade-right flex h-14 flex-none items-center gap-2 overflow-x-auto overflow-y-hidden px-0.5 py-0.5 [scrollbar-width:none]">
       {files.map((f, i) => (
         <li key={`${f.name}-${i}`} className="shrink-0">
-          <button
-            type="button"
-            onClick={() => onSelect(i)}
-            aria-pressed={i === selected}
-            className={cn(
-              'flex min-h-14 w-52 items-center gap-2.5 rounded-control border p-1.5 pr-3 text-left',
-              i === selected ? 'border-mint-line bg-mint-deep' : 'border-border bg-surface hover:bg-white/5',
-            )}
+          <HoverTip
+            side="top"
+            content={
+              <span className="flex flex-col gap-0.5">
+                <span>{f.name}</span>
+                <span className="text-text-muted tabular-nums">{sizeLine(f, i)}</span>
+              </span>
+            }
           >
-            <span className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-photo-tint text-photo">
-              {video ? <Film className="size-5" aria-hidden="true" /> : <ImageIcon className="size-5" aria-hidden="true" />}
+            <button
+              type="button"
+              onClick={() => onSelect(i)}
+              aria-pressed={i === selected}
+              className="v-thumb relative flex size-[52px] items-center justify-center overflow-hidden bg-track text-text-muted aria-pressed:border-2 aria-pressed:border-text aria-pressed:opacity-100"
+            >
+              {video ? <Film className="size-6" aria-hidden="true" /> : null}
               {!video && thumbs[i] ? (
                 <img
                   src={thumbs[i]}
@@ -436,15 +482,27 @@ function Strip({
                   onError={(e) => (e.currentTarget.style.display = 'none')}
                 />
               ) : null}
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-[0.9375rem] leading-tight font-semibold">{f.name}</span>
-              <span className="truncate text-small leading-tight tabular-nums text-muted">{sizeLine(f, i)}</span>
-            </span>
-          </button>
+              <span className="sr-only">
+                {f.name}: {sizeLine(f, i)}
+              </span>
+            </button>
+          </HoverTip>
         </li>
       ))}
     </ul>
+  )
+}
+
+/** The room for the picture or the sample: it fills the column on a computer and is a fixed height on a phone. */
+function Stage({ phone, auto, children }: { phone: boolean; auto?: boolean; children: ReactNode }) {
+  return <div className={cn('flex flex-col', auto ? 'flex-none sm:min-h-0 sm:flex-1' : phone ? 'h-[200px] flex-none' : 'min-h-0 flex-1')}>{children}</div>
+}
+
+function Waiting({ children }: { children: ReactNode }) {
+  return (
+    <div className="v-glass t-small flex flex-1 items-center justify-center gap-3 rounded-tile text-text-muted" role="status">
+      <Spinner /> {children}
+    </div>
   )
 }
 
@@ -460,6 +518,7 @@ function PhotosStage({
   onZoom,
   preview,
   previewLevel,
+  phone,
 }: {
   photos: File[]
   rows: ReturnType<typeof usePhotoRows>
@@ -470,10 +529,39 @@ function PhotosStage({
   onZoom: (z: Zoom) => void
   preview: ReturnType<typeof usePhotoPreview>
   previewLevel: Exclude<PhotoLevel, 'original'>
+  phone: boolean
 }) {
   const sel = photos[selected]
+  // From the list for the first photos, from the picture itself for the rest.
+  const after = rows[selected]?.after ?? (preview.state === 'ready' ? preview.value.afterBytes : undefined)
+  const noGain = level !== 'original' && sel !== undefined && after !== undefined && (rows[selected]?.noGain ?? !worthKeeping(sel.size, after))
   return (
     <>
+      {sel && level !== 'original' && isHeicName(sel.name) ? <Banner className="flex-none">iPhone photos become JPEG when made smaller</Banner> : null}
+      <Stage phone={phone} auto={noGain && preview.state === 'ready'}>
+        {preview.state === 'loading' ? (
+          <Waiting>Preparing the comparison…</Waiting>
+        ) : preview.state === 'error' ? (
+          <div className="flex flex-1 items-center justify-center">
+            <Banner tone="warn">This photo can&apos;t be previewed here. It can still be made smaller.</Banner>
+          </div>
+        ) : noGain && sel && after !== undefined ? (
+          <NoGain name={sel.name} before={sel.size} after={after} />
+        ) : (
+          <PhotoCompare
+            beforeUrl={preview.value.beforeUrl}
+            afterUrl={preview.value.afterUrl}
+            origW={preview.value.origW}
+            origH={preview.value.origH}
+            zoom={zoom}
+            onZoom={onZoom}
+            name={sel?.name}
+            portrait={phone}
+            labelBefore={`Original · ${formatBytes(sel?.size ?? 0)}`}
+            labelAfter={`${PHOTO_LEVELS[previewLevel].label} · ${formatBytes(preview.value.afterBytes)}`}
+          />
+        )}
+      </Stage>
       <Strip
         label="Photos"
         files={photos}
@@ -486,7 +574,7 @@ function PhotosStage({
             <>
               {formatBytes(f.size)} → {formatBytes(r.after)}
               {r.noGain ? (
-                <span className="text-amber">
+                <span className="text-warn">
                   {' · '}No real gain<span className="sr-only">, keeping the original</span>
                 </span>
               ) : null}
@@ -494,30 +582,34 @@ function PhotosStage({
           )
         }}
       />
-      <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 sm:px-6 sm:py-4">
-        {photos.length === 1 && sel ? <p className="shrink-0 truncate text-small font-semibold">{sel.name}</p> : null}
-        {preview.state === 'loading' ? (
-          <div className="flex flex-1 items-center justify-center gap-3 rounded-control border border-border text-text-2" role="status">
-            <Spinner /> Preparing the comparison…
-          </div>
-        ) : preview.state === 'error' ? (
-          <div className="flex flex-1 items-center justify-center">
-            <Banner tone="warn">This photo can&apos;t be previewed here. It can still be made smaller.</Banner>
-          </div>
-        ) : (
-          <PhotoCompare
-            beforeUrl={preview.value.beforeUrl}
-            afterUrl={preview.value.afterUrl}
-            origW={preview.value.origW}
-            origH={preview.value.origH}
-            zoom={zoom}
-            onZoom={onZoom}
-            labelBefore={`Original ${formatBytes(sel?.size ?? 0)} · ${preview.value.origW}×${preview.value.origH}`}
-            labelAfter={`${PHOTO_LEVELS[previewLevel].label} ${formatBytes(preview.value.afterBytes)} · ${preview.value.w}×${preview.value.h}`}
-          />
-        )}
-      </div>
     </>
+  )
+}
+
+/** A photo that would not get at least 20 % smaller: both sizes on one scale, and the plain sentence. */
+function NoGain({ name, before, after }: { name: string; before: number; after: number }) {
+  const top = Math.max(before, after, 1)
+  const row = (label: string, bytes: number) => (
+    <div className="flex items-center gap-3.5">
+      <span className="t-small w-[104px] flex-none text-text-muted">{label}</span>
+      <div className="v-progress grow" style={{ '--p': (bytes / top) * 100 } as CSSProperties}>
+        <span />
+      </div>
+      <span className="t-label w-20 flex-none text-right tabular-nums">{formatBytes(bytes)}</span>
+    </div>
+  )
+  return (
+    <div className="v-glass v-panel m-auto flex w-full flex-col gap-3 !p-4 sm:gap-[18px] sm:!p-6">
+      <div className="flex items-center gap-3.5">
+        <span className="v-chip" aria-hidden="true" />
+        <span className="t-label min-w-0 truncate">{name}</span>
+      </div>
+      <div className="flex flex-col gap-3">
+        {row('Original', before)}
+        {row('Smaller copy', after)}
+      </div>
+      <Banner>No real gain, keeping the original</Banner>
+    </div>
   )
 }
 
@@ -530,6 +622,7 @@ function VideosStage({
   onSelect,
   preview,
   videoLevel,
+  phone,
 }: {
   videos: File[]
   encoding: boolean | null
@@ -537,46 +630,54 @@ function VideosStage({
   onSelect: (i: number) => void
   preview: ReturnType<typeof useVideoPreview>
   videoLevel: Exclude<VideoLevel, 'original'>
+  phone: boolean
 }) {
   const sel = videos[selected]
   if (encoding === false) {
     return (
-      <div className="flex flex-1 items-center justify-center p-4">
+      <div className="flex flex-1 items-center justify-center">
         <Banner tone="warn">This browser can&apos;t make videos smaller. They will be added as they are. Photos still can be.</Banner>
       </div>
     )
   }
   return (
     <>
-      <Strip label="Videos" files={videos} selected={selected} onSelect={onSelect} sizeLine={(f) => formatBytes(f.size)} video />
-      <div className="flex min-h-0 flex-1 flex-col gap-2 p-3 sm:px-6 sm:py-4">
-        {encoding === null || preview.state === 'loading' ? (
-          <div className="flex flex-1 items-center justify-center gap-3 rounded-control border border-border text-text-2" role="status">
-            <Spinner /> Preparing a 5-second sample…
-          </div>
-        ) : preview.state === 'error' ? (
-          <div className="flex flex-1 items-center justify-center">
-            <Banner tone="warn">This video can&apos;t be previewed here. It can still be added, and made smaller if the browser can.</Banner>
-          </div>
-        ) : (
-          <>
-            <div className="flex shrink-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-0 text-small">
-              <span className="min-w-0 truncate font-semibold">
-                {sel?.name} · {formatClock(preview.value.probe.duration)} · {preview.value.probe.w}×{preview.value.probe.h}
+      {encoding === null || preview.state === 'loading' ? (
+        <Stage phone={phone}>
+          <Waiting>Preparing a 5-second sample…</Waiting>
+        </Stage>
+      ) : preview.state === 'error' ? (
+        <div className="flex flex-1 items-center justify-center">
+          <Banner tone="warn">This video can&apos;t be previewed here. It can still be added, and made smaller if the browser can.</Banner>
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-none flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <span className="t-label min-w-0 truncate">{sel?.name}</span>
+            <span className="t-small text-text-muted">
+              {formatClock(preview.value.probe.duration)} · {preview.value.probe.w}×{preview.value.probe.h} · {formatBytes(sel?.size ?? 0)}
+            </span>
+            <span className="grow" />
+            <HoverTip
+              side="top"
+              content={`Sample ${describeSampleRange(preview.value.probe.duration)} · ${sentence(preview.value.duration)} on this device`}
+            >
+              <span tabIndex={0} className="t-small rounded-chip text-text-muted">
+                5-second sample from the middle
               </span>
-              <span className="text-muted">
-                Sample {describeSampleRange(preview.value.probe.duration)} · {sentence(preview.value.duration)} on this device
-              </span>
-            </div>
+            </HoverTip>
+          </div>
+          <Stage phone={phone}>
             <VideoCompare
               beforeUrl={preview.value.beforeUrl}
               afterUrl={preview.value.afterUrl}
               labelBefore={`Original · ${formatBytes(sel?.size ?? 0)}`}
               labelAfter={`${VIDEO_LEVELS[videoLevel].label} · ≈ ${formatBytes(preview.value.bytes)}`}
             />
-          </>
-        )}
-      </div>
+          </Stage>
+        </>
+      )}
+      <Strip label="Videos" files={videos} selected={selected} onSelect={onSelect} sizeLine={(f) => formatBytes(f.size)} video />
     </>
   )
 }
@@ -596,55 +697,50 @@ function formatClock(seconds: number): string {
 
 // ——— working ———
 
+/** The work in progress (D-CompressStates "Making smaller, in progress"): one ring, the file it is on, and a way to stop. */
 function WorkingView({ entries, choice, onStop }: { entries: AddEntry[]; choice: Choice; onStop: () => void }) {
   const items = useMakeSmaller((s) => s.items)
   const plan = planBatch(entries)
-  const todo = [...(choice.photo === 'original' ? [] : plan.photos), ...(choice.video === 'original' ? [] : plan.videos)]
-  const finished = todo.filter((e) => {
-    const st = items[progressKey(e.file)]?.stage
-    return st === 'done' || st === 'kept'
-  }).length
+  const photos = choice.photo === 'original' ? [] : plan.photos
+  const videos = choice.video === 'original' ? [] : plan.videos
+  const todo = [...photos, ...videos]
+  const stageOf = (e: AddEntry) => items[progressKey(e.file)]?.stage ?? 'waiting'
+  const finished = todo.filter((e) => stageOf(e) === 'done' || stageOf(e) === 'kept').length
+  const share = todo.reduce((n, e) => {
+    const st = stageOf(e)
+    return n + (st === 'done' || st === 'kept' ? 100 : st === 'making' ? (items[progressKey(e.file)]?.pct ?? 0) : 0)
+  }, 0)
+  const overall = todo.length > 0 ? Math.round(share / todo.length) : 0
+  const current = todo.find((e) => stageOf(e) === 'making') ?? todo.find((e) => stageOf(e) === 'waiting') ?? todo[todo.length - 1]
+  const noun = videos.length === 0 ? 'photos' : photos.length === 0 ? 'videos' : 'files'
   return (
-    <Frame
-      title="Making them smaller"
-      subtitle={`${finished} of ${todo.length} done. Nothing leaves this device yet.`}
-      footer={
-        <div className="flex justify-end">
-          <Button variant="secondary" onClick={onStop} className="max-sm:w-full">
-            Keep originals instead
-          </Button>
+    <Shell narrow>
+      <div className="flex items-center gap-6 max-sm:gap-4">
+        <Ring
+          value={overall}
+          size={120}
+          label={`Making smaller, ${overall} %`}
+          amount={
+            <span className="flex flex-col gap-0.5">
+              <span>
+                {finished} of {todo.length} {noun}
+              </span>
+              <span className="text-text-muted">Nothing leaves this device yet</span>
+            </span>
+          }
+          className="max-sm:!size-24"
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <BaseDialog.Title className="!text-[22px]">Making smaller</BaseDialog.Title>
+          {current ? <span className="t-small truncate text-text-muted">{current.file.name}</span> : null}
         </div>
-      }
-    >
-      <div className="flex min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
-        <ul className="m-auto flex w-full max-w-2xl flex-col gap-5" aria-label="Progress">
-          {todo.map((e) => {
-            const it = items[progressKey(e.file)]
-            const stage = it?.stage ?? 'waiting'
-            return (
-              <li key={progressKey(e.file)} className="flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between gap-3 text-[0.9375rem]">
-                  <span className="min-w-0 truncate">{e.file.name}</span>
-                  <span className={cn('shrink-0 text-small tabular-nums', stage === 'kept' ? 'text-amber' : stage === 'done' ? 'text-mint' : 'text-text-2')}>
-                    {stage === 'waiting'
-                      ? 'Waiting'
-                      : stage === 'making'
-                        ? `Making smaller · ${it?.pct ?? 0} %`
-                        : stage === 'done'
-                          ? `${formatBytes(e.file.size)} → ${formatBytes(it?.to ?? e.file.size)}`
-                          : (it?.note ?? 'Keeping the original')}
-                  </span>
-                </div>
-                <ProgressBar
-                  label={`${e.file.name}: making smaller`}
-                  value={stage === 'waiting' ? 0 : it?.pct ?? 0}
-                  tone={stage === 'kept' ? 'amber' : 'mint'}
-                />
-              </li>
-            )
-          })}
-        </ul>
+        <IconButton variant="quiet" size="phone" aria-label="Keep originals instead" tipSide="top" onClick={onStop}>
+          <X className="size-5" aria-hidden="true" />
+        </IconButton>
       </div>
-    </Frame>
+      <p className="sr-only" role="status">
+        {finished} of {todo.length} done. Nothing leaves this device yet.
+      </p>
+    </Shell>
   )
 }
