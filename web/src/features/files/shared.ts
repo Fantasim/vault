@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
-import { formatDate } from '@/components/format'
+import { formatBytes, formatDate } from '@/components/format'
 import type { LibFile, LibFolder } from '@/features/library/types'
 import { loadThumbUrl } from '@/features/library/access'
 
@@ -17,6 +17,21 @@ export function useIsPhone(): boolean {
     return () => m.removeEventListener('change', on)
   }, [])
   return phone
+}
+
+/** True while the window is at least `px` wide (the folder screen shows its right column from 1024). */
+export function useMinWidth(px: number): boolean {
+  const q = `(min-width: ${px}px)`
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(q).matches)
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const m = window.matchMedia(q)
+    const on = () => setWide(m.matches)
+    on()
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [q])
+  return wide
 }
 
 // ---- sorting, remembered on this device ----
@@ -84,12 +99,22 @@ export function clock(seconds: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`
 }
 
+/** "4.2 MB · 14 Jul": what a tile tells on hover. */
 export function metaLine(f: LibFile): string {
-  return `${bytes(f.size)} · ${formatDate(f.taken ?? f.created)}`
+  return `${formatBytes(f.size)} · ${formatDate(f.taken ?? f.created)}`
 }
 
-import { formatBytes } from '@/components/format'
-export const bytes = formatBytes
+/** "Itinerary.pdf" is "Itinerary" + ".pdf" (a trailing part up to 10 characters counts as the ending). */
+export function splitName(name: string): { base: string; ext: string } {
+  const dot = name.lastIndexOf('.')
+  if (dot > 0 && name.length - dot <= 11) return { base: name.slice(0, dot), ext: name.slice(dot) }
+  return { base: name, ext: '' }
+}
+
+/** Pictures and videos are drawn as their picture (no name); any other file, even one with a preview, is its icon and name. */
+export function drawsPicture(f: LibFile): boolean {
+  return f.thumb && (f.kind === 'photo' || f.kind === 'video')
+}
 
 /** Decrypted thumbnail URL for a file ("" while loading or when it has none). */
 export function useThumbUrl(file: LibFile): string | undefined {

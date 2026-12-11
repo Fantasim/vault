@@ -1,16 +1,16 @@
 import { Link } from '@tanstack/react-router'
-import { Check, Download, ExternalLink, Folder as FolderIcon, FolderInput, Info, MoreHorizontal, Music, Pencil, Play, Trash2 } from 'lucide-react'
+import { Check, Download, EllipsisVertical, Folder as FolderIcon, FolderInput, Info, Pencil, Play, Trash2 } from 'lucide-react'
 import { useRef, useState, type DragEvent, type PointerEvent, type ReactNode } from 'react'
 import { ContextMenu } from '@base-ui/react/context-menu'
-import { FileBadge, FileTile, IconButton, Menu, type MenuEntry } from '@/components/ui'
+import { HoverTip, IconButton, KindIcon, Menu, type MenuEntry } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import { formatBytes, formatDate } from '@/components/format'
-import { openDetails } from '@/features/details/store'
+import { openDetails, useDetails } from '@/features/details/store'
 import { getIndex } from '@/features/library/store'
 import type { LibFile, LibFolder } from '@/features/library/types'
 import { downloadItems, moveWithUndo, openFile, selectedItems } from './actions'
 import { openDialog, type Item } from './dialogs-store'
-import { clock, metaLine, splitMatch, useThumbUrl } from './shared'
+import { clock, drawsPicture, metaLine, splitMatch, splitName, useThumbUrl } from './shared'
 
 export const DRAG_TYPE = 'application/x-vault-items'
 
@@ -28,53 +28,56 @@ export interface ItemCtx {
 
 // ---------------------------------------------------------------- menus
 
-export function menuEntries(item: Item, siblings: LibFile[]): MenuEntry[] {
+/** The item menu (right click, or the ⋯ button that shows on hover): Details, Download, Move to…, Rename, Delete. */
+export function menuEntries(item: Item): MenuEntry[] {
   const isFile = item.kind === 'file'
   const files = isFile ? [item.file] : []
   const folders = isFile ? [] : [item.folder]
   const ids = { files: files.map((f) => f.id), folders: folders.map((f) => f.id) }
   const out: MenuEntry[] = []
-  if (isFile) out.push({ label: 'Open', icon: <ExternalLink className="size-5" />, onSelect: () => openFile(item.file, siblings) })
-  out.push({ label: 'Download', icon: <Download className="size-5" />, onSelect: () => void downloadItems(files, folders) })
-  out.push({ label: 'Rename', icon: <Pencil className="size-5" />, onSelect: () => openDialog({ type: 'rename', item }) })
-  out.push({ label: 'Move to…', icon: <FolderInput className="size-5" />, onSelect: () => openDialog({ type: 'move', ...ids }) })
-  if (isFile) out.push({ label: 'Details · last downloads', icon: <Info className="size-5" />, onSelect: () => openDetails(item.file) })
+  if (isFile) out.push({ label: 'Details', icon: <Info size={22} />, onSelect: () => openDetails(item.file) })
+  out.push({ label: 'Download', icon: <Download size={22} />, onSelect: () => void downloadItems(files, folders) })
+  out.push({ label: 'Move to…', icon: <FolderInput size={22} />, onSelect: () => openDialog({ type: 'move', ...ids }) })
+  out.push({ label: 'Rename', icon: <Pencil size={22} />, onSelect: () => openDialog({ type: 'rename', item }) })
   out.push({ type: 'separator' })
-  out.push({ label: 'Delete', tone: 'danger', icon: <Trash2 className="size-5" />, onSelect: () => openDialog({ type: 'delete', ...ids }) })
+  out.push({ label: 'Delete', tone: 'danger', icon: <Trash2 size={22} />, onSelect: () => openDialog({ type: 'delete', ...ids }) })
   return out
 }
 
-/** The ⋯ button: a menu on a computer, a bottom sheet on a phone. */
-function MoreButton({ item, ctx, label }: { item: Item; ctx: ItemCtx; label: string }) {
-  const btn = (
-    <IconButton aria-label={`More for ${label}`} tip="More" className="size-10 bg-ink/60 hover:bg-ink/80" onClick={ctx.phone ? () => openDialog({ type: 'actions', item }) : undefined}>
-      <MoreHorizontal className="size-5" aria-hidden="true" />
-    </IconButton>
+/** The ⋯ button of a tile or row: a menu on a computer (it shows on hover and keyboard focus). */
+function MoreButton({ item, ctx, label, row, className }: { item: Item; ctx: ItemCtx; label: string; row?: boolean; className?: string }) {
+  if (ctx.phone) return null
+  return (
+    <Menu
+      trigger={
+        <IconButton aria-label={`More for ${label}`} tip="More" className={cn('size-9 rounded-full', !row && 'v-badge left-auto justify-center p-0', className)}>
+          <EllipsisVertical className="size-5" aria-hidden="true" />
+        </IconButton>
+      }
+      items={menuEntries(item)}
+      label={`Actions for ${label}`}
+    />
   )
-  if (ctx.phone) return btn
-  return <Menu trigger={btn} items={menuEntries(item, ctx.siblings)} label={`Actions for ${label}`} />
 }
 
 /** Right-click on a computer opens the same menu. */
 function WithContextMenu({ item, ctx, children }: { item: Item; ctx: ItemCtx; children: ReactNode }) {
   if (ctx.phone) return <>{children}</>
-  const entries = menuEntries(item, ctx.siblings)
+  const entries = menuEntries(item)
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger render={<div className="contents" />}>{children}</ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Positioner className="z-50">
-          <ContextMenu.Popup className="vault-menu min-w-52 rounded-control border border-border-strong bg-raise p-1.5 shadow-float outline-none">
+          <ContextMenu.Popup className="v-menu v-float">
             {entries.map((it, i) =>
               it.type === 'separator' ? (
-                <ContextMenu.Separator key={`s${i}`} className="my-1.5 h-px bg-border" />
+                <ContextMenu.Separator key={`s${i}`} className="v-menu-sep" />
               ) : (
-                <ContextMenu.Item
-                  key={it.label}
-                  onClick={it.onSelect}
-                  className={cn('flex min-h-11 cursor-default items-center gap-3 rounded-sm px-3 text-[0.9375rem] outline-none select-none data-[highlighted]:bg-white/10', it.tone === 'danger' ? 'text-danger' : 'text-text')}
-                >
-                  {it.icon}
+                <ContextMenu.Item key={it.label} onClick={it.onSelect} className={cn('v-menu-item', it.tone === 'danger' && 'v-menu-danger')}>
+                  <span aria-hidden="true" className="flex size-6 items-center justify-center">
+                    {it.icon}
+                  </span>
                   {it.label}
                 </ContextMenu.Item>
               ),
@@ -157,7 +160,11 @@ export function useMoveDrop(folderId: string, label: string) {
         e.stopPropagation()
         try {
           const p = JSON.parse(raw) as { files: string[]; folders: string[] }
-          void moveWithUndo(p.files, p.folders.filter((f) => f !== folderId), folderId)
+          void moveWithUndo(
+            p.files,
+            p.folders.filter((f) => f !== folderId),
+            folderId,
+          )
         } catch {
           // not ours
         }
@@ -167,9 +174,17 @@ export function useMoveDrop(folderId: string, label: string) {
   }
 }
 
-// ---------------------------------------------------------------- checkbox
+// ---------------------------------------------------------------- selection circle
 
-function SelectBox({ id, name, ctx, className }: { id: string; name: string; ctx: ItemCtx; className?: string }) {
+/** The outline of a selected tile, and of the tile that has the keyboard focus. */
+const TILE_RING = 'outline-offset-[3px] outline-gold has-[[data-main]:focus-visible]:outline-2'
+const TILE_ON = 'outline-2'
+
+/**
+ * The round tick of a tile or row (a checkbox): empty on hover or focus, gold with a tick once selected, and always
+ * drawn while something is selected. The tap area is 48 px. In a row it covers the picture of the file.
+ */
+function SelectDot({ id, name, ctx, row }: { id: string; name: string; ctx: ItemCtx; row?: boolean }) {
   const on = ctx.selected.has(id)
   return (
     <button
@@ -182,18 +197,21 @@ function SelectBox({ id, name, ctx, className }: { id: string; name: string; ctx
         ctx.toggle(id, e)
       }}
       className={cn(
-        'relative inline-flex size-8 items-center justify-center rounded-md border-2 transition-opacity after:absolute after:-inset-2 after:content-[\'\']', // the invisible ring makes the tap area 48 px
-        on ? 'border-mint bg-mint text-ink' : 'border-text/45 bg-ink/40 text-transparent',
+        'z-10 inline-flex items-center justify-center transition-opacity duration-150 ease-out after:absolute after:-inset-2.5 after:content-[""]',
+        row ? 'absolute inset-0 rounded-chip' : 'absolute top-2.5 right-2.5 size-7 rounded-full max-md:top-2 max-md:right-2 max-md:size-6',
+        on ? 'bg-gold text-bg' : row ? 'bg-glass-float text-text-muted' : 'v-badge top-2.5 right-2.5 bottom-auto left-auto size-7 justify-center p-0 max-md:top-2 max-md:right-2 max-md:size-6',
         !on && !ctx.selecting && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100',
-        className,
       )}
     >
-      <Check className="size-5" strokeWidth={3} aria-hidden="true" />
+      <Check className={row ? 'size-6' : 'size-[18px]'} strokeWidth={on ? 3 : 2} aria-hidden="true" />
     </button>
   )
 }
 
-// ---------------------------------------------------------------- folder card
+/** The ⋯ button sits bottom right of a tile and shows on hover or focus. */
+const TILE_MORE = 'absolute right-2 bottom-2 z-10 opacity-0 transition-opacity duration-150 ease-out group-focus-within:opacity-100 group-hover:opacity-100'
+
+// ---------------------------------------------------------------- folder tile
 
 export function FolderCard({ folder, ctx }: { folder: LibFolder; ctx: ItemCtx }) {
   const kids = getIndex().children.get(folder.id)
@@ -205,72 +223,61 @@ export function FolderCard({ folder, ctx }: { folder: LibFolder; ctx: ItemCtx })
   return (
     <WithContextMenu item={item} ctx={ctx}>
       <div
-        className={cn('group relative flex items-center gap-3 rounded-control border bg-surface px-4 py-3.5', on ? 'border-mint bg-mint-deep' : 'border-border', drop.over && 'border-mint bg-mint-deep ring-2 ring-mint')}
+        className={cn(
+          'v-folder v-glass group relative outline-0',
+          TILE_RING,
+          ctx.phone && 'h-[104px] w-[148px] shrink-0 rounded-tile px-4 py-3.5',
+          on && TILE_ON,
+          drop.over && 'bg-gold-wash outline-2',
+        )}
         draggable={!ctx.phone}
         onDragStart={(e) => startDrag(e, folder.id, 'folder', ctx)}
         {...drop.props}
         {...press.handlers}
         data-item={folder.id}
       >
-        <FolderIcon className="size-7 shrink-0 fill-mint-deep text-mint" aria-hidden="true" />
+        <span className="v-folder-top pointer-events-none">
+          <KindIcon kind="folder" size={ctx.phone ? 30 : 34} />
+          <span className={cn('v-folder-count transition-opacity duration-150', drop.over ? 'text-gold' : ctx.selecting ? 'opacity-0' : 'group-focus-within:opacity-0 group-hover:opacity-0')}>
+            {drop.over ? `Move ${drop.count}` : n}
+          </span>
+        </span>
+        <span className="v-folder-name pointer-events-none">{folder.name}</span>
         {ctx.selecting ? (
           <button
             type="button"
             data-main
-            className="absolute inset-0 rounded-control"
+            className="absolute inset-0 rounded-[inherit] outline-0"
             aria-label={`${on ? 'Unselect' : 'Select'} folder ${folder.name}`}
             onClick={(e) => ctx.toggle(folder.id, e)}
           />
         ) : (
-          <Link data-main to="/f/$folderId" params={{ folderId: folder.id }} className="absolute inset-0 rounded-control" aria-label={`Open folder ${folder.name}`} onClick={(e) => press.fired.current && e.preventDefault()} />
+          <Link
+            data-main
+            to="/f/$folderId"
+            params={{ folderId: folder.id }}
+            className="absolute inset-0 rounded-[inherit] outline-0"
+            aria-label={`Open folder ${folder.name}`}
+            onClick={(e) => press.fired.current && e.preventDefault()}
+          />
         )}
-        <span className="pointer-events-none flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-semibold">{folder.name}</span>
-          <span className="text-small text-muted">{drop.over ? `Move ${drop.count} ${drop.count === 1 ? 'item' : 'items'} here` : n === 0 ? 'Empty' : `${n} ${n === 1 ? 'item' : 'items'}`}</span>
-        </span>
-        <span className="relative z-10 flex items-center gap-1">
-          <SelectBox id={folder.id} name={folder.name} ctx={ctx} className="size-7" />
-          {ctx.selecting ? null : <MoreInline item={item} ctx={ctx} label={folder.name} />}
-        </span>
+        <SelectDot id={folder.id} name={folder.name} ctx={ctx} />
+        {ctx.selecting ? null : <MoreButton item={item} ctx={ctx} label={folder.name} className={TILE_MORE} />}
       </div>
     </WithContextMenu>
   )
 }
 
-function MoreInline({ item, ctx, label }: { item: Item; ctx: ItemCtx; label: string }) {
-  const btn = (
-    <IconButton aria-label={`More for ${label}`} tip="More" className="size-9 text-text-2" onClick={ctx.phone ? () => openDialog({ type: 'actions', item }) : undefined}>
-      <MoreHorizontal className="size-5" aria-hidden="true" />
-    </IconButton>
-  )
-  return ctx.phone ? btn : <Menu trigger={btn} items={menuEntries(item, ctx.siblings)} label={`Actions for ${label}`} />
-}
+// ---------------------------------------------------------------- file tile (grid)
 
-// ---------------------------------------------------------------- file card (grid)
-
-function Badge({ file }: { file: LibFile }) {
-  if (file.kind === 'video')
-    return (
-      <FileBadge>
-        <Play className="size-3 fill-current" aria-hidden="true" />
-        {file.dur ? clock(file.dur) : 'Video'}
-      </FileBadge>
-    )
-  if (file.kind === 'music')
-    return (
-      <FileBadge>
-        <Music className="size-3" aria-hidden="true" />
-        {file.dur ? clock(file.dur) : 'Music'}
-      </FileBadge>
-    )
-  return <FileBadge>{file.ext ? file.ext.toUpperCase() : file.kind === 'other' ? 'FILE' : file.kind.toUpperCase()}</FileBadge>
-}
-
+/** A file as a square tile: a picture carries no text, any other file shows its icon and its name (docs/mockup/obsidian Main). */
 export function FileCard({ file, ctx }: { file: LibFile; ctx: ItemCtx }) {
   const thumb = useThumbUrl(file)
   const on = ctx.selected.has(file.id)
+  const shown = useDetails((s) => s.fileId === file.id)
   const item: Item = { kind: 'file', file }
   const press = useLongPress(() => ctx.toggle(file.id), ctx.phone)
+  const picture = drawsPicture(file)
   const activate = (e: React.MouseEvent) => {
     if (press.fired.current) return
     if (ctx.selecting || e.shiftKey || e.metaKey || e.ctrlKey) ctx.toggle(file.id, e)
@@ -279,121 +286,180 @@ export function FileCard({ file, ctx }: { file: LibFile; ctx: ItemCtx }) {
   return (
     <WithContextMenu item={item} ctx={ctx}>
       <div
-        className={cn('group relative flex flex-col overflow-hidden rounded-control border bg-surface', on ? 'border-mint ring-2 ring-mint' : 'border-border')}
+        className={cn('v-tile group outline-0', picture ? 'bg-track' : 'v-tile--file', TILE_RING, (on || shown) && TILE_ON)}
         draggable={!ctx.phone}
         onDragStart={(e) => startDrag(e, file.id, 'file', ctx)}
         data-item={file.id}
         {...press.handlers}
       >
-        <div className="relative block aspect-[4/3] w-full overflow-hidden bg-raise">
-          {thumb ? (
-            <img src={thumb} alt="" loading="lazy" draggable={false} className="size-full object-cover" />
-          ) : (
-            <FileTile kind={file.kind} ext={file.ext} size="fill" />
-          )}
-          <span className="absolute bottom-2 left-2 flex gap-1">
-            <Badge file={file} />
-            {file.smaller ? <FileBadge>Made smaller</FileBadge> : null}
-          </span>
-        </div>
-        {/* The whole card opens the file (picture, name and size); the checkbox and the ⋯ menu sit above it. */}
-        <button type="button" data-main onClick={activate} aria-label={`${ctx.selecting ? 'Select' : 'Open'} ${file.name}`} className="absolute inset-0 rounded-control text-left" />
-        <span className="absolute top-2 left-2 z-10">
-          <SelectBox id={file.id} name={file.name} ctx={ctx} />
-        </span>
-        {ctx.selecting ? null : (
-          <span className="absolute top-2 right-2 z-10 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
-            <MoreButton item={item} ctx={ctx} label={file.name} />
-          </span>
+        {picture ? (
+          <>
+            {thumb ? (
+              <img src={thumb} alt="" loading="lazy" draggable={false} className="absolute inset-0 size-full object-cover" />
+            ) : (
+              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-text-muted">
+                <KindIcon kind={file.kind} size={44} />
+              </span>
+            )}
+            {file.kind === 'video' ? (
+              <span className="v-badge pointer-events-none">
+                <Play className="size-3.5 fill-current" aria-hidden="true" />
+                {file.dur ? clock(file.dur) : 'Video'}
+              </span>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <KindIcon kind={file.kind} size={44} />
+            <HighlightedName name={splitName(file.name).base} query={ctx.query} className="v-tile-name pointer-events-none" />
+          </>
         )}
-        <div className="pointer-events-none flex min-w-0 flex-col gap-0.5 px-3 pt-2.5 pb-3">
-          <HighlightedName name={file.name} query={ctx.query} className="truncate text-[0.9375rem] font-semibold" />
-          <span className="text-small text-muted">{metaLine(file)}</span>
-        </div>
+        <HoverTip
+          disabled={ctx.phone}
+          side="bottom"
+          content={
+            <span className="flex flex-col gap-0.5">
+              <span>{file.name}</span>
+              <span className="text-text-muted">{metaLine(file)}</span>
+            </span>
+          }
+        >
+          <button type="button" data-main onClick={activate} aria-label={`${ctx.selecting ? 'Select' : 'Open'} ${file.name}`} className="absolute inset-0 rounded-[inherit] outline-0" />
+        </HoverTip>
+        <SelectDot id={file.id} name={file.name} ctx={ctx} />
+        {ctx.selecting ? null : <MoreButton item={item} ctx={ctx} label={file.name} className={TILE_MORE} />}
       </div>
     </WithContextMenu>
   )
 }
 
+/** The name with the part that was searched for in full colour and the rest quiet (plain when nothing was searched). */
 export function HighlightedName({ name, query, className }: { name: string; query?: string; className?: string }) {
   const [a, m, b] = splitMatch(name, query ?? '')
   return (
     <span className={className} title={name}>
-      {a}
-      {m ? <mark className="rounded-sm bg-transparent font-bold text-mint">{m}</mark> : null}
-      {b}
+      {m ? (
+        <>
+          <span className="text-text-muted">{a}</span>
+          <b className="font-semibold text-text">{m}</b>
+          <span className="text-text-muted">{b}</span>
+        </>
+      ) : (
+        name
+      )}
     </span>
   )
 }
 
 // ---------------------------------------------------------------- list rows
 
+/** The picture of a file as a 44 px chip: its thumbnail, or the icon of its kind. */
+export function FileChip({ file, className }: { file: LibFile; className?: string }) {
+  const thumb = useThumbUrl(file)
+  return thumb && drawsPicture(file) ? (
+    <img src={thumb} alt="" draggable={false} className={cn('size-11 shrink-0 rounded-chip border border-hairline-strong object-cover', className)} />
+  ) : (
+    <span aria-hidden="true" className={cn('v-chip', className)}>
+      <KindIcon kind={file.kind} />
+    </span>
+  )
+}
+
+const ROW = 'v-row group relative grid-cols-[44px_minmax(0,1fr)_auto] gap-3 px-2.5 outline-gold -outline-offset-2 has-[[data-main]:focus-visible]:outline-2 md:gap-4'
+const ROW_COLS = 'md:grid-cols-[44px_minmax(0,1fr)_72px_88px_36px]'
+const ROW_COLS_FOUND = 'md:grid-cols-[44px_minmax(0,1fr)_minmax(0,320px)_88px_36px]'
+
+function PathText({ text, className }: { text: string; className?: string }) {
+  return (
+    <span className={cn('v-row-meta v-clip flex items-center gap-2', className)}>
+      <FolderIcon className="size-[18px] shrink-0" aria-hidden="true" />
+      <span className="v-clip">{text}</span>
+    </span>
+  )
+}
+
 export function FolderRow({ folder, ctx, pathText }: { folder: LibFolder; ctx: ItemCtx; pathText?: string }) {
   const item: Item = { kind: 'folder', folder }
   const on = ctx.selected.has(folder.id)
   const drop = useMoveDrop(folder.id, folder.name)
+  const kids = getIndex().children.get(folder.id)
+  const n = (kids?.files.length ?? 0) + (kids?.folders.length ?? 0)
   return (
     <WithContextMenu item={item} ctx={ctx}>
       <div
-        className={cn('group relative flex min-h-14 items-center gap-3 px-3 py-1.5', on ? 'bg-mint-deep' : 'hover:bg-white/5', drop.over && 'bg-mint-deep ring-2 ring-inset ring-mint')}
+        className={cn(ROW, pathText ? ROW_COLS_FOUND : ROW_COLS, on && 'bg-glass-active', drop.over && 'bg-gold-wash outline-2 outline-gold')}
         draggable={!ctx.phone}
         onDragStart={(e) => startDrag(e, folder.id, 'folder', ctx)}
         {...drop.props}
         data-item={folder.id}
       >
-        <span className="relative z-10"><SelectBox id={folder.id} name={folder.name} ctx={ctx} className="size-7" /></span>
-        <FolderIcon className="size-6 shrink-0 fill-mint-deep text-mint" aria-hidden="true" />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Link data-main to="/f/$folderId" params={{ folderId: folder.id }} className="min-w-0 truncate font-semibold no-underline text-text after:absolute after:inset-0 after:content-['']" onClick={(e) => ctx.selecting && (e.preventDefault(), ctx.toggle(folder.id, e))}>
+        <span className="v-chip v-chip--gold relative">
+          <KindIcon kind="folder" />
+          <SelectDot id={folder.id} name={folder.name} ctx={ctx} row />
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <Link
+            data-main
+            to="/f/$folderId"
+            params={{ folderId: folder.id }}
+            className="v-row-name text-text no-underline outline-0 after:absolute after:inset-0 after:content-['']"
+            aria-label={`Open folder ${folder.name}`}
+            onClick={(e) => ctx.selecting && (e.preventDefault(), ctx.toggle(folder.id, e))}
+          >
             <HighlightedName name={folder.name} query={ctx.query} />
           </Link>
-          {pathText ? <span className="truncate text-small text-muted md:hidden">{pathText}</span> : null}
-        </div>
-        {pathText ? <span className="hidden min-w-0 max-w-[14rem] truncate text-small text-muted md:block">{pathText}</span> : null}
-        <span className="relative z-10"><MoreInline item={item} ctx={ctx} label={folder.name} /></span>
+          {pathText ? <PathText text={pathText} className="md:hidden" /> : null}
+        </span>
+        {pathText ? <PathText text={pathText} className="hidden md:flex" /> : <span className="v-row-meta hidden md:block" />}
+        <span className="v-row-meta text-right">{n}</span>
+        <span className="relative z-10 hidden md:block">
+          <MoreButton item={item} ctx={ctx} label={folder.name} row className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100" />
+        </span>
       </div>
     </WithContextMenu>
   )
 }
 
 export function FileRow({ file, ctx, pathText }: { file: LibFile; ctx: ItemCtx; pathText?: string }) {
-  const thumb = useThumbUrl(file)
   const on = ctx.selected.has(file.id)
+  const shown = useDetails((s) => s.fileId === file.id)
   const item: Item = { kind: 'file', file }
   const press = useLongPress(() => ctx.toggle(file.id), ctx.phone)
   return (
     <WithContextMenu item={item} ctx={ctx}>
       <div
-        className={cn('group relative flex min-h-14 items-center gap-3 px-3 py-1.5', on ? 'bg-mint-deep' : 'hover:bg-white/5')}
+        className={cn(ROW, pathText ? ROW_COLS_FOUND : ROW_COLS, (on || shown) && 'bg-glass-active')}
         draggable={!ctx.phone}
         onDragStart={(e) => startDrag(e, file.id, 'file', ctx)}
         data-item={file.id}
         {...press.handlers}
       >
-        <span className="relative z-10"><SelectBox id={file.id} name={file.name} ctx={ctx} className="size-7" /></span>
-        <button
-          type="button"
-          data-main
-          className="flex min-w-0 flex-1 items-center gap-3 text-left after:absolute after:inset-0 after:content-['']"
-          aria-label={`${ctx.selecting ? 'Select' : 'Open'} ${file.name}`}
-          onClick={(e) => {
-            if (press.fired.current) return
-            if (ctx.selecting || e.shiftKey || e.metaKey || e.ctrlKey) ctx.toggle(file.id, e)
-            else openFile(file, ctx.siblings)
-          }}
-        >
-          {thumb ? <img src={thumb} alt="" className="size-9 shrink-0 rounded-sm object-cover" /> : <FileTile kind={file.kind} ext={file.ext} size="sm" />}
-          <span className="flex min-w-0 flex-col">
-            <HighlightedName name={file.name} query={ctx.query} className="truncate font-semibold" />
-            {pathText ? <span className="truncate text-small text-muted md:hidden">{pathText}</span> : <span className="text-small text-muted md:hidden">{formatBytes(file.size)}</span>}
-          </span>
-        </button>
-        {pathText ? <span className="hidden min-w-0 max-w-[14rem] truncate text-small text-muted md:block">{pathText}</span> : null}
-        <span className="hidden w-24 shrink-0 text-right text-small tabular-nums text-text-2 md:block">{formatBytes(file.size)}</span>
-        <span className="hidden w-24 shrink-0 text-right text-small tabular-nums text-muted md:block">{formatDate(file.created)}</span>
-        <span className="relative z-10"><MoreInline item={item} ctx={ctx} label={file.name} /></span>
+        <span className="relative flex">
+          <FileChip file={file} />
+          <SelectDot id={file.id} name={file.name} ctx={ctx} row />
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <button
+            type="button"
+            data-main
+            className="v-row-name text-left outline-0 after:absolute after:inset-0 after:content-['']"
+            aria-label={`${ctx.selecting ? 'Select' : 'Open'} ${file.name}`}
+            onClick={(e) => {
+              if (press.fired.current) return
+              if (ctx.selecting || e.shiftKey || e.metaKey || e.ctrlKey) ctx.toggle(file.id, e)
+              else openFile(file, ctx.siblings)
+            }}
+          >
+            <HighlightedName name={file.name} query={ctx.query} />
+          </button>
+          {pathText ? <PathText text={pathText} className="md:hidden" /> : null}
+        </span>
+        {pathText ? <PathText text={pathText} className="hidden md:flex" /> : <span className="v-row-meta hidden md:block">{formatDate(file.taken ?? file.created)}</span>}
+        <span className="v-row-meta text-right">{formatBytes(file.size)}</span>
+        <span className="relative z-10 hidden md:block">
+          <MoreButton item={item} ctx={ctx} label={file.name} row className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100" />
+        </span>
       </div>
     </WithContextMenu>
   )
 }
-

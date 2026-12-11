@@ -19,70 +19,68 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number {
   return w
 }
 
-/**
- * A grid (or, with minWidth 0, a single-column list) of items. Small sets are a plain CSS grid; big ones are
- * virtualised against the page's scroll container (#content) so 100 000 photos stay smooth.
- */
-export function ItemGrid<T>({
-  items,
-  keyOf,
-  render,
-  minWidth,
-  gap = 14,
-  className,
-  label,
-}: {
+interface GridProps<T> {
   items: T[]
   keyOf: (t: T) => string
   render: (t: T) => ReactNode
-  /** Smallest card width in px; 0 draws a list */
+  /** Smallest cell width in px; 0 draws a list (one column) */
   minWidth: number
+  /** Space between cells, px (16 for tiles, 4 for list rows) */
   gap?: number
+  /** Height of a row in px; "square" makes every cell as tall as it is wide */
+  rowHeight: number | 'square'
   className?: string
   label: string
-}) {
-  const virtual = items.length > VIRTUAL_FROM && typeof ResizeObserver !== 'undefined'
-  if (!virtual) {
-    return (
-      <div
-        role="list"
-        aria-label={label}
-        className={cn(minWidth === 0 && 'overflow-hidden rounded-control border border-border bg-surface [&>*+*]:border-t [&>*+*]:border-border', className)}
-        style={minWidth ? { display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${minWidth}px, 1fr))`, gap } : undefined}
-      >
-        {items.map((t) => (
-          <div role="listitem" key={keyOf(t)} className="min-w-0">
-            {render(t)}
-          </div>
-        ))}
-      </div>
-    )
-  }
-  return <VirtualItems items={items} keyOf={keyOf} render={render} minWidth={minWidth} gap={gap} className={className} label={label} />
+  /** The element that scrolls, for the virtual window (the page's scroll area) */
+  scroller: HTMLElement | null
 }
 
-function VirtualItems<T>({ items, keyOf, render, minWidth, gap = 14, className, label }: Parameters<typeof ItemGrid<T>>[0]) {
+/**
+ * A grid (or, with minWidth 0, a single-column list) of items. Small sets are a plain CSS grid; big ones are
+ * virtualised against the scroll area so 100 000 photos stay smooth.
+ */
+export function ItemGrid<T>(props: GridProps<T>) {
+  const { items, keyOf, render, minWidth, gap = 16, className, label, scroller } = props
+  const virtual = items.length > VIRTUAL_FROM && typeof ResizeObserver !== 'undefined' && scroller !== null
+  if (virtual) return <VirtualItems {...props} gap={gap} scroller={scroller} />
+  return (
+    <div
+      role="list"
+      aria-label={label}
+      className={cn(minWidth === 0 && 'flex flex-col', className)}
+      style={minWidth ? { display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${minWidth}px, 1fr))`, gap } : { gap }}
+    >
+      {items.map((t) => (
+        <div role="listitem" key={keyOf(t)} className="min-w-0">
+          {render(t)}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function VirtualItems<T>({ items, keyOf, render, minWidth, gap, rowHeight, className, label, scroller }: GridProps<T> & { gap: number; scroller: HTMLElement }) {
   const host = useRef<HTMLDivElement>(null)
   const width = useWidth(host)
   const cols = minWidth === 0 ? 1 : Math.max(1, Math.floor((width + gap) / (minWidth + gap)))
   const rows = Math.ceil(items.length / cols)
   const [margin, setMargin] = useState(0)
   useEffect(() => {
-    const scroller = document.getElementById('content')
     const el = host.current
-    if (!el || !scroller) return
+    if (!el) return
     setMargin(el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop)
-  }, [width])
+  }, [width, scroller])
+  const estimate = rowHeight === 'square' ? Math.round((width - gap * (cols - 1)) / cols) : rowHeight
   const v = useVirtualizer({
     count: rows,
-    getScrollElement: () => document.getElementById('content'),
-    estimateSize: () => (minWidth === 0 ? 56 : Math.round(minWidth * 0.75) + 70),
+    getScrollElement: () => scroller,
+    estimateSize: () => Math.max(estimate, 40),
     overscan: 4,
     scrollMargin: margin,
     gap,
   })
   return (
-    <div ref={host} role="list" aria-label={label} className={cn('relative', minWidth === 0 && 'rounded-control border border-border bg-surface', className)} style={{ height: v.getTotalSize() }}>
+    <div ref={host} role="list" aria-label={label} className={cn('relative', className)} style={{ height: v.getTotalSize() }}>
       {v.getVirtualItems().map((row) => (
         <div
           key={row.key}
