@@ -63,15 +63,12 @@ afterEach(cleanup)
 describe('CompressDialog: the question', () => {
   it('summarises the batch and recommends High', async () => {
     render(<CompressDialog entries={[...photos(24), ...videos]} onResult={() => undefined} target="Summer 2026" />)
-    expect(await screen.findByRole('heading', { name: 'Make smaller' })).toBeTruthy()
-    expect(screen.getByText(/24 photos · 2 videos · 2\.6 GB/)).toBeTruthy()
-    expect(screen.getByText(/going to Summer 2026/)).toBeTruthy()
-    const high = screen.getByRole('radio', { name: /High \(recommended\)/ })
+    expect(await screen.findByRole('heading', { name: 'Make smaller?' })).toBeTruthy()
+    expect(screen.getByText('24 photos · 2 videos · going to Summer 2026')).toBeTruthy()
+    const high = screen.getByRole('radio', { name: /High.*Recommended/ })
     expect(high.getAttribute('aria-checked')).toBe('true')
-    // totals for the whole batch at each level
-    expect(screen.getAllByText(/96 MB → 41 MB/).length).toBeGreaterThan(0)
-    expect(screen.getByText(/96 MB → 27 MB/)).toBeTruthy()
-    expect(screen.getByText(/96 MB → 17 MB/)).toBeTruthy()
+    // the size of the whole batch at each level
+    for (const size of ['96 MB', '41 MB', '27 MB', '17 MB']) expect(screen.getAllByText(size).length).toBeGreaterThan(0)
   })
 
   it('keeps the explanations behind an (i) button instead of in the view', async () => {
@@ -87,9 +84,25 @@ describe('CompressDialog: the question', () => {
   it('shows before and after for the selected photo, and the no-gain note', async () => {
     render(<CompressDialog entries={photos(3)} onResult={() => undefined} />)
     expect(await screen.findByTestId('photo-compare')).toBeTruthy()
-    expect(screen.getByTestId('photo-compare').textContent).toMatch(/Original 4 MB · 4032×3024 \| High 1\.6 MB · 3840×2880/)
+    expect(screen.getByTestId('photo-compare').textContent).toBe('Original · 4 MB | High · 1.6 MB')
     const strip = screen.getByRole('list', { name: 'Photos' })
     expect(strip.textContent).toContain('No real gain, keeping the original')
+  })
+
+  it('a photo that would not get smaller shows both sizes instead of the comparison', async () => {
+    const user = userEvent.setup()
+    render(<CompressDialog entries={photos(3)} onResult={() => undefined} />)
+    const strip = await screen.findByRole('list', { name: 'Photos' })
+    await user.click(strip.querySelectorAll('button')[1]!)
+    expect(screen.queryByTestId('photo-compare')).toBeNull()
+    expect(screen.getByText('Smaller copy')).toBeTruthy()
+    expect(screen.getAllByText('No real gain, keeping the original').length).toBeGreaterThan(0)
+  })
+
+  it('says that an iPhone photo becomes a JPEG', async () => {
+    const entries = [{ file: sized('IMG_4822.heic', 3 * MB), path: [] }]
+    render(<CompressDialog entries={entries} onResult={() => undefined} />)
+    expect(await screen.findByText('iPhone photos become JPEG when made smaller')).toBeTruthy()
   })
 
   it('moves between the files with the arrow keys', async () => {
@@ -113,7 +126,7 @@ describe('CompressDialog: the question', () => {
     const user = userEvent.setup()
     render(<CompressDialog entries={entries} onResult={onResult} />)
     await user.click(await screen.findByRole('radio', { name: /Medium/ }))
-    await user.click(screen.getByRole('button', { name: 'Make smaller and add' }))
+    await user.click(screen.getByRole('button', { name: 'Make smaller' }))
     await waitFor(() => expect(onResult).toHaveBeenCalledTimes(1))
     expect(state.applyChoice).toHaveBeenCalledWith(entries, { photo: 'medium', video: '1080', remember: false }, expect.any(AbortSignal))
     expect(onResult.mock.calls[0]?.[0]).toEqual(entries.map((e) => ({ ...e, smaller: true })))
@@ -143,7 +156,7 @@ describe('CompressDialog: the question', () => {
     const user = userEvent.setup()
     render(<CompressDialog entries={photos(1)} onResult={() => undefined} />)
     await user.click(await screen.findByRole('checkbox', { name: /Remember my choice/ }))
-    await user.click(screen.getByRole('button', { name: 'Make smaller and add' }))
+    await user.click(screen.getByRole('button', { name: 'Make smaller' }))
     await waitFor(() => expect(usePrefs.getState().smaller).toBe('smaller'))
   })
 
@@ -151,7 +164,7 @@ describe('CompressDialog: the question', () => {
     const onResult = vi.fn()
     const user = userEvent.setup()
     render(<CompressDialog entries={photos(1)} onResult={onResult} />)
-    await screen.findByRole('heading', { name: 'Make smaller' })
+    await screen.findByRole('heading', { name: 'Make smaller?' })
     await user.keyboard('{Escape}')
     await waitFor(() => expect(onResult).toHaveBeenCalledWith(null))
     expect(state.applyChoice).not.toHaveBeenCalled()
@@ -171,11 +184,13 @@ describe('CompressDialog: videos', () => {
     render(<CompressDialog entries={[...photos(2), ...videos]} onResult={() => undefined} />)
     await user.click(await screen.findByRole('radio', { name: /Videos 2/ }))
     expect(await screen.findByTestId('video-compare')).toBeTruthy()
-    expect(screen.getByText(/Boat trip\.mov · 5:48 · 3840×2160/)).toBeTruthy()
-    expect(screen.getByText(/Sample 2:51 – 2:56/)).toBeTruthy()
-    expect(screen.getByRole('radio', { name: /1080p \(recommended\)/ }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByText('Boat trip.mov')).toBeTruthy()
+    expect(screen.getByText(/5:48 · 3840×2160 · 2\.1 GB/)).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /1080p.*Recommended/ }).getAttribute('aria-checked')).toBe('true')
     expect(screen.getByText(/≈ 380 MB/)).toBeTruthy() // 1080p, from the sample
-    expect(screen.getByText(/About 3 minutes on this device/)).toBeTruthy()
+    // the sample range and the time it takes are details, on hover
+    await user.hover(screen.getByText('5-second sample from the middle'))
+    expect(await screen.findByText(/Sample 2:51 – 2:56 · About 3 minutes on this device/)).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'About smaller videos' }))
     expect(await screen.findByText(/Sound and date are kept/)).toBeTruthy()
   })
@@ -204,8 +219,8 @@ describe('CompressDialog: working', () => {
     )
     const user = userEvent.setup()
     render(<CompressDialog entries={entries} onResult={onResult} />)
-    await user.click(await screen.findByRole('button', { name: 'Make smaller and add' }))
-    expect(await screen.findByRole('heading', { name: 'Making them smaller' })).toBeTruthy()
+    await user.click(await screen.findByRole('button', { name: 'Make smaller' }))
+    expect(await screen.findByRole('heading', { name: 'Making smaller' })).toBeTruthy()
     expect(screen.getByText(/0 of 2 done\. Nothing leaves this device yet\./)).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Keep originals instead' }))
     await waitFor(() => expect(onResult).toHaveBeenCalledWith(entries))
@@ -218,7 +233,7 @@ describe('CompressDialog: working', () => {
     render(<CompressDialog entries={entries} auto onResult={onResult} />)
     await waitFor(() => expect(onResult).toHaveBeenCalledTimes(1))
     expect(state.applyChoice).toHaveBeenCalledWith(entries, { photo: 'high', video: '1080', remember: false }, expect.any(AbortSignal))
-    expect(screen.queryByRole('heading', { name: 'Make smaller' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Make smaller?' })).toBeNull()
   })
 
   it('falls back to the originals when something unexpected goes wrong', async () => {

@@ -31,17 +31,22 @@ const item = (over: Partial<UploadItem> = {}): UploadItem => ({
 afterEach(cleanup)
 
 describe('an adding row', () => {
-  test('shows the stage in words, a big percentage and a Cancel button', () => {
+  test('shows the stage and the percentage in one line, a bar, and a Cancel button', () => {
     render(<ul><UploadRow item={item()} paused={false} /></ul>)
-    expect(screen.getByText('Locking and sending')).toBeTruthy()
-    expect(screen.getByText('25 %')).toBeTruthy()
+    expect(screen.getByText('Locking and sending · 25 %')).toBeTruthy()
+    expect(screen.getByRole('progressbar', { name: /Screencast\.mp4/ }).getAttribute('aria-valuenow')).toBe('25')
     expect(screen.getByRole('button', { name: 'Cancel Screencast.mp4' })).toBeTruthy()
-    expect(screen.getByRole('img', { name: /Step 2 of 3: Locking and sending/ })).toBeTruthy()
   })
 
-  test('a file that was made smaller has a fourth step', () => {
-    render(<ul><UploadRow item={item({ smaller: true })} paused={false} /></ul>)
-    expect(screen.getByRole('img', { name: /Step 3 of 4: Locking and sending/ })).toBeTruthy()
+  test('a file that is done only has its state icon: no Cancel', () => {
+    render(<ul><UploadRow item={item({ state: 'done', sent: 10_000 })} paused={false} /></ul>)
+    expect(screen.getByText('Done')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Cancel/ })).toBeNull()
+  })
+
+  test('a file that continues says how much was already sent', () => {
+    render(<ul><UploadRow item={item({ continued: true, message: 'Continuing · 48 % already sent' })} paused={false} /></ul>)
+    expect(screen.getByText('Continuing · 48 % already sent')).toBeTruthy()
   })
 
   test('no progress for 30 s: "Still working…" and a plain sentence; not while paused', () => {
@@ -55,10 +60,12 @@ describe('an adding row', () => {
 
   test('the words the rest of the app and the tests rely on', () => {
     const { rerender } = render(<ul><UploadRow item={item({ state: 'paused' })} paused={false} /></ul>)
-    expect(screen.getByText('Paused: no connection')).toBeTruthy()
+    // the row says "Paused"; the reason is read out, and the panel's banner says it in full
+    expect(screen.getByText('Paused')).toBeTruthy()
+    expect(screen.getByRole('listitem').textContent).toContain('Paused: no connection')
     rerender(<ul><UploadRow item={item({ state: 'checking', checked: 0.27 })} paused={false} /></ul>)
     expect(screen.getByText('Checking')).toBeTruthy()
-    expect(screen.getByText('27 %')).toBeTruthy()
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('27')
     rerender(<ul><UploadRow item={item({ state: 'ready' })} paused={false} /></ul>)
     expect(screen.getByText('Waiting')).toBeTruthy()
   })

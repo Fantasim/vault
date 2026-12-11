@@ -1,13 +1,15 @@
 import { Link } from '@tanstack/react-router'
-import { Check, ChevronDown, Lock, Pause, Play, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Folder, Info, Pause, Play, TriangleAlert, WifiOff, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Banner, Button, Help, IconButton, Tip } from '@/components/ui'
+import { Banner, Button, HoverTip, IconButton, Ring, ScrollArea } from '@/components/ui'
+import { cn } from '@/components/ui/cn'
 import { formatBytes } from '@/components/format'
 import { messageForCode } from '@/lib/api'
-import { clearUnfinished, dismissFinished, isBusy, pauseAll, refreshUnfinished, resumeAll } from './engine'
+import { useIsPhone } from '@/features/files/shared'
+import { usePlayerActive } from '@/features/music/store'
+import { cancelItem, clearUnfinished, dismissFinished, isBusy, pauseAll, refreshUnfinished, resumeAll } from './engine'
 import { leavePromptHeld } from './leave'
-import { Ring } from './Ring'
-import { summarize, useUploads, type UploadItem } from './store'
+import { summarize, TERMINAL, useUploads, type BatchSummary, type UploadItem } from './store'
 import { UploadRow } from './UploadRow'
 
 function timeLeft(bytes: number, speed: number): string {
@@ -17,8 +19,16 @@ function timeLeft(bytes: number, speed: number): string {
   return `about ${Math.max(1, Math.round(s / 60))} min left`
 }
 
-/** How long a finished, problem-free panel stays open before it folds into the pill. */
+/** How long a finished, problem-free panel stays open before it folds into the strip. */
 const AUTO_FOLD_MS = 8000
+
+/** Where the panel, the strip and the notice sit: the bottom right of a computer, above the floating dock on a phone (and above the music player when it is up). */
+function slot(player: boolean): string {
+  return cn(
+    'fixed z-40 inset-x-4 md:inset-x-auto md:right-8',
+    player ? 'bottom-[calc(var(--dock-clear)+4.5rem)] md:bottom-[7.75rem]' : 'bottom-[var(--dock-clear)] md:bottom-7',
+  )
+}
 
 export function UploadPanel() {
   const items = useUploads((s) => s.items)
@@ -30,10 +40,12 @@ export function UploadPanel() {
   const setNotice = useUploads((s) => s.setNotice)
   const lastFolder = useUploads((s) => s.lastFolder)
   const unfinished = useUploads((s) => s.unfinished)
+  const phone = useIsPhone()
+  const player = usePlayerActive()
   const sum = useMemo(() => summarize(items), [items])
   const busy = sum.active > 0
 
-  // When everything went well the panel folds itself into the small pill after a few seconds, so it does not sit on top
+  // When everything went well the panel folds itself into the small strip after a few seconds, so it does not sit on top
   // of the files (on a phone it covers half the screen). Not while the pointer or the keyboard is inside it, and never
   // when something needs attention (duplicates, problems, notices).
   const calm = !busy && sum.done > 0 && !notice && sum.duplicates + sum.inBin + sum.tooBig + sum.noSpace + sum.errors + sum.skipped === 0
@@ -61,39 +73,63 @@ export function UploadPanel() {
   if (items.length === 0 && !notice) {
     if (unfinished === 0) return null
     return (
-      <div className="fixed right-4 bottom-24 z-40 w-[min(420px,calc(100vw-2rem))] md:right-8">
-        <Banner tone="info" action={<Button size="sm" variant="secondary" onClick={() => void clearUnfinished()}>Clear</Button>}>
+      <div role="status" className={cn(slot(player), 'v-float flex items-center gap-3 rounded-panel p-4 md:w-[420px]')}>
+        <span aria-hidden="true" className="v-chip">
+          <Info className="size-6" />
+        </span>
+        <p className="t-label min-w-0 flex-1">
           {unfinished} {unfinished === 1 ? 'file was' : 'files were'} only partly sent. Add {unfinished === 1 ? 'it' : 'them'} again to continue, or clear them.
-        </Banner>
+        </p>
+        <Button variant="glass" size="sm" onClick={() => void clearUnfinished()}>
+          Clear
+        </Button>
       </div>
     )
   }
 
   const all = sum.total
-  const head = busy ? `Adding ${all} ${all === 1 ? 'file' : 'files'}` : summaryHead(sum)
-  const left = busy ? timeLeft(sum.bytesTotal - sum.bytesSent, speed) : ''
-  const overall = busy && sum.bytesTotal > 0 ? Math.round((sum.bytesSent / sum.bytesTotal) * 100) : 0
   const finished = all - sum.active
-  const ringTone = busy ? 'mint' : sum.errors + sum.tooBig + sum.noSpace > 0 ? 'danger' : sum.duplicates + sum.inBin + sum.skipped > 0 ? 'amber' : 'mint'
+  const head = busy ? stageHead(items, paused, all) : summaryHead(sum)
+  // The share of everything in this batch, finished files included, so the ring never steps back when a file is done.
+  const grand = sum.bytesTotal + sum.bytesDone
+  const overall = busy && grand > 0 ? Math.round(((sum.bytesSent + sum.bytesDone) / grand) * 100) : 0
+  const left = busy ? timeLeft(sum.bytesTotal - sum.bytesSent, speed) : ''
+  const problem =
+    sum.errors + sum.tooBig + sum.noSpace > 0 || notice?.kind === 'service-full' ? 'danger' : sum.duplicates + sum.inBin + sum.skipped > 0 || notice ? 'warn' : null
+  const offline = !paused && items.some((i) => i.state === 'paused')
+  const where = items[0]?.where.split('›').pop()?.trim() ?? ''
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="fixed right-4 bottom-[10.75rem] z-40 flex min-h-14 items-center gap-3 rounded-full border border-border-strong bg-raise py-1.5 pr-5 pl-2 shadow-float md:right-8 md:bottom-24"
-        aria-label={`${head}. Show details`}
-      >
-        <Ring value={busy ? overall : 100} size={44} tone={ringTone} label={head}>
-          {busy ? <span className="text-small">{overall}</span> : <Check className="size-5 text-mint" strokeWidth={3} aria-hidden="true" />}
-        </Ring>
-        <span className="text-base font-bold">{busy ? `${finished} of ${all}` : head}</span>
-        <span className="text-base text-muted">Show</span>
-      </button>
+      <div className={cn(slot(player), 'v-float flex items-center gap-1 rounded-panel p-2 md:w-[340px]')}>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-icon pr-2 pl-1 text-left"
+          aria-label={`${head}. Show details`}
+        >
+          {busy ? (
+            <Ring value={overall} size={44} label={`${head}, ${overall} %`} />
+          ) : (
+            <DoneDisc problem={problem} size={44} />
+          )}
+          <span className="t-label min-w-0 flex-1 truncate">{head}</span>
+          {busy ? <span className="t-small shrink-0 text-text-muted tabular-nums">{finished} of {all}</span> : null}
+          <ChevronUp className="size-5 shrink-0 text-text-muted" aria-hidden="true" />
+        </button>
+        {busy ? null : (
+          <IconButton variant="quiet" size="phone" aria-label="Close" onClick={() => (dismissFinished(), setNotice(null))}>
+            <X className="size-5" aria-hidden="true" />
+          </IconButton>
+        )}
+      </div>
     )
   }
 
   const shown = items.length > 60 ? [...items].sort((a, b) => rank(a) - rank(b)).slice(0, 60) : items
+  const stop = () => items.filter((i) => !TERMINAL.has(i.state)).forEach((i) => cancelItem(i.id))
+  const pauseLabel = paused ? 'Resume' : 'Pause all'
+  const PauseIcon = paused ? Play : Pause
   return (
     <aside
       aria-label="Adding files"
@@ -101,81 +137,142 @@ export function UploadPanel() {
       onPointerLeave={() => setInside(false)}
       onFocus={() => setInside(true)}
       onBlur={() => setInside(false)}
-      className="fixed inset-x-3 bottom-24 z-40 flex max-h-[min(78vh,44rem)] flex-col gap-4 rounded-panel border border-border-strong bg-raise p-5 shadow-float md:inset-x-auto md:right-8 md:w-[27.5rem]"
+      className={cn(
+        slot(player),
+        'v-float flex flex-col gap-3.5 rounded-sheet p-4 md:w-[420px] md:rounded-panel md:p-5',
+        'h-[min(540px,calc(100dvh-var(--dock-clear)-6rem))] md:h-[min(540px,calc(100dvh-3.5rem))]',
+      )}
     >
-      <div className="flex items-center gap-4">
-        <Ring value={busy ? overall : 100} size={64} tone={ringTone} label={`${head}, ${busy ? `${overall} %` : 'finished'}`}>
-          {busy ? (
-            <span className="text-base">
-              {finished}/{all}
-            </span>
-          ) : (
-            <Check className="size-7 text-mint" strokeWidth={3} aria-hidden="true" />
-          )}
-        </Ring>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-xl leading-tight font-bold" aria-live="polite">
+      <div className="flex flex-none items-center gap-2.5">
+        {busy ? (
+          <Ring
+            value={overall}
+            size={phone ? 48 : 60}
+            label={`${head}, ${overall} %`}
+            amount={
+              <span className="flex flex-col gap-0.5">
+                <span>
+                  {finished} of {all} {all === 1 ? 'file' : 'files'}
+                </span>
+                <span className="text-text-muted tabular-nums">
+                  {formatBytes(sum.bytesSent + sum.bytesDone)} of {formatBytes(grand)}
+                  {speed >= 1024 ? ` · ${formatBytes(speed)}/s` : ''}
+                  {left ? ` · ${left}` : ''}
+                </span>
+                <span className="text-text-muted">Keep this tab open</span>
+              </span>
+            }
+          />
+        ) : (
+          <HoverTip content={formatBytes(sum.bytesDone)} disabled={sum.bytesDone === 0}>
+            <DoneDisc problem={problem} size={52} tabIndex={0} aria-label={`${head}, ${formatBytes(sum.bytesDone)}`} />
+          </HoverTip>
+        )}
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <h2 className="t-body-lg line-clamp-2 font-medium md:font-display md:text-[20px] md:leading-tight" aria-live="polite">
             {head}
           </h2>
-          {busy ? (
-            <p className="text-small text-text-2 tabular-nums">
-              {formatBytes(sum.bytesSent)} of {formatBytes(sum.bytesTotal)}
-              {speed >= 1024 ? ` · ${formatBytes(speed)}/s` : ''}
-              {left ? ` · ${left}` : ''}
-            </p>
-          ) : null}
+          {busy || !where ? null : <span className="t-small truncate text-text-muted">{where}</span>}
         </div>
-        <div className="flex shrink-0 items-center">
-          {busy ? (
-            <Tip label={paused ? 'Resume' : 'Pause all'} side="top">
-              <IconButton aria-label={paused ? 'Resume' : 'Pause all'} onClick={paused ? resumeAll : pauseAll}>
-                {paused ? <Play className="size-5" aria-hidden="true" /> : <Pause className="size-5" aria-hidden="true" />}
-              </IconButton>
-            </Tip>
-          ) : null}
-          <Tip label="Hide" side="top">
-            <IconButton aria-label="Hide" onClick={() => setOpen(false)}>
+        {busy ? (
+          phone ? (
+            <IconButton variant="quiet" size="phone" aria-label="Hide the list" onClick={() => setOpen(false)}>
               <ChevronDown className="size-6" aria-hidden="true" />
             </IconButton>
-          </Tip>
-        </div>
+          ) : (
+            <div className="flex flex-none">
+              <IconButton variant="quiet" size="phone" aria-label={pauseLabel} onClick={paused ? resumeAll : pauseAll} tipSide="top" className="size-10">
+                <PauseIcon className="size-5" aria-hidden="true" />
+              </IconButton>
+              <IconButton variant="quiet" size="phone" aria-label="Hide the list" onClick={() => setOpen(false)} tipSide="top" className="size-10">
+                <ChevronDown className="size-5" aria-hidden="true" />
+              </IconButton>
+              <IconButton variant="quiet" size="phone" aria-label="Cancel all" onClick={stop} tipSide="top" className="size-10">
+                <X className="size-5" aria-hidden="true" />
+              </IconButton>
+            </div>
+          )
+        ) : (
+          <IconButton variant="quiet" size="phone" aria-label="Close" onClick={() => (dismissFinished(), setNotice(null), setOpen(false))} tipSide="top" className="size-10">
+            <X className="size-5" aria-hidden="true" />
+          </IconButton>
+        )}
       </div>
 
       {notice ? (
-        <Banner tone={notice.kind === 'service-full' ? 'error' : 'warn'} action={<Button size="sm" variant="ghost" aria-label="Dismiss" onClick={() => setNotice(null)}><X className="size-4" aria-hidden="true" /></Button>}>
+        <Banner
+          tone={notice.kind === 'service-full' ? 'danger' : 'warn'}
+          className="flex-none"
+          action={
+            <IconButton variant="quiet" size="phone" aria-label="Dismiss" className="-my-2 -mr-2" onClick={() => setNotice(null)}>
+              <X className="size-5" aria-hidden="true" />
+            </IconButton>
+          }
+        >
           {notice.kind === 'service-full' ? messageForCode('service_full') : "Your account is paused: you can't add files right now."}
         </Banner>
       ) : null}
 
-      {items.length ? (
-        <ul className="-mr-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-2" aria-label="Files being added">
-          {shown.map((i) => (
-            <UploadRow key={i.id} item={i} paused={paused} />
-          ))}
-          {items.length > shown.length ? <li className="text-base text-muted">and {items.length - shown.length} more</li> : null}
-        </ul>
+      {offline ? (
+        <Banner tone="warn" icon={<WifiOff className="size-5" aria-hidden="true" />} className="flex-none">
+          <span className="flex flex-col gap-0.5">
+            <b className="font-medium text-warn">Paused: no connection</b>
+            <span className="t-small text-text-muted">Resumes by itself</span>
+          </span>
+        </Banner>
       ) : null}
 
+      <ScrollArea className="min-h-0 flex-1">
+        {items.length ? (
+          <ul className="flex flex-col gap-3.5 pt-0.5 pb-10" aria-label="Files being added">
+            {shown.map((i) => (
+              <UploadRow key={i.id} item={i} paused={paused} />
+            ))}
+            {items.length > shown.length ? <li className="t-small text-text-muted">and {items.length - shown.length} more</li> : null}
+          </ul>
+        ) : null}
+      </ScrollArea>
+
       {busy ? (
-        <div className="flex items-center gap-2 text-base text-text-2">
-          <Lock className="size-5 shrink-0 text-mint" aria-hidden="true" />
-          <span>Keep this tab open</span>
-          <Help label="Why keep this tab open?" side="top">
-            <p>Every file is locked on this device before it leaves, so adding happens here, not on the server.</p>
-            <p>If the tab closes, add the same files again and Vault continues where it stopped.</p>
-          </Help>
-        </div>
-      ) : (
-        <div className="flex items-center justify-between gap-3">
-          <Link to={lastFolder ? '/f/$folderId' : '/'} params={lastFolder ? { folderId: lastFolder } : undefined} className="inline-flex min-h-12 items-center text-base font-semibold text-mint" onClick={() => setOpen(false)}>
-            Show in folder
-          </Link>
-          <Button variant="secondary" onClick={() => (dismissFinished(), setNotice(null), setOpen(false))}>
-            Close
-          </Button>
-        </div>
-      )}
+        phone ? (
+          <div className="flex flex-none gap-1 border-t border-hairline pt-2">
+            <button type="button" className="v-act" aria-label={pauseLabel} onClick={paused ? resumeAll : pauseAll}>
+              <PauseIcon className="size-[22px]" aria-hidden="true" />
+              {paused ? 'Resume' : 'Pause'}
+            </button>
+            <button type="button" className="v-act" aria-label="Cancel all" onClick={stop}>
+              <X className="size-[22px]" aria-hidden="true" />
+              Cancel
+            </button>
+          </div>
+        ) : null
+      ) : sum.done > 0 ? (
+        <Button
+          variant="glass"
+          block
+          className="flex-none"
+          icon={<Folder className="size-5" aria-hidden="true" />}
+          render={<Link to={lastFolder ? '/f/$folderId' : '/'} params={lastFolder ? { folderId: lastFolder } : undefined} onClick={() => setOpen(false)} />}
+        >
+          Show in folder
+        </Button>
+      ) : null}
     </aside>
+  )
+}
+
+/** The round mark of a finished batch: a tick, or a triangle when something did not go through. */
+function DoneDisc({ problem, size, ...rest }: { problem: 'danger' | 'warn' | null; size: number } & React.HTMLAttributes<HTMLSpanElement>) {
+  const Icon = problem ? TriangleAlert : Check
+  return (
+    <span
+      role="img"
+      {...rest}
+      style={{ width: size, height: size }}
+      className={cn('flex flex-none items-center justify-center rounded-full bg-track', problem === 'danger' ? 'text-danger' : problem === 'warn' ? 'text-warn' : 'text-ok')}
+    >
+      <Icon className={size > 48 ? 'size-7' : 'size-6'} aria-hidden="true" />
+    </span>
   )
 }
 
@@ -187,9 +284,20 @@ function rank(i: UploadItem): number {
   return 3
 }
 
-function summaryHead(s: ReturnType<typeof summarize>): string {
+/** What the batch is doing right now, in the words of the stage the files are at. */
+function stageHead(items: UploadItem[], paused: boolean, all: number): string {
+  if (paused) return 'Paused'
+  const at = (...s: UploadItem['state'][]) => items.some((i) => s.includes(i.state))
+  if (at('sending', 'paused', 'ready')) return 'Locking and sending'
+  if (at('smaller')) return 'Making smaller'
+  if (at('checking')) return 'Checking'
+  return `Adding ${all} ${all === 1 ? 'file' : 'files'}`
+}
+
+function summaryHead(s: BatchSummary): string {
+  if (s.total === 0) return "Can't add files"
   const problems = s.duplicates + s.inBin + s.tooBig + s.noSpace + s.errors + s.skipped
-  if (problems === 0 && s.done > 0) return `All ${s.done} ${s.done === 1 ? 'file' : 'files'} added · ${formatBytes(s.bytesDone)}`
+  if (problems === 0 && s.done > 0) return `All ${s.done} ${s.done === 1 ? 'file' : 'files'} added`
   const parts = [`${s.done} added`]
   if (s.duplicates + s.inBin) parts.push(`${s.duplicates + s.inBin} already there`)
   if (s.tooBig) parts.push(`${s.tooBig} too big`)
@@ -198,4 +306,3 @@ function summaryHead(s: ReturnType<typeof summarize>): string {
   if (s.skipped) parts.push(`${s.skipped} left out`)
   return parts.join(' · ')
 }
-
