@@ -1,4 +1,5 @@
 // Pure helpers behind the admin page: space units, invite states, links, "last seen" wording, totals by kind and extension.
+import { formatDate } from '@/components/format'
 import { KIND_LABEL, type Kind } from '@/components/ui/kinds'
 import type { AdminInvite, AdminOverview, AdminUser } from '@/lib/api'
 
@@ -28,6 +29,19 @@ export type InviteState = 'waiting' | 'used' | 'expired'
 export function inviteState(inv: Pick<AdminInvite, 'used_by' | 'used_at' | 'expires_at'>, now = Date.now()): InviteState {
   if (inv.used_by || inv.used_at) return 'used'
   return inv.expires_at <= now ? 'expired' : 'waiting'
+}
+
+/** "Hugo" from the note "For Hugo": the name an invite is for, empty when there is no note. */
+export function whoFor(note: string): string {
+  return note.trim().replace(/^for\s+/i, '')
+}
+
+/** "Waiting · expires 16 Dec", "Used 2 Dec", "Expired 28 Nov": the one line under an invite's name. */
+export function inviteStatus(inv: Pick<AdminInvite, 'used_by' | 'used_at' | 'expires_at'>, now = Date.now()): string {
+  const st = inviteState(inv, now)
+  if (st === 'waiting') return `Waiting · expires ${formatDate(inv.expires_at, now)}`
+  if (st === 'used') return `Used ${inv.used_at ? formatDate(inv.used_at, now) : ''}`.trim()
+  return `Expired ${formatDate(inv.expires_at, now)}`
 }
 
 /** The link the admin sends: the fragment never reaches the server (docs/PROTOCOL.md 6.1). */
@@ -60,6 +74,25 @@ export function formatMoney(amount: number, currency: string): string {
   }
 }
 
+/** A member's share of the price: "< €0.01" instead of a misleading "€0.00" for a few files. */
+export function formatCost(amount: number, currency: string): string {
+  return amount > 0 && amount < 0.005 ? `< ${formatMoney(0.01, currency)}` : formatMoney(amount, currency)
+}
+
+/** "312 of 500 GB": the unit is said once when both sides share it, as in "800 MB of 100 GB" when they do not. */
+export function ofAmount(used: string, total: string): { lead: string; rest: string } {
+  const [uv, uu] = used.split(' ')
+  const [, tu] = total.split(' ')
+  return { lead: uu === tu ? (uv ?? used) : used, rest: `of ${total}` }
+}
+
+/** A member's space at a glance: how full, and whether that deserves a warning (from 90 %) or an alarm (full). */
+export function spaceState(u: Pick<AdminUser, 'quota' | 'used'>): { pct: number; tone: 'neutral' | 'warn' | 'danger' } | null {
+  if (u.quota === null || u.quota <= 0) return null
+  const ratio = u.used / u.quota
+  return { pct: Math.min(100, ratio * 100), tone: ratio >= 1 ? 'danger' : ratio >= 0.9 ? 'warn' : 'neutral' }
+}
+
 export interface KindShare {
   kind: Kind
   label: string
@@ -81,6 +114,33 @@ export function kindShares(users: AdminUser[]): KindShare[] {
   return [...sums.entries()]
     .map(([kind, v]) => ({ kind, label: KIND_LABEL[kind], bytes: v.bytes, files: v.files, share: total > 0 ? v.bytes / total : 0 }))
     .sort((a, b) => b.bytes - a.bytes)
+}
+
+export interface StoredPart {
+  /** 1 violet, 2 warm gold, 4 teal, 5 pink: the data colours; 3 grey is always "everything else" */
+  tone: 1 | 2 | 3 | 4 | 5
+  /** The kind of the icon; the grey part is drawn as a plain document */
+  kind: Kind
+  label: string
+  bytes: number
+  files: number
+  share: number
+}
+
+const PART_TONES = [1, 2, 4, 5] as const
+
+/** The four biggest kinds get a data colour each; every other kind (and "other") is one grey part, last. */
+export function storedParts(users: AdminUser[]): StoredPart[] {
+  const all = kindShares(users).filter((k) => k.bytes > 0)
+  const named = all.filter((k) => k.kind !== 'other').slice(0, PART_TONES.length)
+  const rest = all.filter((k) => !named.includes(k))
+  const parts: StoredPart[] = named.map((k, i) => ({ tone: PART_TONES[i]!, kind: k.kind, label: k.label, bytes: k.bytes, files: k.files, share: k.share }))
+  if (rest.length > 0) {
+    const bytes = rest.reduce((n, k) => n + k.bytes, 0)
+    const total = all.reduce((n, k) => n + k.bytes, 0)
+    parts.push({ tone: 3, kind: 'other', label: 'Other', bytes, files: rest.reduce((n, k) => n + k.files, 0), share: total > 0 ? bytes / total : 0 })
+  }
+  return parts
 }
 
 export interface ExtRow {
@@ -141,37 +201,7 @@ export function hitRate(c: { hits: number; misses: number }): number | null {
   return n === 0 ? null : c.hits / n
 }
 
-/** "Storage Box BX21" for a Hetzner box; anything else ("Server disk") is used as it is. */
-export function boxLabel(o: Pick<AdminOverview, 'box'>): string {
-  return /^BX\d+$/i.test(o.box.kind) ? `Storage Box ${o.box.kind}` : o.box.kind
-}
-
 /** True when files sit on a Hetzner box (snapshots, nightly copy "to the box" and box sizes make sense). */
 export function isBox(o: Pick<AdminOverview, 'box'>): boolean {
   return /^BX\d+$/i.test(o.box.kind)
-}
-
-export interface MemberBar {
-  id: number
-  name: string
-  used: number
-  quota: number | null
-  /** 0 to 1 of the member's own space, null when there is no limit */
-  fillOfQuota: number | null
-  share: number
-}
-
-/** Members ranked by what they store, with each one's own space limit, for the "storage by member" chart. */
-export function memberBars(users: AdminUser[]): MemberBar[] {
-  const total = users.reduce((n, u) => n + u.used, 0)
-  return users
-    .map((u) => ({
-      id: u.id,
-      name: u.username,
-      used: u.used,
-      quota: u.quota,
-      fillOfQuota: u.quota ? u.used / u.quota : null,
-      share: total > 0 ? u.used / total : 0,
-    }))
-    .sort((a, b) => b.used - a.used)
 }

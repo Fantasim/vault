@@ -5,16 +5,22 @@ import {
   GB,
   MIN_QUOTA,
   boxUse,
+  formatCost,
   formatMoney,
   formatShare,
   hitRate,
   inviteState,
+  inviteStatus,
   joinLink,
   kindShares,
   lastSeen,
+  ofAmount,
+  spaceState,
   splitBytes,
+  storedParts,
   toBytes,
   topExtensions,
+  whoFor,
 } from './model'
 
 const TB = 1000 * GB
@@ -178,5 +184,60 @@ describe('hitRate', () => {
   it('is hits over reads, and unknown before the first read', () => {
     expect(hitRate({ hits: 87, misses: 13 })).toBeCloseTo(0.87)
     expect(hitRate({ hits: 0, misses: 0 })).toBeNull()
+  })
+})
+
+describe('what the cards write', () => {
+  it('says "< €0.01" for a share too small to count, not "€0.00"', () => {
+    expect(formatCost(0.004, 'EUR')).toBe('< €0.01')
+    expect(formatCost(0, 'EUR')).toBe('€0.00')
+    expect(formatCost(8.9, 'EUR')).toBe('€8.90')
+  })
+  it('says the unit once when both sides share it', () => {
+    expect(ofAmount('312 GB', '500 GB')).toEqual({ lead: '312', rest: 'of 500 GB' })
+    expect(ofAmount('800 MB', '100 GB')).toEqual({ lead: '800 MB', rest: 'of 100 GB' })
+  })
+  it('warns from 90 % and raises the alarm when a space is full', () => {
+    expect(spaceState({ used: 62, quota: 100 })).toEqual({ pct: 62, tone: 'neutral' })
+    expect(spaceState({ used: 94, quota: 100 })?.tone).toBe('warn')
+    expect(spaceState({ used: 100, quota: 100 })?.tone).toBe('danger')
+    expect(spaceState({ used: 120, quota: 100 })?.pct).toBe(100)
+    expect(spaceState({ used: 5, quota: null })).toBeNull()
+  })
+  it('names who an invite is for', () => {
+    expect(whoFor('For Hugo')).toBe('Hugo')
+    expect(whoFor('  for marie ')).toBe('marie')
+    expect(whoFor('Léa')).toBe('Léa')
+    expect(whoFor('')).toBe('')
+  })
+  it('writes the one line under an invite', () => {
+    const now = new Date(2026, 11, 11).getTime()
+    const base = { used_by: null, used_at: null, expires_at: new Date(2026, 11, 16).getTime() }
+    expect(inviteStatus(base, now)).toBe('Waiting · expires 16 Dec')
+    expect(inviteStatus({ ...base, expires_at: new Date(2026, 10, 28).getTime() }, now)).toBe('Expired 28 Nov')
+    expect(inviteStatus({ ...base, used_by: 'u1', used_at: new Date(2026, 11, 2).getTime() }, now)).toBe('Used 2 Dec')
+  })
+})
+
+describe('storedParts', () => {
+  const heavy = user({
+    kinds: [
+      { kind: 'video', files: 1, bytes: 570 },
+      { kind: 'photo', files: 1, bytes: 350 },
+      { kind: 'archive', files: 1, bytes: 50 },
+      { kind: 'music', files: 1, bytes: 20 },
+      { kind: 'pdf', files: 2, bytes: 6 },
+      { kind: 'other', files: 3, bytes: 4 },
+    ],
+  })
+  it('gives the four biggest kinds a data colour and folds the rest into one grey part', () => {
+    const p = storedParts([heavy])
+    expect(p.map((x) => [x.label, x.tone])).toEqual([['Videos', 1], ['Photos', 2], ['Archives', 4], ['Music', 5], ['Other', 3]])
+    expect(p[4]).toMatchObject({ bytes: 10, files: 5 })
+    expect(p.reduce((n, x) => n + x.share, 0)).toBeCloseTo(1)
+  })
+  it('has no grey part when four kinds say it all', () => {
+    expect(storedParts([user({ kinds: [{ kind: 'video', files: 1, bytes: 5 }] })]).map((x) => x.tone)).toEqual([1])
+    expect(storedParts([user({})])).toEqual([])
   })
 })

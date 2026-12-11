@@ -1,175 +1,104 @@
-// The admin page's small charts, drawn in plain HTML so they stay sharp, wrap on a phone and need no library.
-// Every bar list is a real <ul>: the numbers are always in the page (screen readers, "find in page"), the bar is the
-// picture. One hue (mint) for all bars, amber when a limit is nearly reached: identity comes from the label beside
-// the bar, never from colour alone, so no categorical palette is needed.
-import type { ReactNode } from 'react'
-import { Tip } from '@/components/ui'
+// The admin page's small charts. Shapes only: every figure beside a bar is plain text in the page, and the detail
+// that would crowd a row is in a HoverTip (hover, keyboard focus, tap).
+import type { CSSProperties, ReactElement, ReactNode } from 'react'
+import { HoverTip } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 
-export type BarTone = 'mint' | 'amber' | 'danger'
+export type BarTone = 'neutral' | 'warn' | 'danger'
 
-const FILL: Record<BarTone, string> = { mint: 'bg-mint', amber: 'bg-amber', danger: 'bg-danger' }
+const TONE_CLASS: Record<BarTone, string> = { neutral: '', warn: 'v-progress--warn', danger: 'v-progress--danger' }
+
+/**
+ * A pill bar (.v-progress) filled to `pct` (0 to 100). A bar with anything in it never shrinks below a dot, so a
+ * small share stays visible. `thick` is the 14 px bar of the server cards; `color` paints the highlighted series.
+ */
+export function Meter({
+  pct,
+  tone = 'neutral',
+  thick,
+  color,
+  className,
+}: {
+  pct: number
+  tone?: BarTone
+  thick?: boolean
+  color?: string
+  className?: string
+}) {
+  const p = Math.max(0, Math.min(100, pct))
+  return (
+    <div
+      aria-hidden="true"
+      className={cn('v-progress w-full', TONE_CLASS[tone], thick && 'h-3.5 rounded-[14px]', className)}
+      style={{ '--p': p } as CSSProperties}
+    >
+      <span style={{ minWidth: p > 0 ? 6 : undefined, background: color }} />
+    </div>
+  )
+}
 
 export interface BarRow {
   key: string
-  /** Name on the left. Text, never coloured. */
+  /** The name on the left, one line */
   label: ReactNode
-  /** Small picture or tile before the label */
-  lead?: ReactNode
-  /** The one number at the end of the bar */
+  /** Share of the longest bar, 0 to 100 */
+  pct: number
+  /** The one figure at the end */
   value: string
-  /** Length of the bar, in the same unit as `scale` */
-  size: number
-  /** Optional lighter track behind the bar, e.g. a member's space limit, in the same unit as `scale` */
-  track?: number
-  tone?: BarTone
-  /** Shown on hover and focus: the details that would crowd the row */
+  /** The details (shown on hover and focus, and read out) */
   tip: string
-  /** A short note under the label ("No limit") */
-  note?: string
+  /** The highlighted row is drawn in the warm data gold */
+  highlight?: boolean
 }
 
 /**
- * Ranked horizontal bars on one shared scale. Bars are at most 10 px thick, square at the start and rounded (4 px) at
- * the data end, as the dataviz rules ask. `scale` is the value that fills the whole row width.
+ * Ranked bars on one scale: name, bar, figure, 44 px a row. The list is a real <ul> so the numbers are in the page;
+ * each row carries its details in a tooltip. `labelWidth` and `valueWidth` are the grid columns in px.
  */
-export function RankedBars({ rows, scale, label }: { rows: BarRow[]; scale: number; label: string }) {
-  const max = Math.max(1, scale)
+export function RankedBars({ rows, label, labelWidth, valueWidth, thick }: { rows: BarRow[]; label: string; labelWidth: number; valueWidth: number; thick?: boolean }) {
   return (
-    <ul className="flex flex-col gap-3.5" aria-label={label}>
-      {rows.map((r) => {
-        const fill = Math.min(100, (r.size / max) * 100)
-        const track = r.track === undefined ? 0 : Math.min(100, (r.track / max) * 100)
-        return (
-          <li key={r.key} className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2.5 text-[0.9375rem]">
-              {r.lead}
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-semibold">{r.label}</span>
-                {r.note ? <span className="text-caption text-muted">{r.note}</span> : null}
-              </span>
-              <strong className="shrink-0 tabular-nums">{r.value}</strong>
+    <ul aria-label={label} className="m-0 flex list-none flex-col p-0">
+      {rows.map((r) => (
+        <li key={r.key} className="contents">
+          <HoverTip content={r.tip}>
+            <div
+              tabIndex={0}
+              role="group"
+              aria-label={r.tip}
+              className={cn('grid items-center gap-3 rounded-chip outline-offset-2', thick ? 'h-11 gap-4' : 'h-8')}
+              style={{ gridTemplateColumns: `${labelWidth}px minmax(0, 1fr) ${valueWidth}px` }}
+            >
+              <span className="t-label v-clip">{r.label}</span>
+              <Meter pct={r.pct} thick={thick} color={r.highlight ? 'var(--chart-2)' : undefined} />
+              <span className="t-label text-right tabular-nums">{r.value}</span>
             </div>
-            <Tip label={r.tip} side="top">
-              <div
-                tabIndex={0}
-                role="img"
-                aria-label={r.tip}
-                className="relative h-2.5 rounded-sm outline-offset-4 focus-visible:outline-2 focus-visible:outline-mint"
-              >
-                {track > 0 ? <span className="absolute inset-y-0 left-0 rounded-r-[4px] bg-track" style={{ width: `${track}%` }} /> : null}
-                <span
-                  className={cn('absolute inset-y-0 left-0 rounded-r-[4px]', FILL[r.tone ?? 'mint'])}
-                  style={{ width: `${Math.max(fill > 0 ? 1.5 : 0, fill)}%` }}
-                />
-              </div>
-            </Tip>
-          </li>
-        )
-      })}
+          </HoverTip>
+        </li>
+      ))}
     </ul>
   )
 }
 
-export interface Segment {
-  key: string
-  label: string
-  /** bytes */
-  value: number
-  /** Tailwind background class */
-  fill: string
-  valueLabel: string
-}
-
-/**
- * One stacked bar (files, snapshots, free) with a 2 px surface gap between segments and an optional marker, e.g.
- * the Vault limit. Segments narrower than a hair are left out of the bar but stay in the legend.
- */
-export function StackedGauge({
-  segments,
-  total,
-  marker,
-  label,
-}: {
-  segments: Segment[]
-  total: number
-  marker?: { at: number; text: string }
-  label: string
-}) {
-  const t = Math.max(1, total)
-  const shown = segments.filter((s) => s.value / t >= 0.002)
+/** An empty card: a 56 px chip with one icon, one title, at most one action. It sits in the middle of the card's body. */
+export function Empty({ icon, title, action, className }: { icon: ReactNode; title: string; action?: ReactNode; className?: string }) {
   return (
-    <div className="flex flex-col gap-2">
-      <div className="relative pt-5">
-        {marker ? (
-          <span
-            className="absolute top-0 -translate-x-1/2 text-caption font-semibold whitespace-nowrap text-amber"
-            style={{ left: `${Math.min(92, Math.max(8, (marker.at / t) * 100))}%` }}
-          >
-            {marker.text}
-          </span>
-        ) : null}
-        <div role="img" aria-label={label} className="relative flex h-3.5 gap-0.5">
-          {shown.map((s, i) => (
-            <Tip key={s.key} label={`${s.label}: ${s.valueLabel}`} side="top">
-              <span
-                tabIndex={0}
-                className={cn(
-                  'h-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-mint',
-                  s.fill,
-                  i === shown.length - 1 ? 'rounded-r-[4px]' : '',
-                )}
-                style={{ width: `${(s.value / t) * 100}%` }}
-              />
-            </Tip>
-          ))}
-          {marker ? (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 bg-amber"
-              style={{ left: `${Math.min(100, (marker.at / t) * 100)}%` }}
-            />
-          ) : null}
-        </div>
-      </div>
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-small">
-        {segments.map((s) => (
-          <li key={s.key} className="flex items-center gap-2">
-            <span aria-hidden="true" className={cn('size-3 rounded-sm', s.fill)} />
-            <span className="text-text-2">{s.label}</span>
-            <strong className="tabular-nums">{s.valueLabel}</strong>
-          </li>
-        ))}
-      </ul>
+    <div className={cn('flex min-h-40 flex-1 flex-col items-center justify-center gap-3 text-center', className)}>
+      <span aria-hidden="true" className="v-chip size-14 rounded-icon">
+        {icon}
+      </span>
+      <h3 className="t-heading">{title}</h3>
+      {action}
     </div>
   )
 }
 
-/** A compact meter with its two end labels ("64.2 GB used", "of 100 GB"). */
-export function MiniMeter({
-  used,
-  total,
-  left,
-  right,
-  label,
-}: {
-  used: number
-  total: number
-  left: ReactNode
-  right: ReactNode
-  label: string
-}) {
-  const pct = Math.min(100, (used / Math.max(1, total)) * 100)
-  const tone: BarTone = pct >= 100 ? 'danger' : pct >= 90 ? 'amber' : 'mint'
+/** The amount behind a ring, in a tooltip under it (hover, keyboard focus, tap): the ring itself shows only its percentage. */
+export function RingTip({ amount, children, className }: { amount: string; children: ReactElement; className?: string }) {
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-3 text-[0.9375rem]">
-        <span>{left}</span>
-        <span className="text-text-2 tabular-nums">{right}</span>
-      </div>
-      <div role="img" aria-label={label} className="relative h-3.5 rounded-sm bg-track">
-        <span className={cn('absolute inset-y-0 left-0 rounded-r-[4px]', FILL[tone])} style={{ width: `${Math.max(used > 0 ? 1.5 : 0, pct)}%` }} />
-      </div>
-    </div>
+    <HoverTip content={amount} side="bottom">
+      <span tabIndex={0} className={cn('inline-flex rounded-full outline-offset-4', className)}>
+        {children}
+      </span>
+    </HoverTip>
   )
 }
