@@ -3,7 +3,7 @@ import { Copy, KeyRound, Server, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { BackButton, Page, PageHeader } from '@/components/page'
 import { Banner, Glass, Sealed } from '@/components/ui'
-import { useIsPhone } from '@/features/files/shared'
+import { useIsPhone } from '@/lib/viewport'
 import { Dashes, DeviceNode, KeyNode, Labelled, LockNode, PhotoTile, SealedBox, ServerNode, CrossChip } from './diagrams'
 import { WhoCanSee } from './WhoCanSee'
 

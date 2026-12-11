@@ -9,7 +9,7 @@ export function DownloadsPanel() {
   const remove = useDownloadJobs((s) => s.remove)
   if (jobs.length === 0) return null
   return (
-    <aside aria-label="Downloads" className="fixed top-3 right-3 z-40 flex w-[min(380px,calc(100vw-1.5rem))] flex-col gap-3 md:right-8">
+    <aside aria-label="Downloads" className="fixed top-3 right-3 z-[var(--z-panel)] flex w-[min(380px,calc(100vw-1.5rem))] flex-col gap-3 md:right-8">
       {jobs.map((j) => {
         const p = j.total > 0 ? Math.round((j.done / j.total) * 100) : 0
         return (

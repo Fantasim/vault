@@ -5,7 +5,7 @@ import { Banner, Button, HoverTip, IconButton, Ring, ScrollArea } from '@/compon
 import { cn } from '@/components/ui/cn'
 import { formatBytes } from '@/components/format'
 import { messageForCode } from '@/lib/api'
-import { useIsPhone } from '@/features/files/shared'
+import { useIsPhone } from '@/lib/viewport'
 import { usePlayerActive } from '@/features/music/store'
 import { cancelItem, clearUnfinished, dismissFinished, isBusy, pauseAll, refreshUnfinished, resumeAll } from './engine'
 import { leavePromptHeld } from './leave'
@@ -22,11 +22,12 @@ function timeLeft(bytes: number, speed: number): string {
 /** How long a finished, problem-free panel stays open before it folds into the strip. */
 const AUTO_FOLD_MS = 8000
 
-/** Where the panel, the strip and the notice sit: the bottom right of a computer, above the floating dock on a phone (and above the music player when it is up). */
+/** Where the panel, the strip and the notice sit: the bottom right of a computer, above the floating dock on a phone (and above the music player or the selection bar when they are up). */
 function slot(player: boolean): string {
   return cn(
-    'fixed z-40 inset-x-4 md:inset-x-auto md:right-8',
-    player ? 'bottom-[calc(var(--dock-clear)+4.5rem)] md:bottom-[7.75rem]' : 'bottom-[var(--dock-clear)] md:bottom-7',
+    'fixed z-[var(--z-panel)] inset-x-4 md:inset-x-auto md:right-8',
+    // the selection bar (--phone-bar) hides the player's strip, so the panel stacks above whichever is taller
+    player ? 'bottom-[calc(var(--dock-clear)+max(4.5rem,var(--phone-bar)))] md:bottom-[7.75rem]' : 'bottom-[calc(var(--dock-clear)+var(--phone-bar))] md:bottom-7',
   )
 }
 

@@ -26,6 +26,15 @@ vi.mock('@/features/viewer/audio/tags', async (orig) => ({
   readAudioTags: () => Promise.resolve({}),
 }))
 
+// The screen header's Sealed badge links to "How it works": a plain anchor stands in for the router's Link here.
+vi.mock('@tanstack/react-router', async (orig) => {
+  const { createElement } = await import('react')
+  return {
+    ...(await orig<typeof import('@tanstack/react-router')>()),
+    Link: ({ to, children, ...rest }: { to: string; children?: React.ReactNode }) => createElement('a', { href: to, ...rest }, children),
+  }
+})
+
 // p-queue checks Node's EventTarget, which the jsdom test window replaces; in a browser it is fine.
 vi.mock('p-queue', () => ({
   default: class {

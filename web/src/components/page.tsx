@@ -1,16 +1,21 @@
+import { Link } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
-import { IconButton } from './ui'
+import { useIsPhone } from '@/lib/viewport'
+import { IconButton, Sealed } from './ui'
 import { cn } from './ui/cn'
 
 /**
  * The frame of a screen: the page margin (32 px on a computer, 16 px on a phone), 16 px between its parts, and room
- * under the header. Screens start from this. `fill` makes it exactly as tall as the content area, for a screen whose
+ * under the header (the header leaves 16 px more on a computer, so 32 px in all, as on the boards). Screens start from this. `fill` makes it exactly as tall as the content area, for a screen whose
  * panels share the height (dashboards): the parts then scroll inside themselves instead of the page scrolling.
  */
 export function Page({ children, className, fill }: { children: ReactNode; className?: string; fill?: boolean }) {
   return (
-    <div className={cn('mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 pt-3 pb-6 md:px-8 md:pt-7', fill && 'h-full min-h-0 pb-4 md:pb-7', className)}>
+    <div
+      data-page-fill={fill || undefined}
+      className={cn('mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-4 pt-3 pb-6 md:px-8 md:pt-7', fill && 'h-full min-h-0 pb-4 md:pb-7', className)}
+    >
       {children}
     </div>
   )
@@ -23,6 +28,11 @@ export function BackButton({ label, onClick, render }: { label: string; onClick?
       <ChevronLeft size={24} aria-hidden="true" />
     </IconButton>
   )
+}
+
+/** The Sealed badge (computer) or icon (phone) of a screen header: it opens "How it works". */
+export function SealedLink() {
+  return <Sealed variant={useIsPhone() ? 'icon' : 'badge'} render={<Link to="/how-it-works" />} />
 }
 
 /**
@@ -47,14 +57,14 @@ export function PageHeader({
 }) {
   return (
     <>
-      <header className="flex min-h-12 items-center gap-3 md:min-h-[52px] md:gap-3.5">
+      <header className={cn('flex min-h-12 items-center gap-3 md:min-h-[52px] md:gap-3.5', !description && 'md:mb-4')}>
         {back}
         <h1 className="v-page-title">{title}</h1>
         {aside}
         <span className="flex-1" />
         {actions ? <div className="flex shrink-0 items-center gap-2 md:gap-3.5">{actions}</div> : null}
       </header>
-      {description ? <p className="flex max-w-prose items-center gap-1 text-text-muted">{description}</p> : null}
+      {description ? <p className="flex max-w-prose items-center gap-1 text-text-muted md:mb-4">{description}</p> : null}
     </>
   )
 }
@@ -79,17 +89,5 @@ export function Section({
       </div>
       {children}
     </section>
-  )
-}
-
-/** Stand-in used by screens other forks have not built yet. */
-export function Placeholder({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Page>
-      <PageHeader title={title} />
-      <div className="v-glass rounded-panel border-dashed p-6 text-text-muted" data-testid="placeholder">
-        {children}
-      </div>
-    </Page>
   )
 }

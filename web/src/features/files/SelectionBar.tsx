@@ -1,4 +1,5 @@
 import { Download, Ellipsis, FolderInput, ListChecks, Trash2, X } from 'lucide-react'
+import { useEffect } from 'react'
 import { IconButton } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import { useUi } from '@/lib/state'
@@ -40,7 +41,7 @@ export function SelectionBar({ order }: { order: string[] }) {
   const bulk = useBulk()
   if (selected.size === 0) return null
   return (
-    <div role="toolbar" aria-label="Selected items" className="v-viewerbar v-float absolute bottom-5 max-md:hidden left-1/2 z-20 -translate-x-1/2 gap-1 pr-3 pl-5">
+    <div role="toolbar" aria-label="Selected items" className="v-viewerbar v-float absolute bottom-5 max-md:hidden left-1/2 z-[var(--z-inline)] -translate-x-1/2 gap-1 pr-3 pl-5">
       <strong aria-live="polite" className="t-label whitespace-nowrap">
         {selected.size} selected
       </strong>
@@ -93,7 +94,16 @@ export function PhoneSelectionHeader({ order }: { order: string[] }) {
 export function PhoneSelectionBar() {
   const count = useUi((s) => s.selected.size)
   const bulk = useBulk()
-  if (count === 0) return null
+  const showing = count > 0
+  // Toasts share this spot above the dock: while the bar is up they stack above it (styles/base.css)
+  useEffect(() => {
+    if (!showing) return
+    document.documentElement.dataset.phoneBar = ''
+    return () => {
+      delete document.documentElement.dataset.phoneBar
+    }
+  }, [showing])
+  if (!showing) return null
   const act = (label: string, icon: React.ReactNode, onClick: () => void, className?: string) => (
     <button type="button" className={cn('v-act', className)} onClick={onClick}>
       {icon}
@@ -101,7 +111,7 @@ export function PhoneSelectionBar() {
     </button>
   )
   return (
-    <div role="toolbar" aria-label="Actions for selected items" className="v-dock v-tabbar v-float z-40 gap-1 px-2 md:hidden" style={{ bottom: 'var(--dock-clear)' }}>
+    <div role="toolbar" aria-label="Actions for selected items" className="v-dock v-tabbar v-float z-[var(--z-panel)] gap-1 px-2 md:hidden" style={{ bottom: 'var(--dock-clear)' }}>
       {act('Download', <Download size={22} aria-hidden="true" />, bulk.download)}
       {act('Move to…', <FolderInput size={22} aria-hidden="true" />, bulk.move)}
       {act('Delete', <Trash2 size={22} aria-hidden="true" />, bulk.remove)}

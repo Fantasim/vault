@@ -107,3 +107,34 @@ export async function longPress(page: Page, target: Locator, holdMs = 700): Prom
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await cdp.detach()
 }
+
+const SMALLER_RADIO = { ask: /ask each time/i, keep: /keep originals/i, smaller: /make smaller/i } as const
+
+/**
+ * The "When adding photos and videos" choice on Settings: a segmented control on a computer, and on a phone a row that
+ * opens a sheet with the same three choices (it closes when one is picked). Opens the sheet when needed and returns the radio.
+ */
+export async function smallerRadio(page: Page, pref: keyof typeof SMALLER_RADIO): Promise<Locator> {
+  const row = page.getByRole('button', { name: /^Make photos and videos smaller/ })
+  const group = page.getByRole('radiogroup', { name: 'When adding photos and videos' })
+  await expect(row.or(group)).toBeVisible()
+  if (await row.isVisible()) await row.click()
+  return group.getByRole('radio', { name: SMALLER_RADIO[pref] })
+}
+
+/** Opens the Details of the file in the viewer (a panel on a computer, a sheet on a phone). The panel keeps the way it was left, so it is opened only if it is closed. */
+export async function showDetails(page: Page): Promise<void> {
+  const toggle = page.getByRole('button', { name: 'Details', exact: true })
+  await expect(toggle).toBeVisible()
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+  await expect(page.getByTestId('gallery-info')).toBeVisible()
+}
+
+/** Closes the viewer (and the Details sheet on top of it on a phone): Escape until no window is left. */
+export async function closeViewerAndSheets(page: Page): Promise<void> {
+  for (let i = 0; i < 3 && (await page.getByRole('dialog').count()) > 0; i++) {
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(300)
+  }
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+}

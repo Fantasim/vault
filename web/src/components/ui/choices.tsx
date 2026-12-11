@@ -1,7 +1,6 @@
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox'
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
-import { Switch as BaseSwitch } from '@base-ui/react/switch'
 import { Check } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { cn } from './cn'
@@ -43,34 +42,6 @@ export function Checkbox({
       </BaseCheckbox.Root>
       <span>{children}</span>
     </label>
-  )
-}
-
-/** On/off switch: off is a glass pill with a grey knob, on is the white (or ink) fill. */
-export function Switch({
-  checked,
-  onCheckedChange,
-  'aria-label': ariaLabel,
-  disabled,
-  id,
-}: {
-  checked: boolean
-  onCheckedChange: (checked: boolean) => void
-  'aria-label': string
-  disabled?: boolean
-  id?: string
-}) {
-  return (
-    <BaseSwitch.Root
-      id={id}
-      aria-label={ariaLabel}
-      checked={checked}
-      disabled={disabled}
-      onCheckedChange={(c) => onCheckedChange(c)}
-      className="v-switch"
-    >
-      <BaseSwitch.Thumb className="v-switch-thumb" />
-    </BaseSwitch.Root>
   )
 }
 

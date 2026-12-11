@@ -33,6 +33,7 @@ vi.mock('./gallery/Gallery', () => ({
 }))
 
 import ViewerHost, { neighbourId } from './ViewerHost'
+import { useUi } from '@/lib/state'
 import { useDetailsPanel, useViewer } from './store'
 
 const a = makeFile({ id: 'a'.repeat(22), name: 'notes.txt' })
@@ -128,6 +129,16 @@ describe('ViewerHost', () => {
     expect(h.downloads).toEqual([b.id, b.id])
     await user.click(screen.getByRole('button', { name: 'Details' }))
     expect(screen.getByTestId('gallery-info')).toBeTruthy()
+  })
+
+  it('the folder in the details is a button: it closes the viewer and asks the folder to show the file', async () => {
+    const user = userEvent.setup()
+    render(<ViewerHost />)
+    act(() => useViewer.getState().open([a.id, b.id], 1))
+    await user.click(screen.getByRole('button', { name: 'Show in folder: Family' }))
+    expect(useViewer.getState().index).toBe(-1)
+    expect(useUi.getState().reveal).toBe(b.id)
+    useUi.getState().setReveal(null)
   })
 
   it('opens photos and videos in the gallery, with only the photos and videos of the sequence', async () => {

@@ -9,6 +9,7 @@ import { queryClient } from '@/app/query'
 import { captureInviteFromLocation, parseJoinFragment } from './invite'
 import { closeDialog } from '@/features/files/dialogs-store'
 import { createAppRouter } from './router'
+import { sectionOf, tabFor } from './shell/nav'
 import { mockFetch, meFixture, renderApp, type Call } from './test-utils'
 
 vi.mock('@/lib/crypto', async () => (await import('./crypto-mock')).cryptoMockFactory())
@@ -92,13 +93,19 @@ describe('shell and routes', () => {
     expect(order).toEqual(['Files', 'Photos', 'Add files', 'Music', 'More'])
   })
 
+  it('How it works belongs to Settings on a computer and to More on a phone', () => {
+    expect(sectionOf('/how-it-works')).toBe('settings')
+    expect(tabFor(sectionOf('/how-it-works'))).toBe('more')
+    expect(sectionOf('/f/abc')).toBe('files')
+  })
+
   it('opens the Add sheet from the dock on a screen that is not the files screen', async () => {
     const user = userEvent.setup()
     renderAt('/settings', meFixture())
     await screen.findByRole('heading', { name: 'Settings' })
     const dock = screen.getAllByRole('navigation', { name: 'Main' })[1]!
     await user.click(within(dock).getByRole('button', { name: 'Add files' }))
-    expect((await screen.findByRole('dialog', { name: 'Add to this folder' })).isConnected).toBe(true)
+    expect((await screen.findByRole('dialog', { name: 'Add files' })).isConnected).toBe(true)
   })
 
   it('dims the dock Add button for a paused account', async () => {
@@ -207,7 +214,7 @@ describe('Settings', () => {
   it('shows the space as one ring with the amount, and what is left', async () => {
     renderAt('/settings', meFixture({ quota: 500 * GB, used: 312 * GB, bin: 0 }))
     await screen.findByRole('heading', { name: 'Settings' })
-    const ring = screen.getByRole('img', { name: 'Your space: 312 GB of 500 GB' })
+    const ring = screen.getByRole('img', { name: 'Your space: 312 GB used of 500 GB' })
     expect(ring.textContent).toBe('62%')
     expect(screen.getByText('188 GB')).toBeTruthy()
   })

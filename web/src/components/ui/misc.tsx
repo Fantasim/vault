@@ -1,5 +1,4 @@
-import { ChevronRight } from 'lucide-react'
-import { Fragment, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from './cn'
 import { Message } from './message'
 
@@ -40,17 +39,14 @@ export function EmptyState({
 
 /**
  * ok: only when something finished. gold: Sealed or the highlighted one. warn / danger report a state. neutral: a
- * plain label ("This device"). `mint` and `amber` are the old names for gold and warn; `info` for neutral.
+ * plain label ("This device").
  */
-export type ChipTone = 'neutral' | 'gold' | 'warn' | 'danger' | 'ok' | 'mint' | 'amber' | 'info'
+export type ChipTone = 'neutral' | 'gold' | 'warn' | 'danger' | 'ok'
 
 const CHIP: Record<ChipTone, string> = {
   neutral: 'border-hairline-strong text-text',
-  info: 'border-hairline-strong text-text',
   gold: 'border-gold-line bg-gold-wash text-gold',
-  mint: 'border-gold-line bg-gold-wash text-gold',
   warn: 'border-warn-line bg-warn-wash text-warn',
-  amber: 'border-warn-line bg-warn-wash text-warn',
   danger: 'border-danger-line bg-danger-wash text-danger',
   ok: 'border-hairline-strong text-ok',
 }
@@ -64,62 +60,3 @@ export function Chip({ tone = 'neutral', children, className }: { tone?: ChipTon
   )
 }
 
-export function MemberChip({ paused }: { paused: boolean }) {
-  return <Chip tone={paused ? 'warn' : 'neutral'}>{paused ? 'Paused' : 'Active'}</Chip>
-}
-
-export function InviteChip({ state }: { state: 'waiting' | 'used' | 'expired' }) {
-  const tone: ChipTone = state === 'waiting' ? 'gold' : state === 'used' ? 'neutral' : 'warn'
-  return <Chip tone={tone}>{state === 'waiting' ? 'Waiting' : state === 'used' ? 'Used' : 'Expired'}</Chip>
-}
-
-/** Small dark pill laid over a thumbnail: "JPG", "HEIC", "4:12", "Made smaller". Always dark, it sits on a picture. */
-export function FileBadge({ children, icon, className }: { children: ReactNode; icon?: ReactNode; className?: string }) {
-  return (
-    <span className={cn('v-badge static', className)}>
-      {icon}
-      {children}
-    </span>
-  )
-}
-
-export interface Crumb {
-  label: string
-  /** Where it goes; the last crumb (current place) has none */
-  to?: string
-}
-
-export function Breadcrumb({
-  items,
-  renderLink,
-  className,
-}: {
-  items: Crumb[]
-  /** Router link renderer; falls back to a plain anchor */
-  renderLink?: (crumb: Crumb, children: ReactNode) => ReactNode
-  className?: string
-}) {
-  return (
-    <nav aria-label="Where you are" className={cn('t-label flex flex-wrap items-center gap-x-1 gap-y-1 text-body-lg', className)}>
-      {items.map((c, i) => {
-        const last = i === items.length - 1
-        return (
-          <Fragment key={`${i}-${c.label}`}>
-            {last || !c.to ? (
-              <strong className="font-medium" aria-current={last ? 'page' : undefined}>
-                {c.label}
-              </strong>
-            ) : renderLink ? (
-              renderLink(c, c.label)
-            ) : (
-              <a href={c.to} className="text-text-muted no-underline hover:text-text">
-                {c.label}
-              </a>
-            )}
-            {last ? null : <ChevronRight className="size-4 text-text-muted" aria-hidden="true" />}
-          </Fragment>
-        )
-      })}
-    </nav>
-  )
-}

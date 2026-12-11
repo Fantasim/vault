@@ -512,7 +512,7 @@ function ClashDialog() {
     <Dialog
       open
       onOpenChange={(o) => !o && settle(false)}
-      title={rest.length ? `${clash.names.length} files have the same name as files already here` : `There is already a ${first} here.`}
+      title="Same name"
       persistent
       fixed
       actions={
@@ -524,6 +524,7 @@ function ClashDialog() {
         </>
       }
     >
+      <p>{rest.length ? `${clash.names.length} files have names that are already taken here.` : `There is already a ${first} here.`}</p>
       <div className="flex items-center justify-center gap-3 pt-2">
         <span aria-hidden="true" className="v-chip">
           <KindIcon kind={kind} />

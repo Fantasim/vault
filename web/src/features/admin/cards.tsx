@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Check, Clock, Copy, Database, Mail, Server, Calendar } from 'lucide-react'
-import { Banner, Button, Card, CardBody, CardFoot, CardHead, HoverTip, Ring, ScrollArea, StackBar } from '@/components/ui'
+import { Banner, Button, Card, CardBody, CardFoot, CardHead, HoverTip, Message, Ring, ScrollArea, StackBar } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import { KIND_ICON } from '@/components/ui/kind-icon'
 import { formatBytes } from '@/components/format'
 import type { AdminInvite, AdminOverview, AdminUser } from '@/lib/api'
-import { Empty, Meter, RingTip } from './charts'
+import { Meter } from './charts'
 import { boxUse, formatCost, formatMoney, formatShare, inviteState, inviteStatus, isBox, storedParts } from './model'
 
 // ——— Vault space: the ring ———
@@ -28,18 +28,18 @@ function VaultRing({ o, size }: { o: AdminOverview; size: number }) {
   const limit = `Limit ${formatBytes(o.service_cap)}`
   return (
     <div className="relative" style={{ width: size, height: size }}>
-      <RingTip amount={`${formatBytes(o.box.used)} of ${formatBytes(o.box.total)}`}>
-        <Ring
-          size={size}
-          value={b.usedShare * 100}
-          parts={[
-            { tone: 1, value: (b.files / total) * 100 },
-            { tone: 2, value: (b.snapshots / total) * 100 },
-          ]}
-          label={`Vault space: ${formatBytes(o.box.used)} of ${formatBytes(o.box.total)}. Vault limit ${formatBytes(o.service_cap)}.`}
-          center={<span className="text-[40px]">{`${Math.round(b.usedShare * 100)}%`}</span>}
-        />
-      </RingTip>
+      <Ring
+        size={size}
+        value={b.usedShare * 100}
+        parts={[
+          { tone: 1, value: (b.files / total) * 100 },
+          { tone: 2, value: (b.snapshots / total) * 100 },
+        ]}
+        label={`Vault space: ${formatBytes(o.box.used)} of ${formatBytes(o.box.total)}. Vault limit ${formatBytes(o.service_cap)}.`}
+        amount={`${formatBytes(o.box.used)} of ${formatBytes(o.box.total)}`}
+        tipSide="bottom"
+        center={<span className="text-[40px]">{`${Math.round(b.usedShare * 100)}%`}</span>}
+      />
       {showLimit ? (
         <>
           <svg aria-hidden="true" viewBox={`0 0 ${size} ${size}`} width={size} height={size} className="pointer-events-none absolute inset-0">
@@ -155,7 +155,7 @@ export function StoredCard({ users }: { users: AdminUser[] }) {
       <CardHead icon={<Database size={24} strokeWidth={1.75} aria-hidden="true" />} title="What is stored" />
       {parts.length === 0 ? (
         <CardBody className="flex flex-col">
-          <Empty icon={<Database size={24} strokeWidth={1.75} />} title="Nothing stored yet" />
+          <Message size="compact" icon={<Database size={24} strokeWidth={1.75} />} title="Nothing stored yet" />
         </CardBody>
       ) : (
         <>
@@ -267,7 +267,7 @@ export function InvitesCard({
       <CardHead icon={<Mail size={24} strokeWidth={1.75} aria-hidden="true" />} title="Invites" />
       {invites.length === 0 ? (
         <CardBody className="flex flex-col">
-          <Empty icon={<Mail size={24} strokeWidth={1.75} />} title="No invites waiting" />
+          <Message size="compact" icon={<Mail size={24} strokeWidth={1.75} />} title="No invites waiting" />
         </CardBody>
       ) : (
         <>

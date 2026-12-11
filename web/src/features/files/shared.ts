@@ -4,36 +4,6 @@ import { formatBytes, formatDate } from '@/components/format'
 import type { LibFile, LibFolder } from '@/features/library/types'
 import { loadThumbUrl } from '@/features/library/access'
 
-/** True on phones: the layout switches to bottom sheets and tabs below 768 px (Tailwind `md`). */
-export function useIsPhone(): boolean {
-  const q = '(max-width: 767px)'
-  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(q).matches)
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const m = window.matchMedia(q)
-    const on = () => setPhone(m.matches)
-    on()
-    m.addEventListener('change', on)
-    return () => m.removeEventListener('change', on)
-  }, [])
-  return phone
-}
-
-/** True while the window is at least `px` wide (the folder screen shows its right column from 1024). */
-export function useMinWidth(px: number): boolean {
-  const q = `(min-width: ${px}px)`
-  const [wide, setWide] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(q).matches)
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const m = window.matchMedia(q)
-    const on = () => setWide(m.matches)
-    on()
-    m.addEventListener('change', on)
-    return () => m.removeEventListener('change', on)
-  }, [q])
-  return wide
-}
-
 // ---- sorting, remembered on this device ----
 export type SortKey = 'name' | 'added' | 'size' | 'kind'
 export const SORT_LABEL: Record<SortKey, string> = { name: 'Name', added: 'Date added', size: 'Size', kind: 'Type' }

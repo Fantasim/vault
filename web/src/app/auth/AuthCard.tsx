@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { LogoMark } from '@/components/logo'
-import { ScrollArea } from '@/components/ui'
+import { Message, ScrollArea } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
-import { useIsPhone } from '@/features/files/shared'
+import { useIsPhone } from '@/lib/viewport'
 
 /**
  * Every "getting in" screen (docs/mockup/obsidian D-GettingIn, M-GettingIn). On a computer it is one glass card of a
@@ -95,13 +95,9 @@ export function AuthMessage({
   const phone = useIsPhone()
   return (
     <Frame label={title} fill>
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-center">
-        <span aria-hidden="true" className={cn('d-msg-icon', tone === 'warn' && 'd-msg-icon--warn')}>
-          {icon}
-        </span>
-        <h1 className="t-title text-balance">{title}</h1>
-        <p className="t-body-lg text-pretty text-text-muted">{children}</p>
-      </div>
+      <Message size="large" icon={icon} tone={tone} title={title}>
+        {children}
+      </Message>
       {action ? <div className="flex-none">{action}</div> : phone ? null : <div aria-hidden="true" className="h-14 flex-none" />}
     </Frame>
   )

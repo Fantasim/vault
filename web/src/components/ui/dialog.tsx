@@ -1,6 +1,6 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { IconButton } from './button'
 import { cn } from './cn'
 
@@ -19,6 +19,14 @@ export interface DialogProps {
   fixed?: boolean
   /** Keep it open on outside click (forms with typed text) */
   persistent?: boolean
+  /** A square chip with an icon above the title (the questions of the adding panel) */
+  icon?: ReactNode
+  /** The Vault mark (or another picture) beside the title; the title is then 22 px and may take two lines */
+  mark?: ReactNode
+  /** false: no close button in the corner; Escape still closes it, as Cancel */
+  closeButton?: boolean
+  /** Start with the focus on the first button of the actions row instead of the first control of the body */
+  focusActions?: boolean
   className?: string
 }
 
@@ -40,27 +48,45 @@ export function Dialog({
   size = 'md',
   fixed,
   persistent,
+  icon,
+  mark,
+  closeButton = true,
+  focusActions,
   className,
 }: DialogProps) {
   const sheet = variant === 'sheet'
+  const buttons = useRef<HTMLDivElement>(null)
   return (
     <BaseDialog.Root open={open} onOpenChange={(o) => onOpenChange(o)} disablePointerDismissal={persistent}>
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className="v-scrim fixed inset-0 z-50" />
-        <BaseDialog.Viewport className={cn('fixed inset-0 z-50 flex items-end justify-center', !sheet && 'sm:items-center sm:p-4')}>
+        <BaseDialog.Backdrop className="v-scrim fixed inset-0 z-[var(--z-overlay)]" />
+        <BaseDialog.Viewport className={cn('fixed inset-0 z-[var(--z-overlay)] flex items-end justify-center', !sheet && 'sm:items-center sm:p-4')}>
           <BaseDialog.Popup
             className={cn('v-dialog v-float', SIZE[size], sheet && 'v-dialog--sheet', fixed && 'v-dialog--fixed', className)}
+            initialFocus={focusActions ? () => buttons.current?.querySelector('button') ?? true : undefined}
           >
             <span aria-hidden="true" className={cn('v-grab', !sheet && 'sm:hidden')} />
-            <div className="v-dialog-head">
-              <BaseDialog.Title>{title}</BaseDialog.Title>
+            {icon ? (
+              <span aria-hidden="true" className="v-chip">
+                {icon}
+              </span>
+            ) : null}
+            <div className={cn('v-dialog-head', mark && 'v-dialog-head--mark')}>
+              {mark}
+              <BaseDialog.Title title={title}>{title}</BaseDialog.Title>
             </div>
             {description ? <BaseDialog.Description>{description}</BaseDialog.Description> : null}
             {children ? <div className="v-dialog-body v-scroll">{children}</div> : null}
-            {actions ? <div className="v-actions">{actions}</div> : null}
-            <BaseDialog.Close render={<IconButton variant="quiet" aria-label="Close" className="v-dialog-close size-10" />}>
-              <X className="size-5" aria-hidden="true" />
-            </BaseDialog.Close>
+            {actions ? (
+              <div ref={buttons} className="v-actions">
+                {actions}
+              </div>
+            ) : null}
+            {closeButton ? (
+              <BaseDialog.Close render={<IconButton variant="quiet" aria-label="Close" className="v-dialog-close size-10" />}>
+                <X className="size-5" aria-hidden="true" />
+              </BaseDialog.Close>
+            ) : null}
           </BaseDialog.Popup>
         </BaseDialog.Viewport>
       </BaseDialog.Portal>

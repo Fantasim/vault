@@ -5,7 +5,6 @@
  *   fonts.css       self-hosted Inter and Inter Tight
  *   base.css        page ground, body, links, focus ring, reduced motion, older overlay motion classes
  *   components.css  the v- component classes (glass, buttons, tiles, rings, dialogs, scroll areas, documents...)
- *   legacy.css      TEMPORARY aliases of the old token names (see its table; deleted at the end of the redesign)
  */
 @import "tailwindcss";
 @import "./tokens.css";
@@ -13,4 +12,3 @@
 @import "./fonts.css";
 @import "./base.css";
 @import "./components.css";
-@import "./legacy.css";

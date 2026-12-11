@@ -1,5 +1,5 @@
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 
 type Side = 'top' | 'bottom' | 'left' | 'right'
 
@@ -12,10 +12,17 @@ export function TooltipProvider({ children }: { children: ReactElement | ReactEl
   )
 }
 
-function TipPopup({ side, children }: { side: Side; children: ReactNode }) {
+/**
+ * Where tooltips and menus are drawn. Unset, they go to the end of <body> and take the page's theme. A window with its
+ * own theme (the viewer is dark in both themes) provides its element here, so they take that theme too.
+ */
+export const PortalContainer = createContext<HTMLElement | null>(null)
+
+function TipPopup({ side, container, children }: { side: Side; container?: HTMLElement | null; children: ReactNode }) {
+  const scope = useContext(PortalContainer)
   return (
-    <BaseTooltip.Portal>
-      <BaseTooltip.Positioner side={side} sideOffset={10} collisionPadding={8} className="z-[10000]">
+    <BaseTooltip.Portal container={container ?? scope ?? undefined}>
+      <BaseTooltip.Positioner side={side} sideOffset={10} collisionPadding={8} className="z-[var(--z-tip)]">
         <BaseTooltip.Popup aria-hidden="true" className="v-tip v-float v-tip-pop">
           {children}
         </BaseTooltip.Popup>
@@ -27,17 +34,20 @@ function TipPopup({ side, children }: { side: Side; children: ReactNode }) {
 /**
  * The name of an action: a floating glass tooltip (.v-tip .v-float) on hover and on keyboard focus. It is only for
  * sight: the trigger keeps its own aria-label. A phone has no tooltips (it puts a 13 px word under the icon instead).
+ * `container` (or the nearest PortalContainer) is the element it is drawn in.
  */
 export function Tip({
   label,
   children,
   side = 'bottom',
   disabled,
+  container,
 }: {
   label: string
   children: ReactElement
   side?: Side
   disabled?: boolean
+  container?: HTMLElement | null
 }) {
   return (
     <BaseTooltip.Root
@@ -48,7 +58,9 @@ export function Tip({
       }}
     >
       <BaseTooltip.Trigger render={children} />
-      <TipPopup side={side}>{label}</TipPopup>
+      <TipPopup side={side} container={container}>
+        {label}
+      </TipPopup>
     </BaseTooltip.Root>
   )
 }
@@ -66,11 +78,13 @@ export function HoverTip({
   children,
   side = 'top',
   disabled,
+  container,
 }: {
   content: ReactNode
   children: ReactElement
   side?: Side
   disabled?: boolean
+  container?: HTMLElement | null
 }) {
   const [open, setOpen] = useState(false)
   const touch = useRef(false)
@@ -99,7 +113,9 @@ export function HoverTip({
           timer.current = setTimeout(() => setOpen(false), TOUCH_SHOWN_MS)
         }}
       />
-      <TipPopup side={side}>{content}</TipPopup>
+      <TipPopup side={side} container={container}>
+        {content}
+      </TipPopup>
     </BaseTooltip.Root>
   )
 }

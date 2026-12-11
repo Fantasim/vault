@@ -36,7 +36,7 @@ export function sectionOf(pathname: string): Section {
   if (pathname.startsWith('/music')) return 'music'
   if (pathname.startsWith('/bin')) return 'bin'
   if (pathname.startsWith('/admin')) return 'admin'
-  if (pathname.startsWith('/settings')) return 'settings'
+  if (pathname.startsWith('/settings') || pathname.startsWith('/how-it-works')) return 'settings'
   if (pathname.startsWith('/more')) return 'more'
   return 'files'
 }

@@ -1,14 +1,14 @@
 import { ArrowLeft, Download, Ellipsis, Folder, ListPlus, Music, Play, Shuffle } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Button, EmptyState, HoverTip, IconButton, Menu, ScrollArea, Sealed, toast } from '@/components/ui'
+import { Button, EmptyState, HoverTip, IconButton, Menu, ScrollArea, toast } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
-import { Page, PageHeader } from '@/components/page'
-import { useIsPhone } from '@/features/files/shared'
+import { Page, PageHeader, SealedLink } from '@/components/page'
+import { useIsPhone } from '@/lib/viewport'
 import type { LibFile, LibFolder } from '@/features/library/types'
 import * as lib from '@/features/viewer/lib'
 import { useTrackInfo, usePrefetchInfo } from './info'
 import { Equalizer, clock, totalLength, trackSeconds } from './parts'
-import { selectCurrentId, usePlayer, usePlayerActive } from './store'
+import { selectCurrentId, usePlayer } from './store'
 
 type Playlist = { folder: LibFolder; tracks: LibFile[] }
 
@@ -80,7 +80,7 @@ function TrackRow({ file, n, tracks, playing }: { file: LibFile; n: number; trac
         {clock(trackSeconds(file, info))}
       </span>
       {/* On a computer the menu button takes the place of the length while the row is pointed at or has focus */}
-      <span role="cell" className="relative z-10 flex justify-end md:absolute md:top-1/2 md:right-3 md:-translate-y-1/2">
+      <span role="cell" className="relative z-[var(--z-raised)] flex justify-end md:absolute md:top-1/2 md:right-3 md:-translate-y-1/2">
         <Menu
           label={`Options for ${title}`}
           trigger={
@@ -163,17 +163,16 @@ function PlaylistPane({ p, onBack }: { p: Playlist; onBack?: () => void }) {
 export function MusicView() {
   const lists = lib.useMusicFolders()
   const phone = useIsPhone()
-  const playerOn = usePlayerActive()
   const [picked, setPicked] = useState<string | null>(null)
   const selected = useMemo(() => lists.find((l) => l.folder.id === picked) ?? null, [lists, picked])
   const wide = selected ?? lists[0]
   // On a phone nothing is open until a playlist is picked, so no card is marked then
   const open = selected ?? (phone ? null : lists[0])
-  const header = <PageHeader title="Music" actions={<Sealed variant={phone ? 'icon' : 'badge'} />} />
+  const header = <PageHeader title="Music" actions={<SealedLink />} />
 
   if (lists.length === 0) {
     return (
-      <Page fill className="flex-1 [contain:size]">
+      <Page fill>
         {header}
         <EmptyState icon={<Music size={44} strokeWidth={1.25} aria-hidden="true" />} title="No music yet">
           Folders with music become playlists here.
@@ -183,10 +182,9 @@ export function MusicView() {
   }
 
   return (
-    // flex-1 + size containment: the shell's content column has no min-height of 0 yet, so without them a long list would stretch the page instead of scrolling inside
-    <Page fill className="flex-1 [contain:size]">
+    <Page fill>
       {header}
-      <div className={cn('flex min-h-0 flex-1 flex-col gap-4 md:mt-4', playerOn && 'md:mb-3')}>
+      <div className="flex min-h-0 flex-1 flex-col gap-4">
         {/* On a phone the playlists and the open playlist take turns; on a computer the cards sit above the list */}
         <nav
           aria-label="Playlists"

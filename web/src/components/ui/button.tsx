@@ -6,9 +6,8 @@ import { Spinner } from './spinner'
 import { Tip } from './tooltip'
 
 /**
- * Variants: primary (white on dark, ink on light: ONE per view), glass (the quiet panel button, the old "secondary"),
- * quiet (no box, the old "ghost"), danger, warn, link (underlined words). `secondary` and `ghost` are the old names
- * and still work. Sizes: md 52 px, sm 44 px, lg 56 px (the main action of a panel), inline (words in a sentence).
+ * Variants: primary (white on dark, ink on light: ONE per view), glass (the quiet panel button), quiet (no box),
+ * danger, warn, link (underlined words). Sizes: md 52 px, sm 44 px, lg 56 px (the main action of a panel), inline (words in a sentence).
  */
 export const buttonStyles = cva('v-btn', {
   variants: {
@@ -19,8 +18,6 @@ export const buttonStyles = cva('v-btn', {
       danger: 'v-btn--danger',
       warn: 'v-btn--warn',
       link: 'v-btn--link',
-      secondary: 'v-btn--glass',
-      ghost: 'v-btn--quiet',
     },
     size: { md: '', sm: 'v-btn--sm', lg: 'v-btn--lg', inline: 'v-btn--inline' },
     block: { true: 'v-btn--block', false: '' },
@@ -90,8 +87,6 @@ export type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'ari
   variant?: keyof typeof ICON_VARIANT
   /** md is 52 px (computer), phone is 48 px (the smallest a finger must hit), auto is 48 px on a phone and 52 px from the tablet width up */
   size?: 'md' | 'phone' | 'auto'
-  /** The old tone prop: plain is a quiet button, mint is primary. */
-  tone?: 'plain' | 'mint'
   children?: ReactNode
   /** The tooltip text: the aria-label by default, a shorter word when the label is long, or false for none. */
   tip?: string | false
@@ -104,10 +99,9 @@ export type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'ari
  * Put a 24 px lucide icon inside (22 px in the phone size).
  */
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { variant, size = 'md', tone, className, type = 'button', children, tip, tipSide, render, ...rest },
+  { variant = 'glass', size = 'md', className, type = 'button', children, tip, tipSide, render, ...rest },
   ref,
 ) {
-  const look = variant ?? (tone === 'mint' ? 'primary' : tone === 'plain' ? 'quiet' : 'glass')
   const button = useRender({
     defaultTagName: 'button',
     render,
@@ -115,7 +109,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     props: {
       ...rest,
       type: render ? undefined : type,
-      className: cn('v-iconbtn', size !== 'md' && 'v-iconbtn--sm', size === 'auto' && 'md:size-control md:rounded-control', ICON_VARIANT[look], className),
+      className: cn('v-iconbtn', size !== 'md' && 'v-iconbtn--sm', size === 'auto' && 'md:size-control md:rounded-control', ICON_VARIANT[variant], className),
       children,
     },
   })

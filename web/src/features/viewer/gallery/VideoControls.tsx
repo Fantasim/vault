@@ -4,8 +4,8 @@ import { usePlayer } from '@videojs/react/video'
 import { Check, Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { createContext, useContext, type ReactElement } from 'react'
 import { useController } from 'yet-another-react-lightbox'
+import { PortalContainer, Tip } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
-import { ViewerRoot, ViewerTip } from '../chrome'
 
 // The controls of the video window, built from the Video.js components (play, time, slider, volume, speed, full screen)
 // and dressed like the boards (.v-scrub .v-time and the quiet icon buttons of the floating bar). The same keyboard
@@ -20,7 +20,9 @@ const BTN = 'v-iconbtn v-iconbtn--quiet'
 
 function ControlTip({ label, children }: { label: string; children: ReactElement }) {
   return (
-    <ViewerTip label={label}>{children}</ViewerTip>
+    <Tip label={label} side="top">
+      {children}
+    </Tip>
   )
 }
 
@@ -62,7 +64,7 @@ function Volume({ compact }: { compact: boolean }) {
 }
 
 function Speed() {
-  const root = useContext(ViewerRoot)
+  const root = useContext(PortalContainer)
   const rate = usePlayer((s) => s.playbackRate)
   const store = usePlayer()
   const shown = Math.round(rate * 100) / 100
@@ -72,7 +74,7 @@ function Speed() {
         {shown}×
       </Menu.Trigger>
       <Menu.Portal container={root}>
-        <Menu.Positioner side="top" align="center" sideOffset={12} className="z-50">
+        <Menu.Positioner side="top" align="center" sideOffset={12} className="z-[var(--z-overlay)]">
           <Menu.Popup aria-label="Playback speed" className="v-menu v-float min-w-32">
             {SPEEDS.map((r) => (
               <Menu.Item key={r} className="v-menu-item" aria-current={r === shown ? 'true' : undefined} onClick={() => store.setPlaybackRate(r)}>

@@ -1,13 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { Clock, Ellipsis, RotateCcw, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Dialog, EmptyState, Help, HoverTip, IconButton, KindIcon, Ring, ScrollArea, Sealed, Sheet } from '@/components/ui'
+import { Button, Dialog, EmptyState, Help, HoverTip, IconButton, KindIcon, Ring, ScrollArea, Sheet } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import { formatBytes, formatDuration } from '@/components/format'
-import { BackButton, Page, PageHeader } from '@/components/page'
+import { BackButton, Page, PageHeader, SealedLink } from '@/components/page'
 import { FileChip } from '@/features/files/ItemViews'
-import { HOW_IT_WORKS } from '@/features/files/SidePanels'
-import { useIsPhone, useMinWidth } from '@/features/files/shared'
+import { useIsPhone, useMinWidth } from '@/lib/viewport'
 import { isInside, pathLabel } from '@/features/library/derive'
 import { binFolderFiles, useBin } from '@/features/library/hooks'
 import { purgeAll, purgeItems, restoreItems } from '@/features/library/ops'
@@ -83,9 +82,8 @@ export function BinPage() {
   const askDelete = (e: Entry) => setConfirm({ kind: 'one', file: e.file, folder: e.folder })
 
   return (
-    // contain-size: the shell's content column must not grow with the list, the list scrolls inside
-    <div className="flex min-h-0 flex-1 contain-size flex-col max-md:-mb-[var(--dock-clear)]">
-      <Page fill className="gap-4 md:gap-8">
+    <div className="flex min-h-0 flex-1 flex-col max-md:-mb-[var(--dock-clear)]">
+      <Page fill>
         <PageHeader
           title="Recently deleted"
           back={phone ? <BackButton label="Back" render={<Link to="/more" />} /> : undefined}
@@ -99,7 +97,7 @@ export function BinPage() {
           }
           actions={
             <>
-              {phone ? null : <Sealed variant="badge" render={<Link to={HOW_IT_WORKS} />} />}
+              {phone ? null : <SealedLink />}
               {empty ? null : phone ? (
                 <IconButton variant="danger" size="phone" aria-label="Empty now" tip={false} onClick={() => setConfirm({ kind: 'all' })}>
                   <Trash2 size={22} aria-hidden="true" />

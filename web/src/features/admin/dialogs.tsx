@@ -12,12 +12,9 @@ import { GB, MIN_QUOTA, boxUse, inviteStatus, isBox, joinLink, ofAmount, spaceSt
 
 type Closer = { onClose: () => void }
 
-/**
- * Every admin dialog has the same size, with its buttons in the same place. The title stays on one line: a long name
- * is cut with an ellipsis (the dialog's own accessible name still says it all).
- */
+/** Every admin dialog has the same size, with its buttons in the same place. */
 function AdminDialog(props: Omit<DialogProps, 'fixed'>) {
-  return <Dialog {...props} fixed className="[&_.v-dialog-head_h2]:truncate" />
+  return <Dialog {...props} fixed />
 }
 
 /** Copies text and says so; falls back to a prompt-free message when the clipboard is blocked. */

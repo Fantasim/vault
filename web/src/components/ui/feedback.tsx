@@ -4,23 +4,21 @@ import type { ReactNode } from 'react'
 import { Toaster as Sonner, toast } from 'sonner'
 import { useTheme } from '@/lib/state/appearance'
 import { cn } from './cn'
-import { Progress, type ProgressTone } from './progress'
+import type { ProgressTone } from './progress'
 
 export { toast }
 
 /**
  * neutral: glass, for information. gold: Sealed things. warn: amber, the account paused, space nearly full, no
- * connection. danger: red, something failed or is full. `info` and `error` are the old names for neutral and danger.
+ * connection. danger: red, something failed or is full.
  */
-export type BannerTone = 'neutral' | 'gold' | 'warn' | 'danger' | 'info' | 'error'
+export type BannerTone = 'neutral' | 'gold' | 'warn' | 'danger'
 
 const BANNER: Record<BannerTone, { box: string; Icon: typeof Info }> = {
   neutral: { box: '', Icon: Info },
-  info: { box: '', Icon: Info },
   gold: { box: 'v-banner--gold', Icon: Info },
   warn: { box: 'v-banner--warn', Icon: TriangleAlert },
   danger: { box: 'v-banner--danger', Icon: OctagonAlert },
-  error: { box: 'v-banner--danger', Icon: OctagonAlert },
 }
 
 /** Full-width message with an icon and an optional action. Errors are announced at once. */
@@ -41,7 +39,7 @@ export function Banner({
   const { box, Icon } = BANNER[tone]
   return (
     <div
-      role={tone === 'danger' || tone === 'error' ? 'alert' : 'status'}
+      role={tone === 'danger' ? 'alert' : 'status'}
       className={cn('v-banner flex-wrap gap-y-2', box, className)}
     >
       {icon ?? <Icon className="size-5" aria-hidden="true" />}
@@ -112,19 +110,4 @@ export function SpaceMeter({
       </Meter.Track>
     </Meter.Root>
   )
-}
-
-/** The old progress bar: `mint` is neutral and `amber` is warn. New code uses <Progress>. */
-export function ProgressBar({
-  value,
-  tone = 'neutral',
-  label,
-  className,
-}: {
-  value: number | null
-  tone?: ProgressTone | 'mint' | 'amber'
-  label: string
-  className?: string
-}) {
-  return <Progress value={value} tone={tone === 'mint' ? 'neutral' : tone === 'amber' ? 'warn' : tone} label={label} className={className} />
 }

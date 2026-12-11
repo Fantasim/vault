@@ -29,6 +29,8 @@ export function Ring({
   parts,
   size = 236,
   center,
+  tipSide = 'top',
+  focusable = true,
   className,
 }: {
   /** 0 to 100 */
@@ -41,6 +43,10 @@ export function Ring({
   size?: number
   /** Replaces the percentage in the middle (an icon, a time) */
   center?: ReactNode
+  /** Which side of the ring the amount floats on */
+  tipSide?: 'top' | 'bottom' | 'left' | 'right'
+  /** false: the ring is not a tab stop, so a dialog that holds one does not start its focus on it (the tooltip still shows on hover and the label still says the amount) */
+  focusable?: boolean
   className?: string
 }) {
   const pct = Math.max(0, Math.min(100, value))
@@ -65,7 +71,7 @@ export function Ring({
     <span
       role="img"
       aria-label={label}
-      tabIndex={amount ? 0 : undefined}
+      tabIndex={amount && focusable ? 0 : undefined}
       className={cn('relative inline-flex shrink-0 items-center justify-center rounded-full', className)}
       style={{ width: size, height: size }}
     >
@@ -106,5 +112,9 @@ export function Ring({
       </span>
     </span>
   )
-  return amount ? <HoverTip content={amount}>{ring}</HoverTip> : ring
+  return amount ? (
+    <HoverTip content={amount} side={tipSide}>
+      {ring}
+    </HoverTip>
+  ) : ring
 }

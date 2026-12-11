@@ -1,14 +1,13 @@
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Check, Download, FolderInput, Image as ImageIcon, Play, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Button, EmptyState, FileTile, HoverTip, IconButton, ScrollArea, Sealed, Segmented, Skeleton, toast } from '@/components/ui'
+import { Button, EmptyState, FileTile, HoverTip, IconButton, ScrollArea, Segmented, Skeleton, toast } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
-import { Page, PageHeader } from '@/components/page'
+import { Page, PageHeader, SealedLink } from '@/components/page'
 import { openDialog } from '@/features/files/dialogs-store'
-import { useIsPhone } from '@/features/files/shared'
+import { useIsPhone } from '@/lib/viewport'
 import type { LibFile } from '@/features/library/types'
 import { useMe } from '@/lib/api'
-import { usePlayerActive } from '@/features/music/store'
 import * as lib from '@/features/viewer/lib'
 import { useViewer } from '@/features/viewer/store'
 import { useThumb } from '@/features/viewer/useThumb'
@@ -81,7 +80,7 @@ function Cell({
             if (longPressed.current) e.preventDefault()
           }}
         >
-          {url ? <img src={url} alt="" className="size-full object-cover" draggable={false} loading="lazy" /> : <FileTile kind={file.kind} ext={file.ext} size="fill" />}
+          {url ? <img src={url} alt="" className="size-full object-cover" draggable={false} loading="lazy" /> : <FileTile kind={file.kind} size="fill" />}
           {file.kind === 'video' ? (
             <span className="v-badge">
               <Play size={14} className="fill-current" aria-hidden="true" />
@@ -131,7 +130,7 @@ function SelectionBar({
   const label = <strong className="t-label whitespace-nowrap pr-2 tabular-nums">{count} selected</strong>
   if (phone) {
     return (
-      <div role="toolbar" aria-label="Selected photos" className="v-float absolute inset-x-0 bottom-3 z-10 flex h-[76px] items-center gap-1 rounded-panel pr-2 pl-4">
+      <div role="toolbar" aria-label="Selected photos" className="v-float absolute inset-x-0 bottom-3 z-[var(--z-raised)] flex h-[76px] items-center gap-1 rounded-panel pr-2 pl-4">
         {label}
         <button type="button" className="v-act" onClick={onDownload}>
           <Download size={22} aria-hidden="true" />
@@ -152,7 +151,7 @@ function SelectionBar({
     )
   }
   return (
-    <div role="toolbar" aria-label="Selected photos" className="v-viewerbar v-float absolute bottom-5 left-1/2 z-10 -translate-x-1/2 gap-1 pr-3 pl-5">
+    <div role="toolbar" aria-label="Selected photos" className="v-viewerbar v-float absolute bottom-5 left-1/2 z-[var(--z-raised)] -translate-x-1/2 gap-1 pr-3 pl-5">
       {label}
       <span className="v-sep" />
       <IconButton variant="quiet" aria-label="Download" tipSide="top" onClick={onDownload}>
@@ -178,7 +177,6 @@ export function PhotosView() {
   const all = lib.usePhotos()
   const phone = useIsPhone()
   const paused = Boolean(useMe().data?.disabled)
-  const playerOn = usePlayerActive()
   const [filter, setFilter] = useState<PhotoFilter>('all')
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const host = useRef<HTMLDivElement>(null)
@@ -275,14 +273,13 @@ export function PhotosView() {
   )
 
   return (
-    // flex-1 + size containment: the shell's content column has no min-height of 0 yet, so without them a long grid would stretch the page instead of scrolling inside
-    <Page fill className="flex-1 [contain:size]">
+    <Page fill>
       <PageHeader
         title="Photos"
         aside={phone || !mixed ? null : filterSwitch('ml-4')}
         actions={
           <>
-            <Sealed variant={phone ? 'icon' : 'badge'} />
+            <SealedLink />
             {phone ? null : (
               <Button icon={<Plus size={20} strokeWidth={2.25} aria-hidden="true" />} disabled={paused} onClick={() => openDialog({ type: 'add' })}>
                 Add files
@@ -292,7 +289,7 @@ export function PhotosView() {
         }
       />
       {phone && mixed ? filterSwitch('w-full [&>*]:flex-1') : null}
-      <div className={cn('relative flex min-h-0 flex-1 gap-5 md:mt-4', playerOn && 'md:mb-3')}>
+      <div className="relative flex min-h-0 flex-1 gap-5">
         {library.status === 'loading' && all.length === 0 ? (
           <div className="grid w-full grid-cols-3 content-start gap-2 md:grid-cols-8" aria-hidden="true">
             {Array.from({ length: 24 }, (_, i) => (

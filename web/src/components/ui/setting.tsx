@@ -3,34 +3,6 @@ import type { ReactNode } from 'react'
 import { cn } from './cn'
 import { Help } from './help'
 
-/** A glass panel of setting rows, with an optional title (22 px) and an (i) for the long explanation. */
-export function SettingGroup({
-  title,
-  help,
-  helpLabel,
-  children,
-  className,
-}: {
-  title?: string
-  /** Long explanation: opens from an (i) next to the title */
-  help?: ReactNode
-  helpLabel?: string
-  children: ReactNode
-  className?: string
-}) {
-  return (
-    <section className={cn('v-glass v-panel flex flex-col gap-2 py-3', className)}>
-      {title ? (
-        <h2 className="t-heading flex items-center gap-1 pt-2">
-          {title}
-          {help ? <Help label={helpLabel ?? `About ${title.toLowerCase()}`}>{help}</Help> : null}
-        </h2>
-      ) : null}
-      <div>{children}</div>
-    </section>
-  )
-}
-
 /**
  * One row: an optional icon in a chip, the label (17 px) with an optional (i), one quiet line under it, then the
  * control on the right (under the text on a phone, unless `inline`). With `onClick` the whole row is a button that

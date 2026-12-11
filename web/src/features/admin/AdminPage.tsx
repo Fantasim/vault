@@ -4,7 +4,7 @@ import { Banner, Button, Help, Segmented, Skeleton } from '@/components/ui'
 import { Page, PageHeader } from '@/components/page'
 import { useAdminCache, useAdminInvites, useAdminOverview, useAdminUsers } from '@/lib/api'
 import type { AdminInvite, AdminUser } from '@/lib/api'
-import { useIsPhone } from '@/features/files/shared'
+import { useIsPhone, useMinWidth } from '@/lib/viewport'
 import { CostCard, FullBanner, InvitesCard, StoredCard, VaultSpaceCard, VaultSpaceStrip } from './cards'
 import { CacheSizeDialog, CancelInviteDialog, ClearCacheDialog, FullDialog, InviteDialog, PauseDialog, RaiseDialog, copyText } from './dialogs'
 import { Members, type MemberAction } from './Members'
@@ -25,9 +25,9 @@ type Open =
 
 /** The grids keep their cells one size: on a wide screen they fill the page; below that the overview's cards share one height and the server's cards each keep their own. */
 const OVERVIEW_GRID =
-  'flex flex-col gap-3 md:mt-4 md:grid md:grid-cols-2 md:gap-4 md:[grid-auto-rows:22rem] xl:min-h-0 xl:flex-1 xl:grid-cols-3 xl:[grid-auto-rows:minmax(372px,1fr)] max-md:[&>section]:h-80 max-md:[&>section]:flex-none'
+  'flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4 md:[grid-auto-rows:22rem] xl:min-h-0 xl:flex-1 xl:grid-cols-3 xl:[grid-auto-rows:minmax(372px,1fr)] max-md:[&>section]:h-80 max-md:[&>section]:flex-none'
 const SERVER_GRID =
-  'grid grid-cols-1 gap-3 md:mt-4 md:gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:[grid-auto-rows:minmax(300px,1fr)]'
+  'grid grid-cols-1 gap-3 md:gap-4 lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:[grid-auto-rows:minmax(300px,1fr)]'
 
 /** The admin page (docs/mockup D-Admin, D-AdminServer, M-Admin): the Vault's space, members, cost and invites, and the server. Only the admin reaches it. `back` is the phone's way up to More (the route supplies it). */
 export default function AdminPage({ back }: { back?: ReactNode }) {
@@ -37,6 +37,8 @@ export default function AdminPage({ back }: { back?: ReactNode }) {
   const cache = useAdminCache()
   const phone = useIsPhone()
   const [view, setView] = useState<View>('overview')
+  // On a wide screen the cards share the page's height and scroll inside; below that the page scrolls
+  const fills = useMinWidth(view === 'overview' ? 1280 : 1024)
   const [open, setOpen] = useState<Open>(null)
 
   const failed = overview.isError || users.isError
@@ -60,7 +62,7 @@ export default function AdminPage({ back }: { back?: ReactNode }) {
   )
 
   return (
-    <Page className={view === 'overview' ? 'xl:h-dvh xl:min-h-0 xl:pb-7' : 'lg:h-dvh lg:min-h-0 lg:pb-7'}>
+    <Page fill={fills}>
       <PageHeader
         title="Admin"
         back={back ? <span className="md:hidden">{back}</span> : undefined}
@@ -84,7 +86,7 @@ export default function AdminPage({ back }: { back?: ReactNode }) {
 
       {failed ? (
         <Banner
-          tone="error"
+          tone="danger"
           action={
             <Button
               size="sm"

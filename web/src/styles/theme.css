@@ -17,6 +17,7 @@
  *   shadow   shadow-glass, shadow-float, shadow-primary, shadow-gold, shadow-photo (themed, see tokens.css)
  *   blur     --blur-glass 30px (backdrop-blur-glass)
  *   dock     --dock-clear: space a phone screen must leave at the bottom for the floating dock (see Shell)
+ *   player   --player-clear: space a computer screen must leave at the bottom while the music bar is up (see Shell)
  */
 @theme inline {
   --color-bg: var(--bg);
@@ -125,6 +126,8 @@
 
   --blur-glass: 30px;
   --dock-clear: calc(var(--rail) + 12px + 12px + env(safe-area-inset-bottom, 0px));
+  /* The music bar on a computer: 92px high, 28px above the bottom edge */
+  --player-clear: 120px;
 }
 
 /* The themed shadows are plain variables (tokens.css), exposed as utilities here. */
@@ -142,4 +145,33 @@
 }
 @utility shadow-photo {
   box-shadow: var(--shadow-photo);
+}
+
+/*
+ * Layers, lowest to highest: every z-index in the app is one of these (z-[var(--z-dock)]), so two things that can meet
+ * always stack the same way.
+ *   raised   10  a control on a tile, a row or a picture
+ *   inline   20  a bar or a drop target inside a screen; the fade under the dock
+ *   dock     30  the phone dock and the music bars
+ *   panel    40  the selection bar on a phone, the adding and downloads panels
+ *   viewer   50  the viewer window and the full-screen player
+ *   overlay  60  dialogs, sheets, menus: they open over the viewer
+ *   popover  70  the "?" help bubbles
+ *   toast    80  messages ("Moved to Recently deleted")
+ *   tip      90  the name bubble of an icon: above everything it can point at
+ */
+:root {
+  --z-raised: 10;
+  --z-inline: 20;
+  --z-dock: 30;
+  --z-panel: 40;
+  --z-viewer: 50;
+  --z-overlay: 60;
+  --z-popover: 70;
+  --z-toast: 80;
+  --z-tip: 90;
+}
+/* sonner draws its own layer: put it on the scale */
+:root [data-sonner-toaster] {
+  --z-index: var(--z-toast);
 }

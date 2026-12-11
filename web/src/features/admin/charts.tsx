@@ -1,6 +1,6 @@
 // The admin page's small charts. Shapes only: every figure beside a bar is plain text in the page, and the detail
 // that would crowd a row is in a HoverTip (hover, keyboard focus, tap).
-import type { CSSProperties, ReactElement, ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { HoverTip } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 
@@ -76,29 +76,5 @@ export function RankedBars({ rows, label, labelWidth, valueWidth, thick }: { row
         </li>
       ))}
     </ul>
-  )
-}
-
-/** An empty card: a 56 px chip with one icon, one title, at most one action. It sits in the middle of the card's body. */
-export function Empty({ icon, title, action, className }: { icon: ReactNode; title: string; action?: ReactNode; className?: string }) {
-  return (
-    <div className={cn('flex min-h-40 flex-1 flex-col items-center justify-center gap-3 text-center', className)}>
-      <span aria-hidden="true" className="v-chip size-14 rounded-icon">
-        {icon}
-      </span>
-      <h3 className="t-heading">{title}</h3>
-      {action}
-    </div>
-  )
-}
-
-/** The amount behind a ring, in a tooltip under it (hover, keyboard focus, tap): the ring itself shows only its percentage. */
-export function RingTip({ amount, children, className }: { amount: string; children: ReactElement; className?: string }) {
-  return (
-    <HoverTip content={amount} side="bottom">
-      <span tabIndex={0} className={cn('inline-flex rounded-full outline-offset-4', className)}>
-        {children}
-      </span>
-    </HoverTip>
   )
 }

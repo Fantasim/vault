@@ -1,59 +1,19 @@
+import { useRouter } from '@tanstack/react-router'
 import { Download, FolderInput, Info, Trash2, X } from 'lucide-react'
-import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
-import { createContext, forwardRef, useContext, useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode, type Ref } from 'react'
-import { Bars, Button, Fact, IconButton, ScrollArea, Sheet, toast } from '@/components/ui'
+import { forwardRef, useEffect, useMemo, useRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { Bars, Button, Fact, IconButton, ScrollArea, Sheet, Tip, toast } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import type { LibFile } from '@/features/library/types'
 import type { BarAction } from './extras'
 import { fileFacts, type Extra } from './facts'
 import * as lib from './lib'
+import { useUi } from '@/lib/state'
+import { useIsPhone } from '@/lib/viewport'
+import { useViewer } from './store'
 import { useThumb } from './useThumb'
 
 // The pieces both windows share: the gallery (photos and videos, on yet-another-react-lightbox) and the frame around
 // every other file. Layout and looks live in viewer.css (.vw-*); the boards are D-ViewPhoto and M-Files.
-
-const PHONE = '(max-width: 47.99rem)'
-
-/** True on a phone-width screen (the layout with the sheet and the icon-over-word bar). */
-export function useIsPhone(): boolean {
-  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(PHONE).matches)
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const m = window.matchMedia(PHONE)
-    const on = () => setPhone(m.matches)
-    on()
-    m.addEventListener('change', on)
-    return () => m.removeEventListener('change', on)
-  }, [])
-  return phone
-}
-
-/** The window itself: tooltips and menus are drawn inside it, so they are dark in both themes like the rest of it. */
-export const ViewerRoot = createContext<HTMLElement | null>(null)
-
-type Side = 'top' | 'bottom' | 'left' | 'right'
-
-/** The name of an icon in a tooltip (the look of components/ui Tip), drawn inside the viewer. */
-export function ViewerTip({ label, side = 'top', children }: { label: string; side?: Side; children: ReactElement }) {
-  const root = useContext(ViewerRoot)
-  return (
-    <BaseTooltip.Root
-      onOpenChange={(_open, details) => {
-        // A name bubble must never swallow Escape: it closes the bubble and the window at once.
-        if (details.reason === 'escape-key') details.allowPropagation()
-      }}
-    >
-      <BaseTooltip.Trigger render={children} />
-      <BaseTooltip.Portal container={root}>
-        <BaseTooltip.Positioner side={side} sideOffset={10} collisionPadding={8} className="z-[10000]">
-          <BaseTooltip.Popup aria-hidden="true" className="v-tip v-float v-tip-pop">
-            {label}
-          </BaseTooltip.Popup>
-        </BaseTooltip.Positioner>
-      </BaseTooltip.Portal>
-    </BaseTooltip.Root>
-  )
-}
 
 /** Download, Move to…, Delete on the open file. Delete can be undone from the toast. */
 export function useFileActions(file: LibFile) {
@@ -81,35 +41,35 @@ export function useFileActions(file: LibFile) {
 export const CloseButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(function CloseButton({ className, ...rest }, ref) {
   const phone = useIsPhone()
   return (
-    <ViewerTip label="Close" side="bottom">
+    <Tip label="Close" side="bottom">
       <IconButton ref={ref} {...rest} aria-label="Close" tip={false} size={phone ? 'phone' : 'md'} className={cn('vw-close v-float', className)}>
         <X size={phone ? 22 : 24} strokeWidth={1.75} aria-hidden="true" />
       </IconButton>
-    </ViewerTip>
+    </Tip>
   )
 })
 
 /** The round arrow beside the picture; it is not drawn at the ends of the list. */
 export function StepButton({ dir, label, onClick }: { dir: -1 | 1; label: string; onClick: () => void }) {
   return (
-    <ViewerTip label={label} side={dir < 0 ? 'right' : 'left'}>
+    <Tip label={label} side={dir < 0 ? 'right' : 'left'}>
       <IconButton aria-label={label} tip={false} className={cn('v-float', dir < 0 ? 'vw-prev' : 'vw-next')} onClick={onClick}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d={dir < 0 ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} />
         </svg>
       </IconButton>
-    </ViewerTip>
+    </Tip>
   )
 }
 
 /** One icon of the floating bar, with its name in a tooltip. */
 export function BarIcon({ action }: { action: BarAction }) {
   return (
-    <ViewerTip label={action.label}>
+    <Tip label={action.label} side="top">
       <IconButton aria-label={action.label} aria-pressed={action.pressed} aria-expanded={action.expanded} variant="quiet" tip={false} disabled={action.disabled} onClick={action.onClick}>
         {action.icon}
       </IconButton>
-    </ViewerTip>
+    </Tip>
   )
 }
 
@@ -253,16 +213,27 @@ function DownloadsChart({ file }: { file: LibFile }) {
   return (
     <div className="flex flex-col gap-2.5">
       <span className="v-hint">Downloads</span>
-      <ViewerTip label={label}>
+      <Tip label={label} side="top">
         <div tabIndex={0} className="rounded-tip outline-offset-4">
           <Bars values={chart.values} label={label} axis={[chart.first, chart.last]} height={56} />
         </div>
-      </ViewerTip>
+      </Tip>
     </div>
   )
 }
 
+/** Closes the viewer and opens the file's folder with the file highlighted. */
+function useShowInFolder(file: LibFile): () => void {
+  const router = useRouter({ warn: false })
+  return () => {
+    useViewer.getState().close()
+    useUi.getState().setReveal(file.id)
+    void router?.navigate(file.folder ? { to: '/f/$folderId', params: { folderId: file.folder } } : { to: '/' })
+  }
+}
+
 function FactList({ file, extra }: { file: LibFile; extra: Extra | null }) {
+  const showInFolder = useShowInFolder(file)
   const path = lib.useFolderPath(file.folder)
   const rows = fileFacts(
     file,
@@ -271,11 +242,21 @@ function FactList({ file, extra }: { file: LibFile; extra: Extra | null }) {
   )
   return (
     <div className="flex flex-col gap-3.5">
-      {rows.map((r) => (
-        <Fact key={r.key} icon={<r.icon size={22} strokeWidth={1.75} />} label={r.label}>
-          {r.title ? <span title={r.title}>{r.value}</span> : r.value}
-        </Fact>
-      ))}
+      {rows.map((r) => {
+        const fact = (
+          <Fact key={r.key} icon={<r.icon size={22} strokeWidth={1.75} />} label={r.label}>
+            {r.title ? <span title={r.title}>{r.value}</span> : r.value}
+          </Fact>
+        )
+        // The folder is also the way to it: it closes the viewer and shows the file in its folder
+        return r.key === 'folder' ? (
+          <button key={r.key} type="button" aria-label={`Show in folder: ${r.value}`} className="-mx-2 rounded-chip px-2 py-1 text-left transition-colors duration-150 ease-out hover:bg-glass-hover" onClick={showInFolder}>
+            {fact}
+          </button>
+        ) : (
+          fact
+        )
+      })}
     </div>
   )
 }

@@ -11,7 +11,7 @@ import { CannotPlay, OpeningRing, ProblemScreen } from '../Screens'
 import { probeProblem, type OpenProblem } from '../errors'
 import { useFileStream } from '../useFileStream'
 import { useThumb } from '../useThumb'
-import { useIsPhone } from '../chrome'
+import { useIsPhone } from '@/lib/viewport'
 import { BigPlay, ControlsSlot, VideoControls, VideoKeys } from './VideoControls'
 
 function useOnline(): boolean {

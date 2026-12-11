@@ -2,10 +2,10 @@ import { Link } from '@tanstack/react-router'
 import { ArrowDownUp, ChevronLeft, ChevronRight, CloudUpload, Folder, FolderPlus, LayoutGrid, List, Plus, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
-import { Button, EmptyState, Help, HoverTip, IconButton, Input, Menu, Ring, ScrollArea, Sealed, Segmented, Skeleton, Tip } from '@/components/ui'
+import { Button, EmptyState, Help, HoverTip, IconButton, Input, Menu, Ring, ScrollArea, Segmented, Skeleton, Tip } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import { formatBytes, percent } from '@/components/format'
-import { Page } from '@/components/page'
+import { Page, SealedLink } from '@/components/page'
 import { DetailsPanel } from '@/features/details/DetailsPanel'
 import { useDetails } from '@/features/details/store'
 import { useFile, useFolderContents, useFolderPath, useLibrary } from '@/features/library/hooks'
@@ -21,8 +21,9 @@ import { openDialog } from './dialogs-store'
 import { FileCard, FileRow, FolderCard, FolderRow, useMoveDrop, type ItemCtx } from './ItemViews'
 import { SearchView } from './Search'
 import { PhoneSelectionBar, PhoneSelectionHeader, SelectionBar } from './SelectionBar'
-import { HOW_IT_WORKS, SidePanels } from './SidePanels'
-import { SORT_LABEL, sortFiles, sortFolders, useIsPhone, useMinWidth, useSort, type SortKey } from './shared'
+import { SidePanels } from './SidePanels'
+import { useIsPhone, useMinWidth } from '@/lib/viewport'
+import { SORT_LABEL, sortFiles, sortFolders, useSort, type SortKey } from './shared'
 import { ItemGrid } from './Virtual'
 
 /** My files (folderId "") and any folder: the heart of the app (docs/mockup/obsidian Main, M-Files, D-FilesStates, D-Search, D-Details). */
@@ -38,6 +39,7 @@ export function FilesPage({ folderId }: { folderId: string }) {
   const setView = useUi((s) => s.setViewMode)
   const selected = useUi((s) => s.selected)
   const clearSelection = useUi((s) => s.clearSelection)
+  const reveal = useUi((s) => s.reveal)
   const detailsId = useDetails((s) => s.fileId)
   const viewerOpen = useViewer((s) => s.index >= 0)
   const detailsFile = useFile(detailsId ?? undefined)
@@ -69,6 +71,14 @@ export function FilesPage({ folderId }: { folderId: string }) {
     setQuery('')
     setSearchOpen(false)
   }, [folderId, clearSelection])
+
+  // "Show in folder" from the viewer: the folder shows that file selected and in view (after the reset above)
+  useEffect(() => {
+    if (!reveal) return
+    useUi.getState().setReveal(null)
+    useUi.getState().selectMany([reveal])
+    requestAnimationFrame(() => document.querySelector(`[data-item="${reveal}"]`)?.scrollIntoView({ block: 'center' }))
+  }, [reveal, folderId])
 
   useEffect(() => {
     useDetails.getState().setInline(wide && !viewerOpen && !searching)
@@ -238,8 +248,7 @@ export function FilesPage({ folderId }: { folderId: string }) {
             </IconButton>
           </>
         )}
-        <Sealed variant="icon" className="md:hidden" render={<Link to={HOW_IT_WORKS} />} />
-        <Sealed variant="badge" className="hidden md:inline-flex" render={<Link to={HOW_IT_WORKS} />} />
+        <SealedLink />
         <Button className="hidden md:inline-flex" icon={<Plus className="size-5" strokeWidth={2.25} aria-hidden="true" />} disabled={cannotAdd} onClick={pickers.open.files}>
           Add files
         </Button>
@@ -353,10 +362,10 @@ export function FilesPage({ folderId }: { folderId: string }) {
   )
 
   return (
-    <div {...dz.getRootProps()} className="relative flex min-h-0 flex-1 contain-size flex-col max-md:-mb-[var(--dock-clear)]" data-testid="files-page">
+    <div {...dz.getRootProps()} className="relative flex min-h-0 flex-1 flex-col max-md:-mb-[var(--dock-clear)]" data-testid="files-page">
       <input {...dz.getInputProps()} />
       {pickers.inputs}
-      <Page fill className="gap-4 md:gap-8">
+      <Page fill>
         {header}
         {phone && !searching && me ? <PhoneStrip me={me} /> : null}
         {phone && !searchMode ? (
@@ -383,7 +392,7 @@ export function FilesPage({ folderId }: { folderId: string }) {
       </Page>
 
       {dz.isDragActive ? (
-        <div className="v-float pointer-events-none absolute inset-3 z-20 flex flex-col items-center justify-center gap-3.5 rounded-[20px] border-2 border-gold p-6 text-center">
+        <div className="v-float pointer-events-none absolute inset-3 z-[var(--z-inline)] flex flex-col items-center justify-center gap-3.5 rounded-[20px] border-2 border-gold p-6 text-center">
           <CloudUpload size={48} strokeWidth={1.5} className="text-gold" aria-hidden="true" />
           <p className="t-heading">
             {paused
@@ -394,7 +403,7 @@ export function FilesPage({ folderId }: { folderId: string }) {
       ) : null}
 
       <PhoneSelectionBar />
-      <AddSheet folderId={folderId} openPickers={pickers.open} />
+      <AddSheet folderId={folderId} title={`Add to ${folderName || 'My files'}`} openPickers={pickers.open} />
     </div>
   )
 }

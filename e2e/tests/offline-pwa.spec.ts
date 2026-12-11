@@ -27,7 +27,7 @@ test('the manifest and every icon are served and valid', async ({ page, request 
   expect(m.name).toBe('Vault')
   expect(m.short_name).toBe('Vault')
   expect(m.display).toBe('standalone')
-  expect(m.theme_color.toLowerCase()).toBe('#0b110e')
+  expect(m.theme_color.toLowerCase()).toBe('#070809') // the dark ground of Obsidian
   expect(m.start_url).toBeTruthy()
   const sizes = m.icons.map((i) => i.sizes)
   expect(sizes).toEqual(expect.arrayContaining(['192x192', '512x512']))
@@ -42,7 +42,9 @@ test('the manifest and every icon are served and valid', async ({ page, request 
   const touch = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href')
   expect(touch).toBeTruthy()
   expect((await request.get(new URL(touch!, page.url()).toString())).status()).toBe(200)
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0B110E')
+  // one tag says the colour of the theme that is on (the dark ground or the pale one of Obsidian)
+  const theme = await page.locator('html').getAttribute('data-theme')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', theme === 'dark' ? '#070809' : '#f2f2f0')
 })
 
 test('the service worker is active at the root and controls the page after a reload', async ({ page }) => {
@@ -98,7 +100,7 @@ test('with the network off the app shell loads and the file list shows from this
 
   await context.setOffline(false)
   await viewer(page).getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByTestId('json-tree')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('code-view')).toBeVisible({ timeout: 30_000 }) // JSON opens as text with fold marks first
   void api
 })
 
@@ -118,6 +120,8 @@ test('on a phone browser that can install, Settings offers Install and calls the
   const install = page.getByRole('button', { name: /Install Vault/ })
   await expect(install).toBeVisible()
   await install.click()
+  // it asks first ("Install Vault" with Not now and Install), then calls the browser's own prompt
+  await page.getByRole('dialog', { name: 'Install Vault' }).getByRole('button', { name: 'Install', exact: true }).click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { __prompted: number }).__prompted)).toBe(1)
 })
 

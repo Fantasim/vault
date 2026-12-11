@@ -7,7 +7,7 @@ import { Banner, Button, Checkbox, Help, HoverTip, IconButton, Ring, Segmented, 
 import { cn } from '@/components/ui/cn'
 import { formatBytes } from '@/components/format'
 import { usePrefs } from '@/lib/state'
-import { useIsPhone } from '@/features/files/shared'
+import { useIsPhone } from '@/lib/viewport'
 import type { AddEntry } from '@/features/upload/pre-add'
 import { PhotoCompare, VideoCompare } from './compare'
 import {
@@ -53,8 +53,8 @@ function Shell({ narrow, onClose, children }: { narrow?: boolean; onClose?: () =
   return (
     <BaseDialog.Root open onOpenChange={(o) => (!o ? onClose?.() : undefined)} disablePointerDismissal>
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className="v-scrim fixed inset-0 z-50" />
-        <BaseDialog.Viewport className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+        <BaseDialog.Backdrop className="v-scrim fixed inset-0 z-[var(--z-overlay)]" />
+        <BaseDialog.Viewport className="fixed inset-0 z-[var(--z-overlay)] flex items-end justify-center sm:items-center sm:p-4">
           <BaseDialog.Popup
             className={cn(
               'v-dialog v-float max-sm:max-h-[92dvh] sm:gap-5',

@@ -3,6 +3,7 @@ import Lightbox, { ACTION_SWIPE, useController, useLightboxDispatch, useLightbox
 import Zoom from 'yet-another-react-lightbox/plugins/zoom'
 import { Download, Maximize, ZoomIn, ZoomOut } from 'lucide-react'
 import { useMemo, useRef, useState, type SyntheticEvent } from 'react'
+import { PortalContainer } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import type { LibFile } from '@/features/library/types'
 import {
@@ -13,17 +14,16 @@ import {
   DetailsSheet,
   FloatingBar,
   Filmstrip,
-  ViewerRoot,
   ICON,
   PhoneDock,
   StepButton,
   standardActions,
   useFileActions,
-  useIsPhone,
 } from '../chrome'
 import * as lib from '../lib'
 import { useDetailsPanel } from '../store'
 import { useThumb } from '../useThumb'
+import { useIsPhone } from '@/lib/viewport'
 import { PhotoSlide } from './PhotoSlide'
 import { ControlsSlot } from './VideoControls'
 import { VideoSlide } from './VideoSlide'
@@ -194,7 +194,7 @@ export function Gallery({
   const kind = files[index]?.kind === 'video' ? 'vw--video' : 'vw--photo'
 
   return (
-    <ViewerRoot.Provider value={root}>
+    <PortalContainer.Provider value={root}>
     <ControlsSlot.Provider value={slot}>
       <Lightbox
         open
@@ -234,6 +234,6 @@ export function Gallery({
         }}
       />
     </ControlsSlot.Provider>
-    </ViewerRoot.Provider>
+    </PortalContainer.Provider>
   )
 }

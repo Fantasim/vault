@@ -10,6 +10,7 @@ import {
   closeUploadPanel,
   createFolderUI,
   downloadBytes,
+  endSelection,
   dropTree,
   expect,
   fileItem,
@@ -46,8 +47,9 @@ async function idOf(page: import('@playwright/test').Page, ext: string, nth = 0)
 }
 
 async function openDetails(page: import('@playwright/test').Page, phone: boolean, name: string) {
-  await itemAction(page, phone, name, 'Details · last downloads')
-  const dialog = page.getByRole('dialog', { name: 'Details' })
+  await itemAction(page, phone, name, 'Details')
+  // a region in the right column on a computer, a bottom sheet on a phone
+  const dialog = phone ? page.getByRole('dialog', { name: 'Details' }) : page.getByRole('region', { name: 'Details' })
   await expect(dialog.getByRole('heading', { name: 'Last downloads' })).toBeVisible()
   return dialog
 }
@@ -72,10 +74,9 @@ test('a single download gives the same bytes and is listed in Details as Complet
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toContainText('Complete')
   await expect(rows.first()).toContainText('Single file')
-  await expect(rows.first()).toContainText(phone ? 'This phone' : 'This device')
+  await expect(rows.first()).toContainText('This device')
   await expect(rows.first()).toContainText(/(Chrome|Firefox|Safari) on \w+/)
   await expect(rows.first()).toContainText('127.0.0.1')
-  await expect(dialog).toContainText('1 of up to 10')
   await expect(dialog.getByRole('button', { name: 'About the download list' })).toBeVisible()
   const [e] = await history(admin, await idOf(admin, 'txt'))
   expect(e).toMatchObject({ how: 'single', complete: true, this_device: true, sent: a.buffer.length + 28, size: a.buffer.length + 28 })
@@ -101,7 +102,6 @@ test('a second device sees the first one\'s download as another device', async (
   const row = dialog.locator('ul li').first()
   await expect(row).toContainText('Complete')
   await expect(row).not.toContainText('This device')
-  await expect(row).not.toContainText('This phone')
   await context.close()
 })
 
@@ -161,7 +161,9 @@ test('a folder arrives as one .zip with every file in it, and each file notes "I
   expect(sha256(by['Trip/day2.csv']!)).toBe(sha256(b.buffer))
   expect(sha256(by['Trip/Photos/big.bin']!)).toBe(sha256(c.buffer))
   // the downloads panel says it is ready and that nothing is kept on the server
-  await expect(admin.getByRole('complementary', { name: 'Downloads' })).toContainText('Trip.zip is ready')
+  const downloads = admin.getByRole('complementary', { name: 'Downloads' })
+  await expect(downloads).toContainText('Trip.zip is ready')
+  await downloads.getByRole('button', { name: 'Close' }).click() // on a phone it sits over the header
   // each file in the folder has the entry
   const idx = await apiIndex(admin)
   for (const ext of ['txt', 'csv', 'bin']) {
@@ -193,6 +195,7 @@ test('opening a big file in the page logs "Whole file read in the page"; a small
   await expect(dialog.locator('ul li').first()).toContainText('Whole file read in the page')
   await dialog.getByRole('button', { name: 'Close' }).click()
   // a one-piece file opened in the page is never a "download"
+  await endSelection(admin) // a phone keeps the item it just acted on selected
   await fileItem(admin, 'tiny.txt').getByRole('button', { name: 'Open tiny.txt' }).click()
   await expect(admin.getByRole('dialog').first()).toBeVisible()
   await admin.waitForTimeout(500)
@@ -249,5 +252,4 @@ test('only the last 10 downloads of a file are kept', async ({ admin, phone }) =
   expect(h[0]!.at).toBeGreaterThanOrEqual(h[9]!.at) // newest first
   const dialog = await openDetails(admin, phone, 'often.txt')
   await expect(dialog.locator('ul li')).toHaveCount(10)
-  await expect(dialog).toContainText('10 of up to 10')
 })

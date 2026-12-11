@@ -178,7 +178,7 @@ export function PhotoCompare({
       <Label at={portrait ? 'bottom-left' : 'top-right'}>{labelAfter}</Label>
       {name && !portrait ? <Label at="bottom-left">{name}</Label> : null}
 
-      <div className="v-seg absolute items-center right-3 bottom-3 z-10 !gap-0.5 !rounded-full bg-glass-float! shadow-float backdrop-blur-glass">
+      <div className="v-seg absolute items-center right-3 bottom-3 z-[var(--z-raised)] !gap-0.5 !rounded-full bg-glass-float! shadow-float backdrop-blur-glass">
         <Tip label="Zoom out" side="top">
           <button type="button" aria-label="Zoom out" className="max-sm:hidden w-11 !min-w-0 !rounded-full !px-0" onClick={() => change(stepZoom(scale, -1, real))}>
             <Minus className="size-5" aria-hidden="true" />
@@ -248,7 +248,7 @@ const AT = {
 } as const
 
 function Label({ at, children }: { at: keyof typeof AT; children: ReactNode }) {
-  return <span className={cn('v-badge pointer-events-none z-10 max-w-[calc(100%-1.75rem)] overflow-hidden px-3.5 whitespace-nowrap', AT[at])}>{children}</span>
+  return <span className={cn('v-badge pointer-events-none z-[var(--z-raised)] max-w-[calc(100%-1.75rem)] overflow-hidden px-3.5 whitespace-nowrap', AT[at])}>{children}</span>
 }
 
 function clock(s: number): string {

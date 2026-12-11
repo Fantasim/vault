@@ -47,7 +47,7 @@ export default function MusicDock() {
       <div
         role="region"
         aria-label="Music player"
-        className="v-float fixed right-8 bottom-7 left-[calc(var(--rail)+52px)] z-30 mx-auto hidden h-[92px] max-w-[1376px] items-center gap-3.5 rounded-panel pr-5 pl-3.5 md:flex"
+        className="v-float fixed right-8 bottom-7 left-[calc(var(--rail)+52px)] z-[var(--z-dock)] mx-auto hidden h-[92px] max-w-[1376px] items-center gap-3.5 rounded-panel pr-5 pl-3.5 md:flex"
         data-testid="player-bar"
       >
         <Cover info={info} className="size-16 rounded-icon" iconClass="size-6" />
@@ -73,7 +73,7 @@ export default function MusicDock() {
       <div
         role="region"
         aria-label="Music player"
-        className="v-float fixed inset-x-4 bottom-[var(--dock-clear)] z-30 flex h-[72px] items-center gap-3 overflow-hidden rounded-[22px] pr-2 pl-2.5 md:hidden"
+        className="v-float fixed inset-x-4 bottom-[var(--dock-clear)] z-[var(--z-dock)] flex h-[72px] items-center gap-3 overflow-hidden rounded-[22px] pr-2 pl-2.5 md:hidden"
         data-testid="mini-player"
       >
         <button type="button" onClick={() => setFull(true)} aria-label="Open the player" className="flex min-w-0 flex-1 items-center gap-3 rounded-chip text-left">
@@ -97,7 +97,7 @@ export default function MusicDock() {
       <Dialog.Root open={full} onOpenChange={setFull}>
         <Dialog.Portal>
           <Dialog.Popup
-            className="v-ground fixed inset-0 z-50 flex flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] outline-none md:hidden"
+            className="v-ground fixed inset-0 z-[var(--z-viewer)] flex flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] outline-none md:hidden"
             aria-describedby={undefined}
           >
             <NowPlayingScreen file={file} onUpNext={() => setQueueOpen(true)} />

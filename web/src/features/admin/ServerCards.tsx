@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
 import { Calendar, Database, FileText, HardDrive, History, Image, Info, Laptop, LayoutGrid, Server, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { cn } from '@/components/ui/cn'
-import { Button, Card, CardBody, CardFoot, CardHead, HoverTip, Ring } from '@/components/ui'
+import { Button, Card, CardBody, CardFoot, CardHead, HoverTip, Message, Ring } from '@/components/ui'
 import { formatBytes, formatDate } from '@/components/format'
 import type { AdminCache, AdminOverview, AdminUser } from '@/lib/api'
-import { Empty, Meter, RankedBars, RingTip, type BarRow } from './charts'
+import { Meter, RankedBars, type BarRow } from './charts'
 import { boxUse, hitRate, isBox, topExtensions } from './model'
 
 const ICON = { size: 24, strokeWidth: 1.75, 'aria-hidden': true } as const
@@ -72,15 +72,16 @@ export function CacheCard({ c, phone, onChangeSize, onClear }: { c: AdminCache; 
     <Card className="max-lg:h-[25rem]">
       <CardHead icon={<HardDrive {...ICON} />} title="Cache" />
       <CardBody scroll className="grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-4 gap-y-3 sm:gap-x-7">
-        <RingTip amount={`${formatBytes(c.used)} of ${formatBytes(c.limit)}`} className="justify-self-start sm:row-span-3">
-          <Ring
-            size={phone ? 112 : 168}
-            value={pct}
-            tone={pct >= 90 ? 'warn' : 'neutral'}
-            label={`Cache: ${formatBytes(c.used)} used of ${formatBytes(c.limit)}`}
-            center={<span className={phone ? 'text-[28px]' : 'text-[40px]'}>{`${Math.round(pct)}%`}</span>}
-          />
-        </RingTip>
+        <Ring
+          size={phone ? 112 : 168}
+          value={pct}
+          tone={pct >= 90 ? 'warn' : 'neutral'}
+          label={`Cache: ${formatBytes(c.used)} used of ${formatBytes(c.limit)}`}
+          amount={`${formatBytes(c.used)} of ${formatBytes(c.limit)}`}
+          tipSide="bottom"
+          className="justify-self-start sm:row-span-3"
+          center={<span className={phone ? 'text-[28px]' : 'text-[40px]'}>{`${Math.round(pct)}%`}</span>}
+        />
         <div className="flex min-w-0 flex-col gap-3">
           <div className="v-stat">
             <b>{found === null ? '–' : `${found} %`}</b>
@@ -169,7 +170,7 @@ export function FileTypesCard({ users }: { users: AdminUser[] }) {
       <CardHead icon={<FileText {...ICON} />} title="Top file types" />
       {rows.length === 0 ? (
         <CardBody className="flex flex-col">
-          <Empty icon={<FileText {...ICON} />} title="Nothing stored yet" />
+          <Message size="compact" icon={<FileText {...ICON} />} title="Nothing stored yet" />
         </CardBody>
       ) : (
         <CardBody scroll className="pt-2.5">

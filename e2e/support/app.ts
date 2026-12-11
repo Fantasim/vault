@@ -91,7 +91,7 @@ export async function joinWithInvite(browser: Browser, server: Server, code: str
   const context = await browser.newContext({ baseURL: server.url })
   const page = await context.newPage()
   await page.goto(`/#join=${code}`)
-  await expect(page.getByRole('heading', { name: "You're invited to Vault" })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Join Vault' })).toBeVisible()
   await page.getByLabel('Your name').fill(who.name)
   await fillPasswords(page, who.password)
   await page.getByRole('checkbox', { name: /nobody can reset my password/ }).click()
@@ -100,10 +100,11 @@ export async function joinWithInvite(browser: Browser, server: Server, code: str
   return { context, page }
 }
 
-/** Settings > Sign out of this device. Ends on the "You are signed out" screen. */
+/** Settings > Sign out of this device, then "Sign out" in the question that asks first. Ends on the "You are signed out" screen. */
 export async function signOutOfDevice(page: Page) {
   await page.goto('/settings')
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await page.getByRole('button', { name: /^Sign out of this device/ }).click()
+  await page.getByRole('dialog', { name: 'Sign out of this device?' }).getByRole('button', { name: 'Sign out', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'You are signed out' })).toBeVisible()
 }
 

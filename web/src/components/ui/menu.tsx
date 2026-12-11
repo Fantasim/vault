@@ -1,6 +1,7 @@
 import { Menu as BaseMenu } from '@base-ui/react/menu'
-import type { ReactElement, ReactNode } from 'react'
+import { useContext, type ReactElement, type ReactNode } from 'react'
 import { cn } from './cn'
+import { PortalContainer } from './tooltip'
 
 export type MenuEntry =
   | {
@@ -29,12 +30,13 @@ export function Menu({
   /** Accessible name of the menu itself */
   label?: string
 }) {
+  const container = useContext(PortalContainer)
   const icons = items.some((it) => it.type !== 'separator' && it.icon)
   return (
     <BaseMenu.Root>
       <BaseMenu.Trigger render={trigger} />
-      <BaseMenu.Portal>
-        <BaseMenu.Positioner align={align} sideOffset={8} className="z-50">
+      <BaseMenu.Portal container={container ?? undefined}>
+        <BaseMenu.Positioner align={align} sideOffset={8} className="z-[var(--z-overlay)]">
           <BaseMenu.Popup aria-label={label} className="v-menu v-float">
             {items.map((it, i) =>
               it.type === 'separator' ? (

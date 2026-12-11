@@ -27,7 +27,7 @@ function AddHost() {
   return (
     <>
       {pickers.inputs}
-      <AddSheet folderId="" openPickers={pickers.open} />
+      <AddSheet folderId="" title="Add files" openPickers={pickers.open} />
     </>
   )
 }
@@ -64,11 +64,13 @@ export function Shell({ children }: { children: ReactNode }) {
         id="content"
         className={cn(
           'relative flex min-w-0 flex-1 flex-col overflow-y-auto pt-[env(safe-area-inset-top)]',
-          playerOn ? 'pb-[calc(var(--dock-clear)+4.5rem)] md:pb-24' : 'pb-[var(--dock-clear)] md:pb-0',
+          playerOn ? 'pb-[calc(var(--dock-clear)+4.5rem)] md:pb-[var(--player-clear)]' : 'pb-[var(--dock-clear)] md:pb-0',
         )}
       >
         <Banners me={me.data} />
-        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+        {/* A screen that fills the area (Page fill) needs this box to have a definite height, so it may shrink (min-h-0) and its
+            panels scroll inside. Any other screen makes the box as tall as it is, so #content scrolls and keeps its bottom padding. */}
+        <div className="flex min-w-0 flex-1 flex-col has-[[data-page-fill]]:min-h-0">{children}</div>
       </div>
       <TabBar />
       <AddHost />

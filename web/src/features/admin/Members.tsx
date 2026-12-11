@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowUp, Ellipsis, Pause, Play, TriangleAlert, Users, Plus } from 'lucide-react'
-import { Avatar, Button, Card, CardBody, CardHead, HoverTip, IconButton, Menu, Sheet, type MenuEntry } from '@/components/ui'
+import { Avatar, Button, Card, CardBody, CardHead, HoverTip, IconButton, Menu, Message, Sheet, type MenuEntry } from '@/components/ui'
 import { formatBytes } from '@/components/format'
 import type { AdminOverview, AdminUser } from '@/lib/api'
-import { Empty, Meter } from './charts'
+import { Meter } from './charts'
 import { formatCost, lastSeen, ofAmount, spaceState } from './model'
 
 export type MemberAction = 'raise' | 'pause' | 'resume'
@@ -109,7 +109,7 @@ function Row({ u, showCost, currency, now, onAction }: { u: AdminUser; showCost:
 }
 
 /** The phone's row: the whole row is the button that opens the member's sheet. */
-function PhoneRow({ u, showCost, currency, now, onOpen }: { u: AdminUser; showCost: boolean; currency: string; now: number; onOpen: (u: AdminUser) => void }) {
+function PhoneRow({ u, onOpen }: { u: AdminUser; onOpen: (u: AdminUser) => void }) {
   const inner = (
     <>
       <Avatar name={u.username} dim={u.disabled} />
@@ -204,7 +204,7 @@ export function Members({
   const currency = overview.box.currency
   const fresh = open ? (users.find((u) => u.id === open.id) ?? open) : null
   const count = `${overview.members} ${overview.members === 1 ? 'member' : 'members'}${overview.paused > 0 ? ` · ${overview.paused} paused` : ''}`
-  const rows = users.map((u) => (phone ? <PhoneRow key={u.id} u={u} showCost={showCost} currency={currency} now={now} onOpen={setOpen} /> : <Row key={u.id} u={u} showCost={showCost} currency={currency} now={now} onAction={onAction} />))
+  const rows = users.map((u) => (phone ? <PhoneRow key={u.id} u={u} onOpen={setOpen} /> : <Row key={u.id} u={u} showCost={showCost} currency={currency} now={now} onAction={onAction} />))
 
   return (
     <Card className="md:col-span-2 max-md:h-auto! max-md:flex-none">
@@ -214,7 +214,8 @@ export function Members({
           {rows}
         </ul>
         {alone ? (
-          <Empty
+          <Message
+            size="compact"
             className="h-[200px]"
             icon={<Users size={24} strokeWidth={1.75} />}
             title="Only you so far"

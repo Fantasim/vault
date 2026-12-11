@@ -1,4 +1,5 @@
 import { Plus, Share, SquarePlus, type LucideIcon } from 'lucide-react'
+import { LogoMark } from '@/components/logo'
 import { Button, Sheet } from '@/components/ui'
 
 const STEPS: { icon: LucideIcon; words: string }[] = [
@@ -14,6 +15,7 @@ export function IosInstallSheet({ open, onOpenChange }: { open: boolean; onOpenC
       open={open}
       onOpenChange={onOpenChange}
       title="Add Vault to your Home Screen"
+      mark={<LogoMark size={52} />}
       actions={
         <Button variant="glass" block onClick={() => onOpenChange(false)}>
           Not now

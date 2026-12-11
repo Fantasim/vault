@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { api, setUnauthorizedHandler, useStateQuery, qk } from '@/lib/api'
+import { api, setUnauthorizedHandler, useStateQuery } from '@/lib/api'
 import { loadKeys } from '@/lib/crypto'
 import { browserSupportsVault, useSession } from '@/lib/state'
 import { useQuery } from '@tanstack/react-query'

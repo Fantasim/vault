@@ -1,7 +1,7 @@
 /*
  * Vault Obsidian: base styles. The page ground (two soft lights on --bg, so glass has something to catch), body type,
- * links, the gold focus ring, the selection colour, scrollbars, reduced motion, and the motion classes the older
- * overlays still use (vault-backdrop, vault-popup, vault-menu, vault-tip, vault-fade, vault-late).
+ * links, the gold focus ring, the selection colour, scrollbars, reduced motion, and the two motion classes of the
+ * viewer (vault-fade, vault-late).
  */
 @layer base {
   html,
@@ -66,13 +66,20 @@
     scrollbar-width: thin;
   }
 
-  /* Where toasts sit: low on a computer, above the floating dock on a phone (the dock shows below 768 px). */
+  /* Where toasts sit: low on a computer, above the floating dock on a phone (the dock shows below 768 px), and above
+     the selection bar (72 px high, 12 px gap) while that is up (it sets data-phone-bar on <html>, and --phone-bar is
+     the height it takes: the adding panel stacks above it too). */
   :root {
     --toast-bottom: 24px;
+    --phone-bar: 0px;
   }
   @media (max-width: 767px) {
     :root {
       --toast-bottom: var(--dock-clear);
+    }
+    :root[data-phone-bar] {
+      --phone-bar: 84px;
+      --toast-bottom: calc(var(--dock-clear) + var(--phone-bar));
     }
   }
 
@@ -90,67 +97,6 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-}
-
-/* ---- Motion classes of the overlays that are not restyled yet (Base UI data attributes) ---- */
-.vault-backdrop {
-  background: var(--scrim);
-  transition: opacity 220ms ease-out;
-}
-.vault-backdrop[data-starting-style],
-.vault-backdrop[data-ending-style] {
-  opacity: 0;
-}
-.vault-popup {
-  transition:
-    opacity 220ms ease-out,
-    transform 220ms ease-out;
-}
-.vault-popup[data-starting-style],
-.vault-popup[data-ending-style] {
-  opacity: 0;
-  transform: translateY(8px) scale(0.98);
-}
-@media (max-width: 639px) {
-  .vault-popup[data-starting-style],
-  .vault-popup[data-ending-style] {
-    transform: translateY(24px);
-  }
-}
-.vault-menu {
-  transition: opacity 220ms ease-out;
-}
-.vault-menu[data-starting-style],
-.vault-menu[data-ending-style] {
-  opacity: 0;
-}
-.vault-tip {
-  transform-origin: var(--transform-origin);
-  transition:
-    opacity 150ms ease-out,
-    transform 150ms ease-out;
-}
-.vault-tip[data-starting-style],
-.vault-tip[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.97);
-}
-.vault-tip[data-instant] {
-  transition: none;
-}
-.vault-tip-arrow {
-  display: none;
-}
-
-@keyframes vault-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes vault-pulse {
-  50% {
-    opacity: 0.45;
   }
 }
 

@@ -34,7 +34,7 @@ export function Help({
         <Info className="size-5" aria-hidden="true" />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner side={side} sideOffset={8} collisionPadding={12} className="z-[60]">
+        <Popover.Positioner side={side} sideOffset={8} collisionPadding={12} className="z-[var(--z-popover)]">
           <Popover.Popup className="v-menu v-float max-w-80 gap-2 p-4 text-small leading-relaxed font-normal text-text-muted">
             <Popover.Title className="t-label text-text">{label}</Popover.Title>
             <div className="flex flex-col gap-2">{children}</div>

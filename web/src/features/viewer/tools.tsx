@@ -1,7 +1,7 @@
 import { Copy } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { IconButton, toast } from '@/components/ui'
-import { ICON, ViewerTip } from './chrome'
+import { IconButton, Tip, toast } from '@/components/ui'
+import { ICON } from './chrome'
 import type { BarAction } from './extras'
 
 /** An icon button on the top line of a document surface (wrap, find, page back...): quiet, 48 px, its name in a tooltip. */
@@ -19,11 +19,11 @@ export function ToolButton({
   children: ReactNode
 }) {
   return (
-    <ViewerTip label={label} side="bottom">
+    <Tip label={label} side="bottom">
       <IconButton aria-label={label} aria-pressed={pressed} variant="quiet" size="phone" tip={false} disabled={disabled} onClick={onClick}>
         {children}
       </IconButton>
-    </ViewerTip>
+    </Tip>
   )
 }
 

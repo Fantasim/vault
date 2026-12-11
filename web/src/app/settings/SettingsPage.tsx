@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Download, Info, KeyRound, LogOut, Minimize2, Sun } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { BackButton, Page, PageHeader } from '@/components/page'
+import { BackButton, Page, PageHeader, SealedLink } from '@/components/page'
 import { SpaceUsage } from '@/components/space-usage'
-import { Avatar, Button, Card, Glass, Help, IconButton, RadioCards, Sealed, Segmented, SettingRow, Sheet } from '@/components/ui'
-import { useIsPhone } from '@/features/files/shared'
+import { Avatar, Button, Card, Glass, Help, IconButton, RadioCards, Segmented, SettingRow, Sheet } from '@/components/ui'
+import { useIsPhone } from '@/lib/viewport'
 import { useMe, type Me } from '@/lib/api'
 import { usePrefs } from '@/lib/state'
 import { useInstallFlow } from './InstallFlow'
@@ -24,11 +24,6 @@ function who(me: Me): string {
 }
 
 const ICON = { size: 24, 'aria-hidden': true } as const
-
-/** The Sealed badge (computer) and its icon (phone) that open "How it works". */
-function SealedLink({ phone }: { phone: boolean }) {
-  return <Sealed variant={phone ? 'icon' : 'badge'} render={<Link to="/how-it-works" />} />
-}
 
 /** The three dialogs of Settings and what opens them: one place, so a row only has to say "open it". */
 function useSettingsDialogs(me: Me) {
@@ -252,11 +247,11 @@ export function SettingsPage() {
   const phone = useIsPhone()
   if (!me) return null
   return (
-    <Page fill={!phone} className="md:gap-8">
+    <Page fill={!phone}>
       <PageHeader
         title="Settings"
         back={phone ? <BackButton label="Back to More" render={<Link to="/more" />} /> : undefined}
-        actions={<SealedLink phone={phone} />}
+        actions={<SealedLink />}
       />
       {phone ? <PhoneSettings me={me} /> : <DesktopSettings me={me} />}
     </Page>

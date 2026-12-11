@@ -1,9 +1,11 @@
 import { Dialog } from '@base-ui/react/dialog'
 import { Download } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { PortalContainer } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import type { LibFile } from '@/features/library/types'
-import { BarActions, BarIcon, CloseButton, DetailsPanel, DetailsSheet, FloatingBar, ICON, PhoneDock, StepButton, ViewerRoot, standardActions, useFileActions, useIsPhone } from './chrome'
+import { BarActions, BarIcon, CloseButton, DetailsPanel, DetailsSheet, FloatingBar, ICON, PhoneDock, StepButton, standardActions, useFileActions } from './chrome'
+import { useIsPhone } from '@/lib/viewport'
 import { ViewerSlotsContext, type BarAction } from './extras'
 import type { Extra } from './facts'
 import * as lib from './lib'
@@ -77,14 +79,14 @@ export function ViewerFrame({
           ref={setRoot}
           aria-describedby={undefined}
           data-testid="viewer-frame"
-          className={cn('v-viewer vw vw--doc vault-fade fixed inset-0 z-50 outline-none', showPanel && 'vw--panel')}
+          className={cn('v-viewer vw vw--doc vault-fade fixed inset-0 z-[var(--z-viewer)] outline-none', showPanel && 'vw--panel')}
         >
           <Dialog.Title className={phone ? 'vw-title t-title' : 'sr-only'}>{file.name}</Dialog.Title>
           <span className="sr-only" data-testid="viewer-where">
             {where}
             {position && position.of > 1 ? ` · ${position.n} of ${position.of}` : ''}
           </span>
-          <ViewerRoot.Provider value={root}>
+          <PortalContainer.Provider value={root}>
             <div className="vw-stage">
               <div key={file.id} className="d-surface">
                 <ViewerSlotsContext.Provider value={slots}>{children}</ViewerSlotsContext.Provider>
@@ -109,7 +111,7 @@ export function ViewerFrame({
           {phone ? <PhoneDock onDownload={onDownload} onMove={act.move} onDelete={() => void act.remove()} details={details} /> : null}
           {showPanel ? <DetailsPanel file={file} position={position} extra={extra} onDownload={onDownload} /> : null}
           {phone && sheet ? <DetailsSheet file={file} extra={extra} onDownload={onDownload} onClose={() => setSheet(false)} /> : null}
-          </ViewerRoot.Provider>
+          </PortalContainer.Provider>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

@@ -28,6 +28,15 @@ vi.mock('@/lib/api', async (orig) => ({
   useMe: () => ({ data: { disabled: false } }),
 }))
 
+// The screen header's Sealed badge links to "How it works": a plain anchor stands in for the router's Link here.
+vi.mock('@tanstack/react-router', async (orig) => {
+  const { createElement } = await import('react')
+  return {
+    ...(await orig<typeof import('@tanstack/react-router')>()),
+    Link: ({ to, children, ...rest }: { to: string; children?: React.ReactNode }) => createElement('a', { href: to, ...rest }, children),
+  }
+})
+
 import { PhotosView } from './PhotosView'
 import { useViewer } from '@/features/viewer/store'
 

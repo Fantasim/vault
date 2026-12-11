@@ -68,7 +68,7 @@ function WithContextMenu({ item, ctx, children }: { item: Item; ctx: ItemCtx; ch
     <ContextMenu.Root>
       <ContextMenu.Trigger render={<div className="contents" />}>{children}</ContextMenu.Trigger>
       <ContextMenu.Portal>
-        <ContextMenu.Positioner className="z-50">
+        <ContextMenu.Positioner className="z-[var(--z-overlay)]">
           <ContextMenu.Popup className="v-menu v-float">
             {entries.map((it, i) =>
               it.type === 'separator' ? (
@@ -104,8 +104,8 @@ function useLongPress(onLong: () => void, enabled: boolean) {
     handlers: enabled
       ? {
           onPointerDown: (e: PointerEvent) => {
-            if (e.pointerType === 'mouse') return
             fired.current = false
+            if (e.pointerType === 'mouse') return
             clear()
             timer.current = setTimeout(() => {
               fired.current = true
@@ -197,7 +197,7 @@ function SelectDot({ id, name, ctx, row }: { id: string; name: string; ctx: Item
         ctx.toggle(id, e)
       }}
       className={cn(
-        'z-10 inline-flex items-center justify-center transition-opacity duration-150 ease-out after:absolute after:-inset-2.5 after:content-[""]',
+        'z-[var(--z-raised)] inline-flex items-center justify-center transition-opacity duration-150 ease-out after:absolute after:-inset-2.5 after:content-[""]',
         row ? 'absolute inset-0 rounded-chip' : 'absolute top-2.5 right-2.5 size-7 rounded-full max-md:top-2 max-md:right-2 max-md:size-6',
         on ? 'bg-gold text-bg' : row ? 'bg-glass-float text-text-muted' : 'v-badge top-2.5 right-2.5 bottom-auto left-auto size-7 justify-center p-0 max-md:top-2 max-md:right-2 max-md:size-6',
         !on && !ctx.selecting && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100',
@@ -209,7 +209,7 @@ function SelectDot({ id, name, ctx, row }: { id: string; name: string; ctx: Item
 }
 
 /** The ⋯ button sits bottom right of a tile and shows on hover or focus. */
-const TILE_MORE = 'absolute right-2 bottom-2 z-10 opacity-0 transition-opacity duration-150 ease-out group-focus-within:opacity-100 group-hover:opacity-100'
+const TILE_MORE = 'absolute right-2 bottom-2 z-[var(--z-raised)] opacity-0 transition-opacity duration-150 ease-out group-focus-within:opacity-100 group-hover:opacity-100'
 
 // ---------------------------------------------------------------- folder tile
 
@@ -249,7 +249,8 @@ export function FolderCard({ folder, ctx }: { folder: LibFolder; ctx: ItemCtx })
             data-main
             className="absolute inset-0 rounded-[inherit] outline-0"
             aria-label={`${on ? 'Unselect' : 'Select'} folder ${folder.name}`}
-            onClick={(e) => ctx.toggle(folder.id, e)}
+            // the finger that long-pressed lifts onto this button (it replaces the link once selecting): that click must not undo the selection
+            onClick={(e) => !press.fired.current && ctx.toggle(folder.id, e)}
           />
         ) : (
           <Link
@@ -412,7 +413,7 @@ export function FolderRow({ folder, ctx, pathText }: { folder: LibFolder; ctx: I
         </span>
         {pathText ? <PathText text={pathText} className="hidden md:flex" /> : <span className="v-row-meta hidden md:block" />}
         <span className="v-row-meta text-right">{n}</span>
-        <span className="relative z-10 hidden md:block">
+        <span className="relative z-[var(--z-raised)] hidden md:block">
           <MoreButton item={item} ctx={ctx} label={folder.name} row className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100" />
         </span>
       </div>
@@ -456,7 +457,7 @@ export function FileRow({ file, ctx, pathText }: { file: LibFile; ctx: ItemCtx; 
         </span>
         {pathText ? <PathText text={pathText} className="hidden md:flex" /> : <span className="v-row-meta hidden md:block">{formatDate(file.taken ?? file.created)}</span>}
         <span className="v-row-meta text-right">{formatBytes(file.size)}</span>
-        <span className="relative z-10 hidden md:block">
+        <span className="relative z-[var(--z-raised)] hidden md:block">
           <MoreButton item={item} ctx={ctx} label={file.name} row className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100" />
         </span>
       </div>

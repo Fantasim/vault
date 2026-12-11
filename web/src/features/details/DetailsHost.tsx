@@ -1,6 +1,6 @@
 import { Dialog } from '@/components/ui'
 import { useFile } from '@/features/library/hooks'
-import { useIsPhone } from '@/features/files/shared'
+import { useIsPhone } from '@/lib/viewport'
 import { DetailsBody } from './DetailsPanel'
 import { useDetails } from './store'
 

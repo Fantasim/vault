@@ -4,8 +4,7 @@ import type { Kind } from './kinds'
 
 /**
  * The stand-in for a file without a picture: its kind's icon. `sm` is a 36 px chip (list rows), `md` a 64 px tile,
- * `fill` fills its parent (a file card, a filmstrip cell) with the 44 px icon. `ext` is only kept for the older call
- * sites: the icon tells the kind, not the extension.
+ * `fill` fills its parent (a file card, a filmstrip cell) with the 44 px icon. The icon tells the kind, not the extension.
  */
 export function FileTile({
   kind,
@@ -13,7 +12,6 @@ export function FileTile({
   className,
 }: {
   kind: Kind
-  ext?: string
   size?: 'sm' | 'md' | 'fill'
   className?: string
 }) {

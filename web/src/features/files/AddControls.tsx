@@ -37,7 +37,16 @@ export function useAddPickers(folderId: string) {
 }
 
 /** The phone's Add sheet (docs/mockup/obsidian M-Adding), opened by the Add button of the dock (app/shell/TabBar.tsx) with `openDialog({ type: 'add' })`. */
-export function AddSheet({ folderId, openPickers }: { folderId: string; openPickers: ReturnType<typeof useAddPickers>['open'] }) {
+export function AddSheet({
+  folderId,
+  title,
+  openPickers,
+}: {
+  folderId: string
+  /** "Add to <folder name>" on a folder screen; "Add files" elsewhere, where it adds to the top level */
+  title: string
+  openPickers: ReturnType<typeof useAddPickers>['open']
+}) {
   const main = useDialogs((s) => s.main)
   if (main?.type !== 'add') return null
   const tile = (label: string, icon: React.ReactNode, onClick: () => void) => (
@@ -55,7 +64,7 @@ export function AddSheet({ folderId, openPickers }: { folderId: string; openPick
     </button>
   )
   return (
-    <Sheet open onOpenChange={(o) => !o && closeDialog()} title="Add to this folder">
+    <Sheet open onOpenChange={(o) => !o && closeDialog()} title={title}>
       <div className="grid grid-cols-2 gap-3">
         {tile('Photos and videos', <ImageIcon size={28} strokeWidth={1.5} aria-hidden="true" />, openPickers.photos)}
         {tile('Files', <FilePlus2 size={28} strokeWidth={1.5} aria-hidden="true" />, openPickers.files)}

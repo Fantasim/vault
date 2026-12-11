@@ -108,6 +108,13 @@
 .vw-slot:empty {
   display: none;
 }
+/* No controls (a video that cannot play): the bar is only its actions, not a wide bar with a separator in front of them. */
+.vw-bar-wide:has(> .vw-slot:empty) {
+  width: auto;
+}
+.vw-slot:empty + .v-sep {
+  display: none;
+}
 /* The little pictures: only the ones around the open one exist; the strip keeps the open one in the middle and
    fades out at its ends when it holds more than fits. */
 @property --strip-l {
@@ -280,7 +287,7 @@
 
 /* ---------- the gallery: yet-another-react-lightbox as the stage ---------- */
 .vw--gallery {
-  --yarl__portal_zindex: 45;
+  --yarl__portal_zindex: var(--z-viewer);
   --yarl__container_background_color: transparent;
   --yarl__color_button: var(--text);
   --yarl__color_button_active: var(--text);

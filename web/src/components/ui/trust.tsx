@@ -32,7 +32,7 @@ export function Sealed({
   const interactive = Boolean(href ?? onClick ?? render)
   const name = interactive ? 'Sealed: only you can open your files. How it works' : 'Sealed: only you can open your files'
   const tag = href ? 'a' : onClick ? 'button' : 'span'
-  const props = { href, onClick, type: onClick && !href ? 'button' : undefined }
+  const props = { href, onClick, type: onClick && !href ? 'button' : undefined, role: interactive ? undefined : 'img' }
   const badge = useRender({
     defaultTagName: tag,
     render,

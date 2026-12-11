@@ -1,7 +1,6 @@
-import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import { Copy, TriangleAlert } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
-import { Button, HoverTip, KindIcon, SpaceMeter } from '@/components/ui'
+import type { ReactNode } from 'react'
+import { Button, Dialog, HoverTip, KindIcon, SpaceMeter } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import { extOf, kindForExt } from '@/components/ui/kinds'
 import { formatBytes } from '@/components/format'
@@ -38,30 +37,10 @@ function AskShell({
   actions: ReactNode
   children: ReactNode
 }) {
-  const buttons = useRef<HTMLDivElement>(null)
   return (
-    <BaseDialog.Root open onOpenChange={(o) => !o && onCancel()} disablePointerDismissal>
-      <BaseDialog.Portal>
-        <BaseDialog.Backdrop className="v-scrim fixed inset-0 z-50" />
-        <BaseDialog.Viewport className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-          <BaseDialog.Popup className="v-dialog v-dialog--fixed v-float" initialFocus={() => buttons.current?.querySelector('button') ?? true}>
-            <span aria-hidden="true" className="v-grab sm:hidden" />
-            {icon ? (
-              <span aria-hidden="true" className="v-chip">
-                {icon}
-              </span>
-            ) : null}
-            <div className="v-dialog-head">
-              <BaseDialog.Title>{title}</BaseDialog.Title>
-            </div>
-            <div className="v-dialog-body v-scroll">{children}</div>
-            <div ref={buttons} className="v-actions">
-              {actions}
-            </div>
-          </BaseDialog.Popup>
-        </BaseDialog.Viewport>
-      </BaseDialog.Portal>
-    </BaseDialog.Root>
+    <Dialog open onOpenChange={(o) => !o && onCancel()} title={title} icon={icon} fixed persistent closeButton={false} focusActions actions={actions}>
+      {children}
+    </Dialog>
   )
 }
 

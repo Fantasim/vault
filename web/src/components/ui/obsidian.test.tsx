@@ -21,6 +21,7 @@ import {
   KindIcon,
   KINDS,
   Message,
+  PortalContainer,
   PasswordField,
   Progress,
   Ring,
@@ -28,6 +29,7 @@ import {
   Sealed,
   StackBar,
   StrengthMeter,
+  Tip,
   TrustDiagram,
   strokeFor,
 } from '.'
@@ -45,17 +47,6 @@ describe('Button and IconButton', () => {
     expect(link.className).toContain('v-btn--glass')
     expect(link.className).toContain('v-btn--sm')
     expect(link.getAttribute('href')).toBe('/settings')
-  })
-
-  it('keeps the old variant names working', () => {
-    render(
-      <>
-        <Button variant="secondary">Old secondary</Button>
-        <Button variant="ghost">Old ghost</Button>
-      </>,
-    )
-    expect(screen.getByRole('button', { name: 'Old secondary' }).className).toContain('v-btn--glass')
-    expect(screen.getByRole('button', { name: 'Old ghost' }).className).toContain('v-btn--quiet')
   })
 
   it('IconButton needs its name, has variants and a phone size', () => {
@@ -162,6 +153,30 @@ describe('Ring', () => {
     expect(screen.queryByText('64.2 of 100 GB')).toBeNull()
     await user.tab()
     expect((await screen.findByText('64.2 of 100 GB')).isConnected).toBe(true)
+  })
+
+  it('floats its amount on the side it is told, and can stay out of the tab order (a dialog then keeps its own first focus)', () => {
+    render(<Ring value={64} label="Cache" amount="64.2 of 100 GB" tipSide="bottom" focusable={false} />)
+    expect(screen.getByRole('img', { name: 'Cache' }).getAttribute('tabindex')).toBeNull()
+  })
+})
+
+describe('Tip and Menu in a window of their own', () => {
+  it('draw inside the PortalContainer they are given, so they take that window\'s theme', async () => {
+    const user = userEvent.setup()
+    const host = document.createElement('div')
+    host.className = 'v-viewer'
+    document.body.appendChild(host)
+    render(
+      <PortalContainer.Provider value={host}>
+        <Tip label="Download">
+          <button>Download</button>
+        </Tip>
+      </PortalContainer.Provider>,
+    )
+    await user.tab()
+    await waitFor(() => expect(host.textContent).toContain('Download'))
+    host.remove()
   })
 })
 
@@ -312,7 +327,7 @@ describe('Sealed, TrustDiagram and Fact', () => {
     const user = userEvent.setup()
     const onClick = vi.fn()
     const { rerender } = render(<Sealed />)
-    expect(screen.getByLabelText('Sealed: only you can open your files').tagName).toBe('SPAN')
+    expect(screen.getByRole('img', { name: 'Sealed: only you can open your files' }).tagName).toBe('SPAN')
     rerender(<Sealed onClick={onClick} />)
     await user.click(screen.getByRole('button', { name: 'Sealed: only you can open your files. How it works' }))
     expect(onClick).toHaveBeenCalledTimes(1)
@@ -358,12 +373,18 @@ describe('Message, Chip, Banner, Avatar', () => {
     expect(document.querySelector('.d-msg-icon--warn')).not.toBeNull()
   })
 
-  it('a banner has its tone, announces errors at once and takes the old tone names', () => {
+  it('a compact message is a 56 px chip, a title and the action; a large one has a page title', () => {
+    const { rerender } = render(<Message size="compact" icon={<Plus />} title="Nothing stored yet" />)
+    expect(screen.getByRole('heading', { level: 3, name: 'Nothing stored yet' })).toBeTruthy()
+    expect(document.querySelector('.v-chip.size-14')).not.toBeNull()
+    rerender(<Message size="large" icon={<Plus />} title="You are signed out">Your files are safe.</Message>)
+    expect(screen.getByRole('heading', { level: 1, name: 'You are signed out' }).className).toContain('t-title')
+  })
+
+  it('a banner has its tone, announces errors at once', () => {
     const { rerender } = render(<Banner tone="warn">Paused</Banner>)
     expect(screen.getByRole('status').className).toContain('v-banner--warn')
     rerender(<Banner tone="danger">Full</Banner>)
-    expect(screen.getByRole('alert').className).toContain('v-banner--danger')
-    rerender(<Banner tone="error">Old error</Banner>)
     expect(screen.getByRole('alert').className).toContain('v-banner--danger')
     rerender(<Banner tone="gold">Sealed</Banner>)
     expect(screen.getByRole('status').className).toContain('v-banner--gold')
@@ -414,6 +435,24 @@ describe('Dialog (fixed)', () => {
     expect(dialog.className).toContain('v-float')
     expect(dialog.querySelector('.v-dialog-body')?.className).toContain('v-scroll')
     expect(dialog.querySelector('.v-actions')?.textContent).toBe('Sign out')
+  })
+
+  it('can carry an icon above the title, a mark beside it, no close button, and clips a long title with its full text on hover', async () => {
+    render(
+      <Dialog open onOpenChange={() => {}} title="Add the folder Italy 2025 with a very long name?" icon={<Plus />} closeButton={false}>
+        <p>Body</p>
+      </Dialog>,
+    )
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog.querySelector('.v-chip')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+    expect(screen.getByRole('heading').getAttribute('title')).toBe('Add the folder Italy 2025 with a very long name?')
+  })
+
+  it('shows a mark beside a title that may take two lines', async () => {
+    render(<Dialog open onOpenChange={() => {}} title="Add Vault to your Home Screen" mark={<span data-testid="mark" />} />)
+    await screen.findByRole('dialog')
+    expect(screen.getByTestId('mark').parentElement?.className).toContain('v-dialog-head--mark')
   })
 })
 
