@@ -339,3 +339,23 @@ func TestRecentDownloadsAreOwnerOnly(t *testing.T) {
 		t.Fatalf("signed out: %d", code)
 	}
 }
+
+// A file opened, played or watched to the end is in its own history ("page"), not in the Downloads list.
+func TestRecentDownloadsLeaveOutWholeFileReads(t *testing.T) {
+	w := newWorld(t, 0)
+	m := w.marie
+	song := m.addFile("", 9*mib)
+	for i := 0; i < 3; i++ {
+		m.get(chunkPath(song, i))
+	}
+	if h := m.downloads(song.id); len(h) != 1 || h[0]["how"] != "page" {
+		t.Fatalf("the file's history keeps the whole read: %v", h)
+	}
+	if got := m.recentDownloads(""); len(got) != 0 {
+		t.Fatalf("played is not downloaded: %v", got)
+	}
+	m.get(chunkPath(song, 0), "X-Vault-Intent", "download")
+	if got := m.recentDownloads(""); len(got) != 1 || got[0]["how"] != "single" {
+		t.Fatalf("a real download shows: %v", got)
+	}
+}
