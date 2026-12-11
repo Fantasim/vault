@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AbortedError } from './photo'
 
 // A stand-in for Mediabunny: records how it was called and writes a result of a size the test chooses.
@@ -222,5 +222,52 @@ describe('makeSample', () => {
     const s = await makeSample(file('a.mov', 1000), { duration: 3, w: 1280, h: 720 }, '720')
     expect(state.initOptions?.trim).toEqual({ start: 0, end: 3 })
     expect(s.seconds).toBe(3)
+  })
+})
+
+describe('cleanupScratch', () => {
+  // A fake private disk (OPFS) and Web Locks: what another live tab holds, and what this tab made, must stay.
+  function fakeDisk(files: Record<string, number>) {
+    const removed: string[] = []
+    const dir = {
+      async *entries() {
+        for (const [name, at] of Object.entries(files)) yield [name, { kind: 'file', getFile: async () => ({ lastModified: at }) }]
+      },
+      removeEntry: async (n: string) => void removed.push(n),
+    }
+    return { dir, removed }
+  }
+  const realStorage = Object.getOwnPropertyDescriptor(navigator, 'storage')
+  const realLocks = Object.getOwnPropertyDescriptor(navigator, 'locks')
+  afterEach(() => {
+    if (realStorage) Object.defineProperty(navigator, 'storage', realStorage)
+    else delete (navigator as { storage?: unknown }).storage
+    if (realLocks) Object.defineProperty(navigator, 'locks', realLocks)
+    else delete (navigator as { locks?: unknown }).locks
+  })
+
+  it('keeps the files another tab still holds, removes the ones left behind, once per page', async () => {
+    const { __resetScratchForTests, cleanupScratch } = await import('./video')
+    __resetScratchForTests()
+    const { dir, removed } = fakeDisk({ 'vault-smaller-old.mp4': 0, 'vault-smaller-live.mp4': 0, 'notes.txt': 0 })
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: { getDirectory: async () => dir } })
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      value: { query: async () => ({ held: [{ name: 'vault-scratch:vault-smaller-live.mp4' }], pending: [] }), request: () => new Promise(() => undefined) },
+    })
+    await cleanupScratch()
+    expect(removed).toEqual(['vault-smaller-old.mp4'])
+    await cleanupScratch()
+    expect(removed).toEqual(['vault-smaller-old.mp4'])
+  })
+
+  it('without Web Locks, only removes files a week old', async () => {
+    const { __resetScratchForTests, cleanupScratch } = await import('./video')
+    __resetScratchForTests()
+    const { dir, removed } = fakeDisk({ 'vault-smaller-week.mp4': Date.now() - 8 * 86_400_000, 'vault-smaller-new.mp4': Date.now() - 3600_000 })
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: { getDirectory: async () => dir } })
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined })
+    await cleanupScratch()
+    expect(removed).toEqual(['vault-smaller-week.mp4'])
   })
 })

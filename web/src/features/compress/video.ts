@@ -73,17 +73,61 @@ async function scratchDir(): Promise<FileSystemDirectoryHandle | null> {
   }
 }
 
-/** Removes scratch files left by an earlier tab (a closed tab cannot clean up after itself). */
-export async function cleanupScratch(): Promise<void> {
-  const dir = await scratchDir()
-  if (!dir) return
-  const names: string[] = []
+// A smaller video written to disk is read again while it is sent, long after the conversion: it must not be removed
+// while any tab may still read it. Each tab holds a Web Lock per scratch file it made, for as long as the tab lives (the
+// browser lets go of it when the tab closes), and the clean-up leaves every file whose lock is held.
+const LOCK_PREFIX = 'vault-scratch:'
+const mine = new Set<string>()
+/** Without Web Locks, only files older than this are taken as left behind. */
+const UNLOCKED_STALE_MS = 7 * 24 * 60 * 60 * 1000
+
+function holdScratch(name: string): void {
+  mine.add(name)
+  // The callback never settles: the lock stays held until the tab goes away.
+  void navigator.locks?.request(LOCK_PREFIX + name, () => new Promise<void>(() => undefined)).catch(() => undefined)
+}
+
+async function heldScratch(): Promise<Set<string> | null> {
+  if (!navigator.locks?.query) return null
   try {
-    for await (const name of (dir as unknown as { keys(): AsyncIterable<string> }).keys()) names.push(name)
-    await Promise.all(names.filter((n) => n.startsWith(SCRATCH_PREFIX)).map((n) => dir.removeEntry(n).catch(() => undefined)))
+    const q = await navigator.locks.query()
+    return new Set([...(q.held ?? []), ...(q.pending ?? [])].map((l) => l.name ?? '').filter((n) => n.startsWith(LOCK_PREFIX)).map((n) => n.slice(LOCK_PREFIX.length)))
   } catch {
-    // nothing to clean
+    return null
   }
+}
+
+let cleaned: Promise<void> | null = null
+
+/** Removes, once per page, the scratch files left by tabs that are gone (a closed tab cannot clean up after itself). */
+export function cleanupScratch(): Promise<void> {
+  cleaned ??= (async () => {
+    const dir = await scratchDir()
+    if (!dir) return
+    try {
+      const held = await heldScratch()
+      const gone: string[] = []
+      for await (const [name, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
+        if (!name.startsWith(SCRATCH_PREFIX) || mine.has(name)) continue
+        if (held) {
+          if (!held.has(name)) gone.push(name)
+        } else if (handle.kind === 'file') {
+          const f = await (handle as FileSystemFileHandle).getFile().catch(() => null)
+          if (f && Date.now() - f.lastModified > UNLOCKED_STALE_MS) gone.push(name)
+        }
+      }
+      await Promise.all(gone.map((n) => dir.removeEntry(n).catch(() => undefined)))
+    } catch {
+      // nothing to clean
+    }
+  })()
+  return cleaned
+}
+
+/** Tests: run the clean-up again and forget this tab's files. */
+export function __resetScratchForTests(): void {
+  cleaned = null
+  mine.clear()
 }
 
 export interface ConvertOptions {
@@ -115,6 +159,7 @@ export async function convertVideo(src: File, o: ConvertOptions): Promise<Conver
   if (dir) {
     try {
       const name = `${SCRATCH_PREFIX}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.mp4`
+      holdScratch(name)
       const handle = await dir.getFileHandle(name, { create: true })
       const writable = await handle.createWritable()
       target = new mb.StreamTarget(writable as unknown as WritableStream<import('mediabunny').StreamTargetChunk>, { chunked: true })

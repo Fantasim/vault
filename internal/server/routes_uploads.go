@@ -143,6 +143,9 @@ func (s *Server) handleUploadChunk(w http.ResponseWriter, r *http.Request) {
 			apiError(w, http.StatusNotFound, "not_found", "That upload is not there any more.")
 			return
 		}
+		if r.Context().Err() != nil {
+			return // the browser went away (closed or reloaded); the piece is sent again next time
+		}
 		s.internal(w, r, "record chunk", err)
 		return
 	}
