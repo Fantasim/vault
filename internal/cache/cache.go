@@ -198,12 +198,20 @@ func (c *Cache) Put(okey string, data []byte) error {
 	if err != nil {
 		return err
 	}
-	if err := c.evictFor(ctx, size-old); err != nil {
-		return err
-	}
-	// Making room may have evicted this very key (it was the oldest): look again before counting.
-	if old, err = c.pieceSize(ctx, okey); err != nil {
-		return err
+	// Making room may evict this very key (it was the oldest). Then the room made was short by its old size: make
+	// room again for the whole piece, until what is counted as replaced is what is really there.
+	for {
+		if err := c.evictFor(ctx, size-old); err != nil {
+			return err
+		}
+		now, err := c.pieceSize(ctx, okey)
+		if err != nil {
+			return err
+		}
+		if now == old {
+			break
+		}
+		old = now
 	}
 	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
 		return fmt.Errorf("cache: mkdir: %w", err)

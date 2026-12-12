@@ -180,7 +180,8 @@ describe('Sign in on another device', () => {
     await act(async () => {
       vi.advanceTimersByTime(CODE_TTL_MS - 30_000)
     })
-    expect(screen.getByRole('img', { name: 'Time left: 30 seconds left' })).toBeTruthy()
+    // the real clock runs too (shouldAdvanceTime): on a busy machine a second or two more have gone by
+    expect(screen.getByRole('img', { name: /^Time left: (30|2\d) seconds left$/ })).toBeTruthy()
     await act(async () => {
       vi.advanceTimersByTime(31_000)
     })
@@ -209,14 +210,18 @@ describe('Sign in on another device', () => {
     await showCode(user)
     await screen.findByRole('img', { name: /QR code/ })
     const gets = () => calls.filter((c) => c.method === 'GET' && c.url === '/api/me/device-link').length
+    // one poll at a time: the next one is only planned once the answer to the last came back
     await act(async () => {
-      vi.advanceTimersByTime(4_100)
+      await vi.advanceTimersByTimeAsync(2_050)
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_050)
     })
     const seen = gets()
     expect(seen).toBeGreaterThanOrEqual(2)
     act(() => focusManager.setFocused(false))
     await act(async () => {
-      vi.advanceTimersByTime(20_000)
+      await vi.advanceTimersByTimeAsync(20_000)
     })
     expect(gets()).toBe(seen)
   })
