@@ -39,8 +39,8 @@ export const useStateQuery = () => useQuery({ queryKey: qk.state, queryFn: api.s
 export const useMe = (enabled = true) => useQuery({ queryKey: qk.me, queryFn: api.me, enabled })
 export const useUsage = (enabled = true) => useQuery({ queryKey: qk.usage, queryFn: api.usage, enabled })
 export const useDownloads = (fileId: string, enabled = true) =>
-  // The list changes whenever the file is downloaded (also from another device): always ask when Details opens.
-  useQuery({ queryKey: qk.downloads(fileId), queryFn: () => api.downloads(fileId), enabled, staleTime: 0, refetchOnMount: 'always' })
+  // The list changes whenever the file is downloaded (also from another device): always ask when Details opens, and every 20 s while it stays open.
+  useQuery({ queryKey: qk.downloads(fileId), queryFn: () => api.downloads(fileId), enabled, staleTime: 0, refetchOnMount: 'always', refetchInterval: 20_000 })
 
 /**
  * The member's newest downloads across all their files. A download can finish on another device or in another tab, so

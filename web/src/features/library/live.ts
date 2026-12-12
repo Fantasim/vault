@@ -25,11 +25,14 @@ export function refreshAccount(): void {
   void queryClient.invalidateQueries({ queryKey: qk.usage })
 }
 
-/** A download was started or finished here: the lists of downloads are asked again now and once more when the file has been sent. */
+/**
+ * A download was started or finished here: the lists of downloads are asked again at once and a few more times while
+ * the browser starts it and the server writes it down, so the new line shows without waiting for the next tick.
+ */
 export function refreshDownloads(): void {
   const ask = () => void queryClient.invalidateQueries({ queryKey: qk.allDownloads })
   ask()
-  setTimeout(ask, 4000)
+  for (const ms of [350, 1000, 2500, 6000, 15_000]) setTimeout(ask, ms)
 }
 
 /** Something changed here: refresh the figures and tell the member's other tabs. */

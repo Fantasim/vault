@@ -68,14 +68,19 @@ const TEXT = { muted: 'text-text-muted', warn: 'text-warn', danger: 'text-danger
  * words, and the state as an icon on the right. On a computer the icon becomes Cancel when the pointer or the keyboard
  * is on the row; a touch screen shows Cancel in its place from the start (it has no hover).
  */
-export const UploadRow = memo(function UploadRow({ item, paused }: { item: UploadItem; paused: boolean }) {
+export const UploadRow = memo(function UploadRow({
+  item,
+  paused,
+  className,
+  ...rest
+}: { item: UploadItem; paused: boolean } & React.LiHTMLAttributes<HTMLLIElement> & { ref?: React.Ref<HTMLLIElement>; 'data-index'?: number }) {
   const now = useNow()
   const stalled = PROGRESSING.has(item.state) && !paused && now - (item.progressAt ?? now) > STILL_WORKING_MS
   const l = look(item, stalled)
   const Icon = l.icon
   const active = ACTIVE.has(item.state)
   return (
-    <li data-state={item.state} className="group/row grid grid-cols-[44px_minmax(0,1fr)_28px] items-center gap-3">
+    <li {...rest} data-state={item.state} className={cn('group/row grid grid-cols-[44px_minmax(0,1fr)_28px] items-center gap-3', className)}>
       <span className="v-chip">
         <KindIcon kind={item.kind} size={22} />
       </span>

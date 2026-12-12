@@ -378,7 +378,7 @@ export function FileChip({ file, className }: { file: LibFile; className?: strin
 }
 
 const ROW = 'v-row group relative grid-cols-[44px_minmax(0,1fr)_auto] gap-3 px-2.5 outline-gold -outline-offset-2 has-[[data-main]:focus-visible]:outline-2 md:gap-4'
-const ROW_COLS = 'md:grid-cols-[44px_minmax(0,1fr)_72px_88px_36px]'
+const ROW_COLS = 'md:grid-cols-[44px_minmax(0,1fr)_104px_88px_36px]'
 const ROW_COLS_FOUND = 'md:grid-cols-[44px_minmax(0,1fr)_minmax(0,320px)_88px_36px]'
 
 function PathText({ text, className }: { text: string; className?: string }) {
@@ -468,7 +468,7 @@ export function FileRow({ file, ctx, pathText }: { file: LibFile; ctx: ItemCtx; 
           </button>
           {pathText ? <PathText text={pathText} className="md:hidden" /> : null}
         </span>
-        {pathText ? <PathText text={pathText} className="hidden md:flex" /> : <span className="v-row-meta hidden md:block">{formatDate(file.taken ?? file.created)}</span>}
+        {pathText ? <PathText text={pathText} className="hidden md:flex" /> : <span className="v-row-meta hidden whitespace-nowrap md:block">{formatDate(file.taken ?? file.created)}</span>}
         <span className="v-row-meta text-right">{formatBytes(file.size)}</span>
         <span className="relative z-[var(--z-raised)] hidden md:block">
           <MoreButton item={item} ctx={ctx} label={file.name} row className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100" />

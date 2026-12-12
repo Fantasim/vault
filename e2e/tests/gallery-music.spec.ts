@@ -107,12 +107,11 @@ test('a photo from the Photos view opens in the gallery and steps through the da
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test('a folder of music is a playlist; play, next, shuffle, repeat and queue work, and it keeps playing across screens', async ({ page, isMobile }) => {
+test('all the music is one list; play, next, shuffle, repeat and queue work, and it keeps playing across screens', async ({ page, isMobile }) => {
   test.skip(needFfmpeg || isMobile, 'seeded by the video run; the phone has its own test below')
   await login(page, admin)
   await goTo(page, 'Music')
-  await page.getByRole('navigation', { name: 'Playlists' }).getByRole('button', { name: /Piano/ }).click()
-  const section = page.getByRole('region', { name: 'Piano' })
+  const section = page.getByRole('region', { name: 'All your music' })
   await expect(section.getByText('First Song')).toBeVisible()
   await expect(section.getByText('Erik Satie').filter({ visible: true }).first()).toBeVisible()
   await section.getByRole('button', { name: 'Play First Song' }).click()
@@ -154,8 +153,7 @@ test('add to queue puts a track under Up next', async ({ page, isMobile }) => {
   test.skip(needFfmpeg || isMobile, 'desktop layout shows Up next beside the list')
   await login(page, admin)
   await goTo(page, 'Music')
-  await page.getByRole('navigation', { name: 'Playlists' }).getByRole('button', { name: /Piano/ }).click()
-  const section = page.getByRole('region', { name: 'Piano' })
+  const section = page.getByRole('region', { name: 'All your music' })
   await section.getByRole('button', { name: 'Play First Song' }).click()
   await section.getByRole('button', { name: 'More for Third Song' }).click()
   await page.getByRole('menuitem', { name: 'Add to queue' }).click()
@@ -174,7 +172,6 @@ test('on a phone the mini player sits above the tab bar and opens a full Now pla
   test.skip(needFfmpeg || !isMobile, 'phone layout')
   await login(page, admin)
   await goTo(page, 'Music')
-  await page.getByRole('button', { name: /Piano/ }).first().click()
   await page.getByRole('button', { name: 'Play First Song' }).click()
   const mini = page.getByTestId('mini-player')
   await expect(mini).toBeVisible()

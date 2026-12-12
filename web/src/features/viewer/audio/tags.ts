@@ -16,6 +16,26 @@ export type AudioTags = {
 const HEAD = 1536 * 1024
 
 /**
+ * The length of a track whose tags were read from only the START of the file. An MP3 at a constant bitrate carries no
+ * length: the reader works it out from the bytes it was given, so from a 1.5 MB start it says about 1:38 whatever the
+ * song. Here the same sum is done with the whole file's size. A file that says its own length (a variable-bitrate MP3
+ * with its header, FLAC, M4A, WAV) is left as read.
+ */
+export function wholeDuration(
+  format: { duration?: number; bitrate?: number; container?: string; codecProfile?: string },
+  readBytes: number,
+  fileBytes: number,
+): number | undefined {
+  const d = format.duration || undefined
+  if (!d || fileBytes <= readBytes) return d
+  if (format.container !== 'MPEG' || format.codecProfile !== 'CBR' || !format.bitrate) return d
+  const bytesPerSecond = format.bitrate / 8
+  // what the reader counted as sound in the part it was given; the rest of that part is tags and the cover picture
+  const before = Math.max(0, readBytes - d * bytesPerSecond)
+  return (fileBytes - before) / bytesPerSecond
+}
+
+/**
  * Title, artist, album and cover from the start of the file (where ID3 and most tags live): one ranged read, not the
  * whole file. Never throws; a file without readable tags just gives {}.
  */
@@ -30,7 +50,7 @@ export async function readAudioTags(url: string, size: number, signal?: AbortSig
       album: meta.common.album || undefined,
       year: meta.common.year || undefined,
       track: meta.common.trackNumber ?? undefined,
-      duration: meta.format.duration || undefined,
+      duration: wholeDuration(meta.format, bytes.byteLength, size),
       cover: cover ? new Blob([cover.data as Uint8Array<ArrayBuffer>], { type: cover.format }) : undefined,
     }
   } catch {

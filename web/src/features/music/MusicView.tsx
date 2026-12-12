@@ -1,48 +1,28 @@
-import { ArrowLeft, Download, Ellipsis, Folder, ListPlus, Music, Play, Shuffle } from 'lucide-react'
+import { Download, Ellipsis, ListPlus, Music, Play, Search, Shuffle, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Button, EmptyState, HoverTip, IconButton, Menu, ScrollArea, toast } from '@/components/ui'
+import { Button, EmptyState, IconButton, Input, Menu, ScrollArea, toast } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import { Page, PageHeader, SealedLink } from '@/components/page'
-import { useIsPhone } from '@/lib/viewport'
-import type { LibFile, LibFolder } from '@/features/library/types'
+import type { LibFile } from '@/features/library/types'
 import * as lib from '@/features/viewer/lib'
-import { useTrackInfo, usePrefetchInfo } from './info'
+import { useTrackInfo, usePrefetchInfo, useTrackInfoStore, type TrackInfo } from './info'
 import { Equalizer, clock, totalLength, trackSeconds } from './parts'
 import { selectCurrentId, usePlayer } from './store'
 
-type Playlist = { folder: LibFolder; tracks: LibFile[] }
-
-function lengthOf(tracks: LibFile[]): number | undefined {
-  if (tracks.length === 0 || tracks.some((t) => !t.dur)) return undefined
-  return tracks.reduce((a, t) => a + (t.dur ?? 0), 0)
+/** How long all the tracks play, when the length of each is known. */
+function lengthOf(tracks: LibFile[], infos: Record<string, TrackInfo>): number | undefined {
+  let sum = 0
+  for (const t of tracks) {
+    const s = trackSeconds(t, infos[t.id])
+    if (!s) return undefined
+    sum += s
+  }
+  return sum || undefined
 }
 
-function countLabel(p: Playlist): string {
-  const len = lengthOf(p.tracks)
-  return `${p.tracks.length} ${p.tracks.length === 1 ? 'track' : 'tracks'}${len ? ` · ${totalLength(len)}` : ''}`
-}
-
-/** A playlist: a folder card with its number of tracks; the length shows on hover. */
-function PlaylistCard({ p, active, phone, onPick }: { p: Playlist; active: boolean; phone: boolean; onPick: () => void }) {
-  return (
-    <HoverTip content={countLabel(p)} disabled={phone}>
-      <button
-        type="button"
-        onClick={onPick}
-        aria-pressed={active}
-        aria-label={`${p.folder.name}, ${countLabel(p)}`}
-        className={cn('v-folder v-glass w-full text-left max-md:h-[104px] max-md:rounded-[22px] max-md:px-4 max-md:py-3.5', active && 'outline-2 outline-offset-3 outline-gold')}
-      >
-        <span className="v-folder-top">
-          <Folder size={34} strokeWidth={1.5} aria-hidden="true" />
-          <span className="v-folder-count" aria-hidden="true">
-            {p.tracks.length}
-          </span>
-        </span>
-        <span className="v-folder-name">{p.folder.name}</span>
-      </button>
-    </HoverTip>
-  )
+function countLabel(tracks: LibFile[], infos: Record<string, TrackInfo>): string {
+  const len = lengthOf(tracks, infos)
+  return `${tracks.length.toLocaleString('en-GB')} ${tracks.length === 1 ? 'track' : 'tracks'}${len ? ` · ${totalLength(len)}` : ''}`
 }
 
 function TrackRow({ file, n, tracks, playing }: { file: LibFile; n: number; tracks: LibFile[]; playing: boolean }) {
@@ -111,71 +91,38 @@ function TrackRow({ file, n, tracks, playing }: { file: LibFile; n: number; trac
   )
 }
 
-/** The open playlist: its name and length, Shuffle and Play, then the tracks in a list that scrolls and fades at its edges. */
-function PlaylistPane({ p, onBack }: { p: Playlist; onBack?: () => void }) {
-  const play = usePlayer((s) => s.play)
-  const current = usePlayer(selectCurrentId)
-  usePrefetchInfo(p.tracks)
-  return (
-    <section aria-label={p.folder.name} className="v-glass v-panel flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden max-md:border-transparent max-md:bg-transparent max-md:p-0 max-md:shadow-none max-md:backdrop-blur-none md:pr-3 md:pb-0 md:pl-5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 md:px-4">
-        {onBack ? (
-          <IconButton aria-label="Back to all playlists" size="phone" onClick={onBack} className="md:hidden">
-            <ArrowLeft size={22} aria-hidden="true" />
-          </IconButton>
-        ) : null}
-        <span className="v-chip v-chip--gold" aria-hidden="true">
-          <Folder size={22} />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="t-heading truncate">{p.folder.name}</h2>
-          <span className="text-small text-text-muted">{countLabel(p)}</span>
-        </div>
-        <div className="flex gap-3 max-md:w-full max-md:[&>*]:flex-1">
-          <Button variant="glass" icon={<Shuffle size={20} aria-hidden="true" />} onClick={() => play(p.tracks, 0, { shuffle: true })}>
-            Shuffle
-          </Button>
-          <Button icon={<Play size={20} className="fill-current" aria-hidden="true" />} onClick={() => play(p.tracks, 0)}>
-            Play
-          </Button>
-        </div>
-      </div>
-      <div role="table" aria-label={`Tracks in ${p.folder.name}`} className="flex min-h-0 flex-1 flex-col">
-        <div role="rowgroup" className="sr-only">
-          <div role="row">
-            <span role="columnheader">Number</span>
-            <span role="columnheader">Title</span>
-            <span role="columnheader">Length</span>
-            <span role="columnheader">Options</span>
-          </div>
-        </div>
-        <ScrollArea role="rowgroup" className="flex min-h-0 flex-1 flex-col gap-0.5 pb-6">
-          {p.tracks.map((f, i) => (
-            <TrackRow key={f.id} file={f} n={i + 1} tracks={p.tracks} playing={current === f.id} />
-          ))}
-        </ScrollArea>
-      </div>
-    </section>
-  )
+/** True when the words typed are all in the track's title, artist, album or file name. */
+function matches(file: LibFile, info: TrackInfo | undefined, words: string[]): boolean {
+  const hay = `${info?.title ?? ''} ${info?.artist ?? ''} ${info?.album ?? ''} ${file.name}`.toLowerCase()
+  return words.every((w) => hay.includes(w))
 }
 
-/** Music: every folder holding music is a playlist. Playing continues while the user moves around (see MusicDock). */
+/**
+ * Music: every track of every folder in ONE list, in the order of the folders, with how many there are and how long
+ * they play, a box to find a track, Shuffle and Play. The list scrolls and fades at its edges. Playing continues while
+ * the user moves around (see MusicDock).
+ */
 export function MusicView() {
   const lists = lib.useMusicFolders()
-  const phone = useIsPhone()
-  const [picked, setPicked] = useState<string | null>(null)
-  const selected = useMemo(() => lists.find((l) => l.folder.id === picked) ?? null, [lists, picked])
-  const wide = selected ?? lists[0]
-  // On a phone nothing is open until a playlist is picked, so no card is marked then
-  const open = selected ?? (phone ? null : lists[0])
+  const all = useMemo(() => lists.flatMap((l) => l.tracks), [lists])
+  const infos = useTrackInfoStore((s) => s.byId)
+  const [query, setQuery] = useState('')
+  const play = usePlayer((s) => s.play)
+  const current = usePlayer(selectCurrentId)
+  usePrefetchInfo(all)
+  const tracks = useMemo(() => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    return words.length ? all.filter((f) => matches(f, infos[f.id], words)) : all
+  }, [all, infos, query])
+  const finding = query.trim().length > 0
   const header = <PageHeader title="Music" actions={<SealedLink />} />
 
-  if (lists.length === 0) {
+  if (all.length === 0) {
     return (
       <Page fill>
         {header}
         <EmptyState icon={<Music size={44} strokeWidth={1.25} aria-hidden="true" />} title="No music yet">
-          Folders with music become playlists here.
+          The music you add shows here, ready to play.
         </EmptyState>
       </Page>
     )
@@ -184,25 +131,63 @@ export function MusicView() {
   return (
     <Page fill>
       {header}
-      <div className="flex min-h-0 flex-1 flex-col gap-4">
-        {/* On a phone the playlists and the open playlist take turns; on a computer the cards sit above the list */}
-        <nav
-          aria-label="Playlists"
-          className={cn(
-            'grid grid-cols-2 content-start gap-3 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto',
-            // the padding (undone by the negative margin) leaves room for the cards' outline and shadow, which the scroll box would cut
-            'md:-mt-3 md:-mb-8 md:-mx-3 md:px-3 md:pt-3 md:pb-8 md:auto-cols-[max(15rem,calc((100%-3rem)/4))] md:grid-flow-col md:grid-cols-none md:gap-4 md:overflow-x-auto md:[scrollbar-width:thin]',
-            selected && 'max-md:hidden',
-          )}
-        >
-          {lists.map((p) => (
-            <PlaylistCard key={p.folder.id} p={p} phone={phone} active={open?.folder.id === p.folder.id} onPick={() => setPicked(p.folder.id)} />
-          ))}
-        </nav>
-        <div className={cn('flex min-h-0 min-w-0 flex-1 flex-col', !selected && 'max-md:hidden')}>
-          {wide ? <PlaylistPane p={wide} onBack={() => setPicked(null)} /> : null}
+      <section aria-label="All your music" className="v-glass v-panel flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden max-md:border-transparent max-md:bg-transparent max-md:p-0 max-md:shadow-none max-md:backdrop-blur-none md:pr-3 md:pb-0 md:pl-5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 md:px-4">
+          <span className="v-chip v-chip--gold max-md:hidden" aria-hidden="true">
+            <Music size={22} />
+          </span>
+          <p className="t-label min-w-0 flex-none tabular-nums max-md:order-2 max-md:w-full max-md:text-text-muted" aria-live="polite">
+            {finding ? `${tracks.length.toLocaleString('en-GB')} of ${all.length.toLocaleString('en-GB')}` : countLabel(all, infos)}
+          </p>
+          <Input
+            search
+            icon={<Search className="size-5" aria-hidden="true" />}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+            placeholder="Find a track"
+            aria-label="Find a track"
+            autoComplete="off"
+            className="min-w-0 flex-1 max-md:order-1 max-md:basis-full md:max-w-[420px]"
+            inputClassName="min-w-0"
+            trailing={
+              query ? (
+                <IconButton variant="quiet" aria-label="Clear" tip="Clear" className="-mr-2.5 size-10 rounded-full" onClick={() => setQuery('')}>
+                  <X className="size-5" aria-hidden="true" />
+                </IconButton>
+              ) : undefined
+            }
+          />
+          <span className="hidden flex-1 md:block" />
+          <div className="flex gap-3 max-md:order-3 max-md:w-full max-md:[&>*]:flex-1">
+            <Button variant="glass" disabled={tracks.length === 0} icon={<Shuffle size={20} aria-hidden="true" />} onClick={() => play(tracks, 0, { shuffle: true })}>
+              Shuffle
+            </Button>
+            <Button disabled={tracks.length === 0} icon={<Play size={20} className="fill-current" aria-hidden="true" />} onClick={() => play(tracks, 0)}>
+              Play
+            </Button>
+          </div>
         </div>
-      </div>
+        {tracks.length === 0 ? (
+          <p className="v-hint flex flex-1 items-start justify-center pt-10">No track with these words</p>
+        ) : (
+          <div role="table" aria-label="Tracks" className="flex min-h-0 flex-1 flex-col">
+            <div role="rowgroup" className="sr-only">
+              <div role="row">
+                <span role="columnheader">Number</span>
+                <span role="columnheader">Title</span>
+                <span role="columnheader">Length</span>
+                <span role="columnheader">Options</span>
+              </div>
+            </div>
+            <ScrollArea role="rowgroup" className="flex min-h-0 flex-1 flex-col gap-0.5 pb-6">
+              {tracks.map((f, i) => (
+                <TrackRow key={f.id} file={f} n={i + 1} tracks={tracks} playing={current === f.id} />
+              ))}
+            </ScrollArea>
+          </div>
+        )}
+      </section>
     </Page>
   )
 }

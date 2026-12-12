@@ -291,16 +291,21 @@ test('the newest downloads of all files are listed on the folder screen (a page 
   await context.close()
 })
 
-test('every bar of the downloads chart explains itself on hover', async ({ admin, phone }) => {
+test('a download shows in the file\'s Details as a card, with the address it came from', async ({ admin, phone }) => {
   await goHome(admin)
-  await addFiles(admin, [unique('chart.txt')])
+  await addFiles(admin, [unique('card.txt')])
   await waitAdded(admin, /^All 1 file added/)
   await closeUploadPanel(admin)
-  const [d] = await Promise.all([admin.waitForEvent('download'), itemAction(admin, phone, 'chart.txt', 'Download')])
+  const [d] = await Promise.all([admin.waitForEvent('download'), itemAction(admin, phone, 'card.txt', 'Download')])
   await downloadBytes(d)
-  const dialog = await openDetails(admin, phone, 'chart.txt')
-  const bars = dialog.getByRole('group', { name: /^Downloaded 1 time in the last 6 months$/ }).getByRole('img')
-  await bars.last().hover()
-  // the tooltip carries the entry: when, device, "This device", outcome
-  await expect(admin.getByText(/· This device · Complete/)).toBeVisible()
+  const dialog = await openDetails(admin, phone, 'card.txt')
+  const cards = dialog.getByRole('list', { name: 'Last downloads' }).getByRole('listitem')
+  await expect(cards).toHaveCount(1)
+  await expect(cards.first()).toContainText('This device')
+  await expect(cards.first()).toContainText('Complete')
+  await expect(cards.first()).toContainText('127.0.0.1')
+  // one card takes the whole width: nothing is cut and nothing overlaps
+  const box = await cards.first().boundingBox()
+  const list = await dialog.getByRole('list', { name: 'Last downloads' }).boundingBox()
+  expect(box!.width).toBeGreaterThan(list!.width - 12)
 })

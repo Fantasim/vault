@@ -46,31 +46,6 @@ export function clockOf(seconds: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`
 }
 
-const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'short' })
-const MONTH_LONG = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' })
-
-export interface MonthBucket {
-  /** "December 2026" */
-  name: string
-  entries: DownloadEntry[]
-}
-
-/** Downloads per month over the last six months (this one included), oldest first, with the entries of each; the first and last month's short name, and the total. */
-export function monthBuckets(rows: DownloadEntry[], now = Date.now()): { buckets: MonthBucket[]; axis: [string, string]; total: number } {
-  const today = new Date(now)
-  const starts = Array.from({ length: 6 }, (_, i) => new Date(today.getFullYear(), today.getMonth() - (5 - i), 1).getTime())
-  const buckets: MonthBucket[] = starts.map((t) => ({ name: MONTH_LONG.format(new Date(t)), entries: [] }))
-  let total = 0
-  for (const e of rows) {
-    if (e.at < starts[0]! || e.at > now) continue
-    let i = starts.length - 1
-    while (i > 0 && e.at < starts[i]!) i--
-    buckets[i]!.entries.push(e)
-    total++
-  }
-  return { buckets, axis: [MONTH.format(new Date(starts[0]!)), MONTH.format(new Date(starts[5]!))], total }
-}
-
 /** A download as one plain line: when, from which device, whether this one, and how far it got ("9 Dec, 14:02, Chrome on Windows, this device, Complete"). */
 export function entryText(e: DownloadEntry, now = Date.now()): string {
   return [TIME(e.at, now), e.how === 'link' ? 'through a shared link' : '', e.device, e.this_device ? 'this device' : '', outcome(e).label]

@@ -54,24 +54,33 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('Music view', () => {
-  it('shows each folder with music as a playlist, with its length', () => {
+  it('shows every track in one list, with how many and how long, and no folder card', () => {
     render(<MusicView />)
     expect(screen.getByRole('heading', { name: 'Music' })).toBeTruthy()
-    const list = screen.getByRole('navigation', { name: 'Playlists' })
-    expect(within(list).getByText('Piano')).toBeTruthy()
-    // the card shows the number of tracks; the length is in its name and on hover
-    expect(within(list).getByRole('button', { name: 'Piano, 3 tracks · 13 min' })).toBeTruthy()
-    expect(within(list).getByText('3')).toBeTruthy()
+    expect(screen.getByText('3 tracks · 13 min')).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: 'Playlists' })).toBeNull()
+    expect(screen.queryByText('Piano')).toBeNull()
   })
 
   it('lists the tracks with their lengths and plays one when asked', async () => {
     render(<MusicView />)
-    const table = screen.getByRole('table', { name: 'Tracks in Piano' })
+    const table = screen.getByRole('table', { name: 'Tracks' })
     expect(within(table).getAllByRole('row')).toHaveLength(4) // header + 3
     expect(within(table).getByText('5:20')).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Play Gymnopédie No.1' }))
     expect(selectCurrentId(usePlayer.getState())).toBe(tracks[1]!.id)
     expect(usePlayer.getState().queue.items).toHaveLength(3)
+  })
+
+  it('finds a track by its words, and Play then plays what was found', async () => {
+    render(<MusicView />)
+    await userEvent.type(screen.getByRole('textbox', { name: 'Find a track' }), 'noct')
+    const table = screen.getByRole('table', { name: 'Tracks' })
+    expect(within(table).getAllByRole('row')).toHaveLength(2) // header + 1
+    expect(screen.getByText('1 of 3')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Play' }))
+    expect(selectCurrentId(usePlayer.getState())).toBe(tracks[2]!.id)
+    expect(usePlayer.getState().queue.items).toHaveLength(1)
   })
 
   it('Play starts from the top and Shuffle plays in random order from the first track', async () => {

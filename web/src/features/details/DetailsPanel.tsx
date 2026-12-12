@@ -14,7 +14,7 @@ import { SHARED_PROTECTION } from '@/features/viewer/facts'
 import { clockOf, kindLine } from './lib'
 import { useDetails } from './store'
 
-/** The facts of a file as icon and value, the bar chart of the months and the last 10 downloads (docs/mockup/obsidian D-Details). */
+/** The facts of a file as icon and value, and the last 10 downloads as cards in a row (docs/mockup/obsidian D-Details). */
 function DetailsFacts({ file }: { file: LibFile }) {
   const folders = useLibraryStore((s) => s.folders)
   const q = useDownloads(file.id)
@@ -22,7 +22,7 @@ function DetailsFacts({ file }: { file: LibFile }) {
   const where = pathLabel(folders, file.folder)
   const here = where.split(' › ').at(-1)!
   const covered = !!useCoveringShare(file)
-  const added = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(file.created))
+  const added = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(file.created))
   return (
     <>
       <div className="@container">
@@ -59,7 +59,7 @@ function DetailsFacts({ file }: { file: LibFile }) {
           <ShareFact className="@min-[400px]:col-span-2" target={{ kind: 'file', id: file.id }} />
         </div>
       </div>
-      <DownloadsSection rows={rows} loading={q.isLoading} error={q.isError ? q.error : null} className="flex-1" listClassName="max-h-none flex-1" />
+      <DownloadsSection rows={rows} loading={q.isLoading} error={q.isError ? q.error : null} />
     </>
   )
 }
