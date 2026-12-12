@@ -163,7 +163,7 @@ export function AudioKeys() {
       <Hotkey keys="0-9" action="seekToPercent" />
       <Hotkey keys="Home" action="seekToPercent" value={0} />
       <Hotkey keys="End" action="seekToPercent" value={100} />
-      <StatusAnnouncer />
+      <StatusAnnouncer className="sr-only" />
     </>
   )
 }
@@ -194,7 +194,7 @@ export function VideoKeys() {
       <Gesture type="doubletap" action="seekStep" region="left" />
       <Gesture type="doubletap" action="toggleFullscreen" region="center" />
       <Gesture type="doubletap" action="seekStep" region="right" />
-      <StatusAnnouncer />
+      <StatusAnnouncer className="sr-only" />
     </>
   )
 }
