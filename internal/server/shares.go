@@ -242,6 +242,7 @@ func (s *Server) handleShareCreate(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		s.internal(w, r, "create share", err)
 	default:
+		s.did(r, store.EvShareMade, 1)
 		writeJSON(w, http.StatusCreated, shareOut(sh))
 	}
 }
@@ -343,6 +344,7 @@ func (s *Server) handleShareStop(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		s.internal(w, r, "stop share", err)
 	default:
+		s.did(r, store.EvShareStopped, 1)
 		noContent(w)
 	}
 }
@@ -448,6 +450,7 @@ func (s *Server) handleShareOpen(w http.ResponseWriter, r *http.Request) {
 	if err := s.st.RecordShareOpen(r.Context(), sh.ID, store.ShareOpen{At: now, Device: DeviceLabel(r.UserAgent()), IP: s.clientIP(r)}); err != nil {
 		s.log.Error("record share open", "err", err, "req", requestID(r))
 	}
+	s.event(r.Context(), store.Event{UserID: sh.UserID, Kind: store.EvShareOpened, At: now, Device: DeviceLabel(r.UserAgent()), IP: s.clientIP(r)})
 	exp := now + grantTTL.Milliseconds()
 	if sh.ExpiresAt != nil && *sh.ExpiresAt < exp {
 		exp = *sh.ExpiresAt

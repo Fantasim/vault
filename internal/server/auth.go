@@ -34,6 +34,7 @@ func (s *Server) registerAuthRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/me", s.authed(s.handleMe))
 	mux.HandleFunc("POST /api/me/password", s.authed(s.handleChangePassword))
 	s.registerDeviceLinkRoutes(mux)
+	s.registerActivityRoutes(mux)
 }
 
 type userJSON struct {
@@ -144,7 +145,8 @@ func (s *Server) handleKdf(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *Server) startSession(w http.ResponseWriter, r *http.Request, userID int64) (int64, bool) {
+// startSession opens a session and ties it to the browser's device (`known`: the device that makes the account).
+func (s *Server) startSession(w http.ResponseWriter, r *http.Request, userID int64, known bool) (int64, bool) {
 	token, err := s.st.CreateSession(r.Context(), userID, DeviceLabel(r.UserAgent()), s.clientIP(r))
 	if err != nil {
 		s.internal(w, r, "create session", err)
@@ -156,6 +158,7 @@ func (s *Server) startSession(w http.ResponseWriter, r *http.Request, userID int
 		return 0, false
 	}
 	http.SetCookie(w, s.cookie(s.sessionCookieName(), token, store.SessionTTL))
+	s.bindDevice(w, r, userID, sess.ID, known)
 	return sess.ID, true
 }
 
@@ -200,7 +203,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, r, "create user", err)
 		return
 	}
-	sid, ok := s.startSession(w, r, u.ID)
+	sid, ok := s.startSession(w, r, u.ID, true)
 	if !ok {
 		return
 	}
@@ -251,11 +254,13 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !store.CheckProof(u.AuthSalt, u.AuthHash, auth) {
+		// a wrong password for a name that exists: the member sees it in their activity (6.7)
+		s.event(r.Context(), store.Event{UserID: u.ID, Kind: store.EvSignInFailed, Device: DeviceLabel(r.UserAgent()), IP: s.clientIP(r)})
 		fail()
 		return
 	}
 	s.succeeded(r, userLock(name))
-	sid, ok := s.startSession(w, r, u.ID)
+	sid, ok := s.startSession(w, r, u.ID, false)
 	if !ok {
 		return
 	}
@@ -274,6 +279,7 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, r, "me", err)
 		return
 	}
+	s.adoptDevice(w, r, sess)
 	out, err := s.me(r, u, sess.ID)
 	if err != nil {
 		s.internal(w, r, "me", err)
@@ -331,6 +337,7 @@ func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.succeeded(r, userLock(sess.Username))
+	s.did(r, store.EvPassword, 1)
 	noContent(w)
 }
 

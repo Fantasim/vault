@@ -182,6 +182,7 @@ func (s *Server) handleUploadFinish(w http.ResponseWriter, r *http.Request) {
 	var inc *store.IncompleteError
 	switch {
 	case err == nil:
+		s.did(r, store.EvAdded, 1, f.ID)
 		writeJSON(w, http.StatusOK, fileOut(f))
 	case errors.As(err, &inc):
 		missing := inc.Missing
