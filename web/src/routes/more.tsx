@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowDownToLine, ChevronRight, Download, Info, Link2, LogOut, QrCode, Settings, Trash2, Users, type LucideIcon } from 'lucide-react'
+import { Activity, ArrowDownToLine, ChevronRight, Download, Info, Link2, LogOut, QrCode, Settings, Trash2, Users, type LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Page, PageHeader } from '@/components/page'
 import { Glass } from '@/components/ui'
@@ -11,6 +11,8 @@ import { useMe } from '@/lib/api'
 import { useCounts, useOnline } from '@/lib/state'
 import { useStandingCount } from '@/features/share/queries'
 import { linksSub } from '@/features/share/words'
+import { toCheck } from '@/features/activity/model'
+import { useActivitySummary } from '@/features/activity/queries'
 
 const ROW = 'v-row !h-auto min-h-16 w-full cursor-pointer !py-2 !pr-3 !pl-2 text-left'
 
@@ -53,6 +55,7 @@ export default function MoreRoute() {
   const [deviceLink, setDeviceLink] = useState(false)
   const online = useOnline()
   const links = useStandingCount()
+  const check = toCheck(useActivitySummary().data)
   if (!me) return null
   return (
     <Page className="md:max-w-xl">
@@ -66,6 +69,9 @@ export default function MoreRoute() {
           )}
           <Link to="/downloads" className={ROW}>
             <Body icon={ArrowDownToLine} label="Downloads" sub="What was downloaded, and from where" />
+          </Link>
+          <Link to="/activity" className={ROW} aria-label={check ? `Activity, ${check} to check` : undefined}>
+            <Body icon={Activity} label="Activity" sub={check ? 'Something to check' : 'What each device did'} count={check} />
           </Link>
           <Link to="/shared" className={ROW}>
             <Body icon={Link2} label="Shared links" sub={linksSub(links)} />

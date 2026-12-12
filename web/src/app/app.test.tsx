@@ -131,6 +131,7 @@ describe('shell and routes', () => {
     expect(rows.map((e) => e.textContent)).toEqual([
       'Recently deleted',
       'Downloads' + 'What was downloaded, and from where',
+      'Activity' + 'What each device did',
       'Shared links',
       'Settings',
       'Admin',

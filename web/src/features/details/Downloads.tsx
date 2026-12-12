@@ -70,7 +70,11 @@ export function DownloadCard({ e, className }: { e: DownloadEntry; className?: s
  * first, the next one peeking in so it is clear there is more, and the far edge fading out instead of being cut.
  * One card alone takes the whole width.
  */
-export function DownloadsStrip({ rows, label }: { rows: DownloadEntry[]; label: string }) {
+/**
+ * A row of cards that is swiped sideways: the element to put on the row (`ref`, `onScroll`, `style` for the fading
+ * edges), which ends it is at, and `step` for the two arrows. `count` is how many cards it holds.
+ */
+export function useStrip(count: number) {
   const [el, setEl] = useState<HTMLUListElement | null>(null)
   const [edge, setEdge] = useState({ start: true, end: true })
   const measure = useCallback(() => {
@@ -86,43 +90,59 @@ export function DownloadsStrip({ rows, label }: { rows: DownloadEntry[]; label: 
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [el, measure, rows.length])
+  }, [el, measure, count])
   const step = (dir: 1 | -1) => {
     if (!el) return
     const card = el.firstElementChild as HTMLElement | null
     el.scrollBy({ left: dir * ((card?.offsetWidth ?? el.clientWidth) + 12), behavior: 'smooth' })
   }
-  const many = rows.length > 1
+  const many = count > 1
   const fade = many
     ? `linear-gradient(to right, ${edge.start ? '#000' : 'transparent'} 0, #000 40px, #000 calc(100% - 40px), ${edge.end ? '#000' : 'transparent'} 100%)`
     : undefined
+  return {
+    many,
+    edge,
+    step,
+    row: {
+      ref: setEl,
+      onScroll: measure,
+      tabIndex: many ? 0 : undefined,
+      style: { maskImage: fade, WebkitMaskImage: fade },
+      className:
+        '-mx-1 flex snap-x snap-mandatory scroll-px-1 gap-3 overflow-x-auto overscroll-x-contain rounded-control px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+    },
+  }
+}
+
+/** The two arrows of a strip (for a mouse, which cannot swipe): to the newer cards, to the older ones. */
+export function StripArrows({ strip, what = 'downloads' }: { strip: ReturnType<typeof useStrip>; what?: string }) {
+  return (
+    <span className="flex flex-none gap-1">
+      <IconButton variant="quiet" size="phone" aria-label={`Newer ${what}`} tipSide="top" className="size-10" disabled={strip.edge.start} onClick={() => strip.step(-1)}>
+        <ChevronLeft className="size-5" aria-hidden="true" />
+      </IconButton>
+      <IconButton variant="quiet" size="phone" aria-label={`Older ${what}`} tipSide="top" className="size-10" disabled={strip.edge.end} onClick={() => strip.step(1)}>
+        <ChevronRight className="size-5" aria-hidden="true" />
+      </IconButton>
+    </span>
+  )
+}
+
+export function DownloadsStrip({ rows, label }: { rows: DownloadEntry[]; label: string }) {
+  const strip = useStrip(rows.length)
+  const { many } = strip
   return (
     <div className="flex flex-col gap-2">
-      <ul
-        ref={setEl}
-        aria-label={label}
-        tabIndex={many ? 0 : undefined}
-        onScroll={measure}
-        style={{ maskImage: fade, WebkitMaskImage: fade }}
-        className="-mx-1 flex snap-x snap-mandatory scroll-px-1 gap-3 overflow-x-auto overscroll-x-contain rounded-control px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
+      <ul aria-label={label} {...strip.row}>
         {rows.map((e, i) => (
           <DownloadCard key={`${e.at}-${i}`} e={e} className={many ? 'w-[min(19rem,88%)]' : 'w-full'} />
         ))}
       </ul>
       {many ? (
         <div className="flex items-center justify-between">
-          <span className="v-hint tabular-nums">
-            {rows.length} downloads, newest first
-          </span>
-          <span className="flex gap-1">
-            <IconButton variant="quiet" size="phone" aria-label="Newer downloads" tipSide="top" className="size-10" disabled={edge.start} onClick={() => step(-1)}>
-              <ChevronLeft className="size-5" aria-hidden="true" />
-            </IconButton>
-            <IconButton variant="quiet" size="phone" aria-label="Older downloads" tipSide="top" className="size-10" disabled={edge.end} onClick={() => step(1)}>
-              <ChevronRight className="size-5" aria-hidden="true" />
-            </IconButton>
-          </span>
+          <span className="v-hint tabular-nums">{rows.length} downloads, newest first</span>
+          <StripArrows strip={strip} />
         </div>
       ) : null}
     </div>

@@ -2,7 +2,7 @@ import { ArrowDownToLine } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Help, HoverTip, KindIcon, ScrollArea, Skeleton } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
-import { OtherDeviceDot } from '@/features/details/Downloads'
+import { OtherDeviceDot, StripArrows, useStrip } from '@/features/details/Downloads'
 import { openDetails } from '@/features/details'
 import { ago, entryText } from '@/features/details/lib'
 import { useLibraryStore } from '@/features/library/store'
@@ -90,18 +90,70 @@ export function RecentDownloadsList({ className }: { className?: string }) {
   )
 }
 
-/** The Downloads panel in the right column of the folder screen (computer): a list, so it takes the height that is left and scrolls. */
-export function RecentDownloadsPanel() {
+/** One download of the home strip: the file, when and from which device, a gold dot when it was not this one. It opens the file's Details. */
+function Card({ e, name, kind, now, wide }: { e: RecentDownload; name: string; kind: Parameters<typeof KindIcon>[0]['kind']; now: number; wide: boolean }) {
   return (
-    <section aria-label="Recent downloads" className="v-glass v-panel flex min-h-0 flex-1 flex-col gap-3 !p-5">
+    <li className={cn('flex-none snap-start', wide ? 'w-full' : 'w-[min(14rem,82%)]')}>
+      <HoverTip content={entryText(e, now)} side="top">
+        <button
+          type="button"
+          aria-label={`${name}, ${ago(e.at, now)}, ${e.how === 'link' ? 'through a shared link, ' : ''}${e.device}${e.this_device ? ', this device' : ', from another device'}`}
+          onClick={() => openDetails({ id: e.file })}
+          className="flex h-16 w-full cursor-pointer items-center gap-2.5 rounded-control border border-hairline bg-glass py-2 pr-3.5 pl-2.5 text-left text-text transition-colors duration-150 ease-out hover:bg-glass-hover"
+        >
+          <span aria-hidden="true" className="v-chip flex-none">
+            <KindIcon kind={kind} />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="t-label v-clip text-[15px]">{name}</span>
+            <span className="v-row-meta v-clip text-small leading-tight">
+              {ago(e.at, now)} · {e.how === 'link' ? 'Shared link' : e.device.split(' on ').pop()}
+            </span>
+          </span>
+          {e.this_device ? null : <OtherDeviceDot />}
+        </button>
+      </HoverTip>
+    </li>
+  )
+}
+
+/**
+ * The Downloads panel in the right column of the folder screen (computer): the newest downloads as one row of cards
+ * that is swiped (or moved with the two arrows), so the panel stays small whatever it holds.
+ */
+export function RecentDownloadsPanel() {
+  const q = useRecentDownloads()
+  const files = useLibraryStore((s) => s.files)
+  const now = useNow()
+  const rows = useMemo(() => (q.data ?? []).filter((e) => files.has(e.file)), [q.data, files])
+  const strip = useStrip(rows.length)
+  return (
+    <section aria-label="Recent downloads" className="v-glass v-panel flex flex-none flex-col gap-3 !p-5">
       <h2 className="t-heading flex items-center gap-1">
         Downloads
         <Help label="About recent downloads">
           <p>Your newest downloads, from every device. Only you see this list, not even Louis.</p>
           <p>A gold dot means it was not this device. If it wasn&apos;t you, change your password.</p>
         </Help>
+        <span className="flex-1" />
+        {strip.many ? <StripArrows strip={strip} /> : null}
       </h2>
-      <RecentDownloadsList />
+      {q.isLoading ? (
+        <Skeleton className="h-16" />
+      ) : q.isError ? (
+        <p role="alert" className="t-small text-danger">
+          {messageFor(q.error)}
+        </p>
+      ) : rows.length === 0 ? (
+        <p className="v-hint flex h-16 items-center">Nothing downloaded yet</p>
+      ) : (
+        <ul aria-label="Recent downloads" {...strip.row}>
+          {rows.map((e, i) => {
+            const f = files.get(e.file)!
+            return <Card key={`${e.file}-${e.at}-${i}`} e={e} name={f.name} kind={f.kind} now={now} wide={!strip.many} />
+          })}
+        </ul>
+      )}
     </section>
   )
 }
