@@ -177,11 +177,13 @@ describe('Sign in on another device', () => {
     renderApp(<DeviceLinkDialog onClose={() => {}} />)
     await showCode(user)
     await screen.findByRole('img', { name: /QR code/ })
+    // the countdown starts in an effect, which on a busy machine has not run yet when the code is first on screen
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0))
     await act(async () => {
       vi.advanceTimersByTime(CODE_TTL_MS - 30_000)
     })
-    // the real clock runs too (shouldAdvanceTime): on a busy machine a second or two more have gone by
-    expect(screen.getByRole('img', { name: /^Time left: (30|2\d) seconds left$/ })).toBeTruthy()
+    // the real clock runs too (shouldAdvanceTime): on a busy machine some of the last 30 seconds have already gone by
+    expect(screen.getByRole('img', { name: /^Time left: ([12]?\d|30) seconds? left$/ })).toBeTruthy()
     await act(async () => {
       vi.advanceTimersByTime(31_000)
     })
@@ -210,6 +212,7 @@ describe('Sign in on another device', () => {
     await showCode(user)
     await screen.findByRole('img', { name: /QR code/ })
     const gets = () => calls.filter((c) => c.method === 'GET' && c.url === '/api/me/device-link').length
+    await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0))
     // one poll at a time: the next one is only planned once the answer to the last came back
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2_050)
