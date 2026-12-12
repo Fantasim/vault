@@ -22,7 +22,9 @@ Gold keeps the meaning it already has in the app: not this device.
   shows what happened, but a stranger is only a small gold dot under a day.
 - C. One square per day, 20 weeks, like GitHub. The most familiar, shows the longest period, says the least.
 
-Answer:
+Answer: **C** (Louis, 12 Dec 2026), with clearer colour steps: four shades of violet, gold for another device. The
+Activity page shows a whole year the same way; it has no "what is counted" list, each action's icon explains itself
+in a tooltip.
 
 ## Q2. What does the server write down?
 
