@@ -320,7 +320,17 @@ export function FilesPage({ folderId }: { folderId: string }) {
       <div className="flex flex-col gap-3 md:gap-4">
         {view === 'grid' ? (
           <>
-            {folders.length && phone ? (
+            {/* phone: with files under them the folders are one row that is swiped, so the files stay in view;
+                a screen that holds only folders shows them all, two to a row */}
+            {folders.length && phone && files.length === 0 ? (
+              <div role="list" aria-label="Folders" className="grid grid-cols-2 gap-3 [&_.v-folder]:!w-full">
+                {folders.map((f) => (
+                  <div role="listitem" key={f.id} className="min-w-0">
+                    <FolderCard folder={f} ctx={ctx} />
+                  </div>
+                ))}
+              </div>
+            ) : folders.length && phone ? (
               <div role="list" aria-label="Folders" className="-mx-4 -my-16 flex gap-3 overflow-x-auto px-4 py-16 [scrollbar-width:none]">
                 {folders.map((f) => (
                   <div role="listitem" key={f.id} className="shrink-0">
