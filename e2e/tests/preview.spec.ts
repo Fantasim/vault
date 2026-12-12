@@ -271,6 +271,13 @@ test('a video starts without downloading the whole file, and seeking works', asy
     expect(Math.max(...tracker.reads.map((r) => r.i))).toBeGreaterThanOrEqual(2) // a piece near the end was requested for the seek (or was already read)
     expect(tracker.reads.every((r) => r.intent === undefined)).toBe(true) // watching is not a download
   }
+  // a jump with the keyboard is said to screen readers ("Seeked to…"), never written next to the picture
+  await page.keyboard.press('ArrowLeft')
+  const said = page.locator('.media-status-announcer, [aria-live]').filter({ hasText: /Seeked|seconds/ })
+  for (const box of await said.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ w: r.width, h: r.height })))) {
+    expect(box.w).toBeLessThanOrEqual(1)
+    expect(box.h).toBeLessThanOrEqual(1)
+  }
 })
 
 test('a text file over 50 MB says too large and never reads a chunk', async ({ page, server }) => {
