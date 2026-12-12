@@ -15,6 +15,7 @@ type Session struct {
 	Username string
 	Admin    bool
 	Disabled bool
+	DeviceID int64  // the browser it was opened from (PROTOCOL.md 6.7); 0 until it is bound
 	Label    string // "Chrome on Windows"
 	IP       string // address the session was opened from
 	Renewed  bool   // true when this lookup slid the expiry forward: the caller re-sends the cookie
@@ -63,9 +64,9 @@ func (s *Store) SessionByToken(ctx context.Context, token string) (*Session, err
 	var expires, lastSeen int64
 	var admin int
 	var disabled sql.NullInt64
-	err := s.db.QueryRowContext(ctx, `SELECT s.id, s.user_id, u.username, u.admin, u.disabled_at, s.label, s.ip, s.expires_at, s.last_seen
+	err := s.db.QueryRowContext(ctx, `SELECT s.id, s.user_id, u.username, u.admin, u.disabled_at, s.label, s.ip, s.expires_at, s.last_seen, s.device_id
 		FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`, tokenHash(token)).
-		Scan(&ss.ID, &ss.UserID, &ss.Username, &admin, &disabled, &ss.Label, &ss.IP, &expires, &lastSeen)
+		Scan(&ss.ID, &ss.UserID, &ss.Username, &admin, &disabled, &ss.Label, &ss.IP, &expires, &lastSeen, &ss.DeviceID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -84,6 +85,11 @@ func (s *Store) SessionByToken(ctx context.Context, token string) (*Session, err
 		}
 		if _, err := s.db.ExecContext(ctx, `UPDATE users SET last_seen = ? WHERE id = ?`, now, ss.UserID); err != nil {
 			return nil, fmt.Errorf("touch user: %w", err)
+		}
+		if ss.DeviceID != 0 {
+			if _, err := s.db.ExecContext(ctx, `UPDATE devices SET last_seen = ? WHERE id = ?`, now, ss.DeviceID); err != nil {
+				return nil, fmt.Errorf("touch device: %w", err)
+			}
 		}
 		ss.Renewed = true
 	}

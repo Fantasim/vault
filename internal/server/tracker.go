@@ -169,6 +169,11 @@ func (s *Server) recordRead(ctx context.Context, e served) error {
 	if !st.view.mark(e.idx, e.size) {
 		return nil
 	}
+	if st.view.count == 1 {
+		// the first piece of a file this session had not read: "opened" in the member's activity (6.7)
+		s.event(ctx, store.Event{UserID: e.file.UserID, DeviceID: e.sess.DeviceID, Kind: store.EvOpened, Files: []string{e.file.ID},
+			Device: e.device, IP: e.ip, At: now.UnixMilli()})
+	}
 	if st.viewEntry == 0 && (n < pageDetectMinChunk || st.view.count*10 < n*9) {
 		return nil
 	}
@@ -189,6 +194,10 @@ func (s *Server) writeEntry(ctx context.Context, e served, b *bitset, entry *int
 			return err
 		}
 		*entry = d.ID
+		if e.sess != nil && how != "page" {
+			s.event(ctx, store.Event{UserID: e.file.UserID, DeviceID: e.sess.DeviceID, Kind: store.EvDownloaded, Files: []string{e.file.ID},
+				Device: e.device, IP: e.ip, At: ms})
+		}
 		return nil
 	}
 	return s.st.UpdateDownload(ctx, *entry, b.bytes, b.full(), ms)

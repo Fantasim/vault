@@ -321,3 +321,57 @@ export interface ApiErrorBody {
   tries_left?: number
   [extra: string]: unknown
 }
+
+// 6.7 Activity and devices
+export interface ActivityDay {
+  /** Days since 1 Jan 1970 at the asked offset */
+  day: number
+  n: number
+  /** Of n: not from the asking device */
+  other: number
+  /** Of n: from a device that is not known (and not the asking one), or a wrong password */
+  alert: number
+}
+export interface Device {
+  id: number
+  label: string
+  ip: string
+  first_seen: number
+  last_seen: number
+  this_device: boolean
+  known: boolean
+  signed_in: boolean
+}
+export interface ActivitySummary {
+  days: ActivityDay[]
+  devices: Device[]
+  /** Wrong passwords since the member last said "It was me" */
+  failed: { n: number; last_at: number; device: string; ip: string } | null
+}
+export type ActivityKind =
+  | 'signin'
+  | 'signin_failed'
+  | 'password'
+  | 'added'
+  | 'opened'
+  | 'downloaded'
+  | 'deleted'
+  | 'restored'
+  | 'purged'
+  | 'share_made'
+  | 'share_stopped'
+  | 'share_opened'
+export interface ActivityEvent {
+  id: number
+  at: number
+  last_at: number
+  kind: ActivityKind
+  n: number
+  /** Up to 30 file ids */
+  files: string[]
+  device_id: number
+  device: string
+  ip: string
+  this_device: boolean
+  known: boolean
+}

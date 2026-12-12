@@ -1788,6 +1788,44 @@
     }
   }
 
+  /* One day of the activity mosaic: darker the more was done (data colour 1), gold when something is to check. */
+  .v-day {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 3.5px;
+    background: var(--track);
+    cursor: pointer;
+    transition: transform 150ms ease-out;
+  }
+  i.v-day {
+    cursor: default;
+  }
+  .v-day[data-level="1"] {
+    background: color-mix(in srgb, var(--chart-1) 30%, transparent);
+  }
+  .v-day[data-level="2"] {
+    background: color-mix(in srgb, var(--chart-1) 55%, transparent);
+  }
+  .v-day[data-level="3"] {
+    background: color-mix(in srgb, var(--chart-1) 80%, transparent);
+  }
+  .v-day[data-level="4"] {
+    background: var(--chart-1);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--chart-1) 45%, transparent);
+  }
+  .v-day[data-alert] {
+    background: var(--gold);
+    box-shadow: 0 0 10px var(--gold-line);
+  }
+  button.v-day:hover {
+    transform: scale(1.25);
+  }
+  .v-day[aria-pressed="true"] {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
   /* A quiet scroll area: its scrollbar is invisible until the pointer is over the list or the keyboard is in it, so
      a long list next to a panel does not draw a line down the gap between them. */
   .v-scroll--quiet::-webkit-scrollbar-thumb {

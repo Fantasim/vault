@@ -1,5 +1,7 @@
 import { del, get, patch, post, putRaw, request, type PutRawOptions } from './client'
 import type {
+  ActivityEvent,
+  ActivitySummary,
   AdminCache,
   AdminInvite,
   AdminOverview,
@@ -103,6 +105,17 @@ export const api = {
   share: (id: string) => get<ShareDetail>(`/api/shares/${enc(id)}`),
   updateShare: (id: string, body: UpdateShareBody) => request<void>('PUT', `/api/shares/${enc(id)}/items`, { body }),
   stopShare: (id: string) => del(`/api/shares/${enc(id)}`),
+
+  // 6.7 Activity and devices
+  activitySummary: (tz: number, days: number) => get<ActivitySummary>(`/api/activity/summary?tz=${tz}&days=${days}`),
+  activity: (q: { from?: number; to?: number; before?: number; limit?: number } = {}) => {
+    const p = new URLSearchParams()
+    for (const [k, v] of Object.entries(q)) if (v !== undefined) p.set(k, String(v))
+    return get<ActivityEvent[]>(`/api/activity?${p.toString()}`)
+  },
+  ackActivity: () => post('/api/activity/ack'),
+  deviceKnown: (id: number) => post(`/api/devices/${id}/known`),
+  deviceSignOut: (id: number) => post(`/api/devices/${id}/signout`),
 
   // 6.5 Admin
   admin: {

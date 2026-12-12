@@ -266,7 +266,11 @@ func (s *Server) handleTrash(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	s.finish204(w, r, s.st.Trash(r.Context(), sessionOf(r).UserID, b.Files, b.Folders), "trash")
+	err := s.st.Trash(r.Context(), sessionOf(r).UserID, b.Files, b.Folders)
+	if err == nil {
+		s.did(r, store.EvDeleted, len(b.Files)+len(b.Folders), b.Files...)
+	}
+	s.finish204(w, r, err, "trash")
 }
 
 func (s *Server) handleRestore(w http.ResponseWriter, r *http.Request) {
@@ -274,7 +278,11 @@ func (s *Server) handleRestore(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	s.finish204(w, r, s.st.Restore(r.Context(), sessionOf(r).UserID, b.Files, b.Folders), "restore")
+	err := s.st.Restore(r.Context(), sessionOf(r).UserID, b.Files, b.Folders)
+	if err == nil {
+		s.did(r, store.EvRestored, len(b.Files)+len(b.Folders), b.Files...)
+	}
+	s.finish204(w, r, err, "restore")
 }
 
 func (s *Server) handlePurge(w http.ResponseWriter, r *http.Request) {
@@ -285,6 +293,7 @@ func (s *Server) handlePurge(w http.ResponseWriter, r *http.Request) {
 	res, err := s.st.PurgeBin(r.Context(), sessionOf(r).UserID, b.Files, b.Folders, b.All)
 	if err == nil {
 		s.afterPurge(res)
+		s.did(r, store.EvPurged, max(1, len(b.Files)+len(b.Folders)), b.Files...)
 	}
 	s.finish204(w, r, err, "purge")
 }

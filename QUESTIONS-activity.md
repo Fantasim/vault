@@ -75,3 +75,13 @@ The home screen has no right column there. I would put Activity as a row in More
 warning) that opens the same page in one column. OK?
 
 Answer:
+
+## Answers (Louis, 12 Dec 2026, in chat)
+
+- Q2: A, with the file ids.
+- Q3: A, kept 1 year.
+- Q4: A, wrong-password tries are shown.
+- Q5: a device that is not this one raises the warning line **always, until "It was me" is pressed** (no 7-day
+  limit: "sometimes you don't connect for weeks").
+- Q6: only the member.
+- Q7: a row in More.

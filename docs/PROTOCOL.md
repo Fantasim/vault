@@ -14,7 +14,8 @@ Files are encrypted in the browser before they leave it, with keys that only the
 (WebCrypto only, no third-party crypto code). The server and the storage box hold **ciphertext only**. The server
 knows: usernames, how many files and folders each member has, their encrypted sizes, dates, how folders nest (not
 their names), each file's **extension** and **kind** (sent in clear on purpose, for the admin's usage view, 4.5), and
-when and from where files are read. It never receives a password, a key, a file name or file content.
+when and from where files are read and what each device did (6.7). It never receives a password, a key, a file name or
+file content.
 
 A member can **share a file or a folder with a link** (4.6). The link carries its own key after the `#`, which never
 reaches the server, so the server still cannot read anything; but whoever holds the link can read what it shares,
@@ -431,6 +432,49 @@ through a share add to the file's download history with `how = "link"` (one entr
 thumbnails). Share reads go through the cache like a member's (opening fills it, saving does not).
 Rate limits: the public routes have their own buckets per IP (and the open route its locks, above); a share cannot be
 listed, searched or guessed: its id has 128 random bits.
+
+### 6.7 Activity and devices
+
+So a member can see, at first sight, whether something happened on their account that was not them. The server writes
+down what it already sees happen; it learns nothing new (no name, no content, no key). Only the member reads their
+own activity: the admin routes do not expose it.
+
+**Device.** A browser is a device. At the first sign-in the server gives it a random 256-bit token in the cookie
+`vault_dev` (`__Host-vault_dev` in production; HttpOnly, Secure, SameSite=Strict, 2 years), and stores only its
+SHA-256, per member: `{id, label ("Chrome on Windows"), ip (first address), first_seen, last_seen, known}`. The cookie
+outlives signing out, so the same browser is the same device at the next sign-in; a browser whose cookies were cleared
+is a new device. The token identifies a browser, not a person, and gives no access to anything. Every session belongs to
+one device. `known` is set for the device that made the account, and for any other device only when the member presses
+"It was me" from a **different** device (a device cannot vouch for itself). A device that is not known and is not the one
+asking is what the app warns about, for as long as it stays unknown.
+
+**Event.** One line per thing done: `{id, at, last_at, kind, n, files, device_id, device, ip}`.
+
+| `kind` | Written when | `files` |
+|---|---|---|
+| `signin` | a session starts (sign-in, the account being made, a device link claimed, 3.1) | |
+| `signin_failed` | a wrong password for a name that exists (no session, `device_id` 0) | |
+| `password` | the password was changed | |
+| `added` | an upload was finished | the file |
+| `opened` | the first chunk of a file a session had not read in the last 24 h went out without the download intent | the file |
+| `downloaded` | a download entry was written for a session (6.4, `how` `single` or `folder`) | the file |
+| `deleted`, `restored`, `purged` | things were moved to Recently deleted, put back, deleted for good by the member | the files named in the request |
+| `share_made`, `share_stopped` | a shared link was made or stopped (6.6) | |
+| `share_opened` | someone opened a shared link (no session, `device_id` 0, the visitor's `device` and `ip`) | |
+
+Lines of the same member, device, kind and address less than 10 minutes apart are one line: `n` counts them, `last_at`
+moves on, and `files` keeps the first 30 ids (the page shows their names from its own index). The server cannot tell a
+file opened to look at it from one whose start was read for its tags or its picture: both are `opened`. Lines are
+deleted after **365 days**, devices one year after they were last seen (when they hold no session), and all of it with
+the account.
+
+| Call | Body | Result |
+|---|---|---|
+| `GET /api/activity/summary?tz=&days=` | | `{days:[{day, n, other, alert}], devices:[{id, label, ip, first_seen, last_seen, this_device, known, signed_in}], failed:{n, last_at, device, ip}\|null}`. `tz` = the browser's offset from UTC in minutes (east positive), `days` 1 to 371 (default 371); `day` = days since 1 Jan 1970 in that offset; `n` = things done that day, `other` = those not from the asking device, `alert` = those from a device that is not known (and not the asking one) plus wrong passwords. `failed` = wrong passwords since the member last pressed "It was me" |
+| `GET /api/activity?from=&to=&before=&limit=` | | `[{id, at, last_at, kind, n, files, device_id, device, ip, this_device, known}]`, newest first; `from`/`to` in Unix ms (optional), `before` = the `id` of the last line already shown, `limit` 1 to 100 (default 50) |
+| `POST /api/activity/ack` | | `204`: the wrong passwords so far were seen ("It was me") |
+| `POST /api/devices/{id}/known` | | `204`: "It was me". `404` for a device of someone else, `409 same_device` for the asking device |
+| `POST /api/devices/{id}/signout` | | `204`: ends every session of that device (it stays in the list) |
 
 ## 7. The browser's file reader (service worker)
 

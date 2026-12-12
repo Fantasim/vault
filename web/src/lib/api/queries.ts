@@ -12,6 +12,9 @@ export const qk = {
   allDownloads: ['downloads'] as const,
   recentDownloads: ['downloads', 'recent'] as const,
   shares: ['shares'] as const,
+  activity: ['activity'] as const,
+  activitySummary: ['activity', 'summary'] as const,
+  activityEvents: ['activity', 'events'] as const,
   admin: {
     all: ['admin'] as const,
     overview: ['admin', 'overview'] as const,

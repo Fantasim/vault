@@ -123,6 +123,7 @@ func (s *Server) handleDeviceLinkClaim(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.SetCookie(w, s.cookie(s.sessionCookieName(), c.Token, store.SessionTTL))
+	s.bindDevice(w, r, c.User.ID, c.SessionID, false)
 	me, err := s.me(r, c.User, c.SessionID)
 	if err != nil {
 		s.internal(w, r, "me", err)
