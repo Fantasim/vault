@@ -1230,6 +1230,11 @@
     fill: none;
     stroke-linecap: round;
   }
+  /* The round tip at each end of a data ring that is not full (its colour is set inline). */
+  .v-ring-cap {
+    fill: none;
+    stroke-linecap: round;
+  }
   .v-ring-1 {
     stroke: var(--chart-1);
     filter: drop-shadow(0 0 6px var(--chart-1));
