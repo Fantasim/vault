@@ -137,7 +137,9 @@ describe('Ring', () => {
     expect(document.querySelectorAll('.v-ring-4')).toHaveLength(0)
     const first = document.querySelector('.v-ring-1')!
     const circumference = 2 * Math.PI * 64
-    expect(Number.parseFloat(first.getAttribute('stroke-dasharray')!)).toBeCloseTo(0.34 * circumference - 10, 1)
+    // the parts touch: no space between them, and the ring (62 %) ends in two round tips
+    expect(Number.parseFloat(first.getAttribute('stroke-dasharray')!)).toBeCloseTo(0.34 * circumference, 1)
+    expect(document.querySelectorAll('.v-ring-cap')).toHaveLength(2)
     expect(Number.parseFloat(document.querySelector('.v-ring-2')!.getAttribute('stroke-dashoffset')!)).toBeCloseTo(-0.34 * circumference, 1)
   })
 
