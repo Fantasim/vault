@@ -233,7 +233,7 @@ export function FolderCard({ folder, ctx }: { folder: LibFolder; ctx: ItemCtx })
         className={cn(
           'v-folder v-glass group relative outline-0',
           TILE_RING,
-          ctx.phone && 'h-[104px] w-[148px] shrink-0 rounded-tile px-4 py-3.5',
+          ctx.phone && 'h-[84px] w-[132px] shrink-0 rounded-[20px] px-3.5 py-3',
           on && TILE_ON,
           drop.over && 'bg-gold-wash outline-2',
         )}
@@ -245,7 +245,7 @@ export function FolderCard({ folder, ctx }: { folder: LibFolder; ctx: ItemCtx })
       >
         <span className="v-folder-top pointer-events-none">
           <span className="flex items-center gap-2">
-            <KindIcon kind="folder" size={ctx.phone ? 30 : 34} />
+            <KindIcon kind="folder" size={ctx.phone ? 24 : 34} />
             <SharedMark id={folder.id} />
           </span>
           <span className={cn('v-folder-count transition-opacity duration-150', drop.over ? 'text-gold' : ctx.selecting ? 'opacity-0' : 'group-focus-within:opacity-0 group-hover:opacity-0')}>

@@ -161,7 +161,7 @@ function DesktopSettings({ me }: { me: Me }) {
             <SettingRow
               icon={<LogOut {...ICON} />}
               label="Sign out of this device"
-              sub="You'll need your password to come back."
+              sub="Your password brings you back"
               control={
                 <Button variant="glass" aria-label="Sign out of this device" onClick={dialogs.openSignOut}>
                   Sign out
@@ -253,7 +253,7 @@ function PhoneSettings({ me }: { me: Me }) {
         <Link to="/shared" className={PHONE_ROW}>
           <RowBody icon={<Link2 {...ICON} />} label="Shared links" sub={linksSub(links)} />
         </Link>
-        <PhoneRow icon={<LogOut {...ICON} />} label="Sign out of this device" sub="You'll need your password to come back." arrow={false} onClick={dialogs.openSignOut} />
+        <PhoneRow icon={<LogOut {...ICON} />} label="Sign out of this device" sub="Your password brings you back" arrow={false} onClick={dialogs.openSignOut} />
       </Group>
       <Group label="This device">
         <PhoneRow icon={<Sun {...ICON} />} label="Appearance" sub={appearanceLabel} onClick={() => setPicker('appearance')} />

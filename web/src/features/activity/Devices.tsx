@@ -76,7 +76,7 @@ function DeviceRow({ d }: { d: Device }) {
 export function DevicesPanel({ devices, className }: { devices: Device[]; className?: string }) {
   const list = [...devices].sort((a, b) => Number(b.this_device) - Number(a.this_device) || Number(a.known) - Number(b.known) || b.last_seen - a.last_seen)
   return (
-    <section aria-label="Your devices" className={cn('v-glass v-panel flex flex-none flex-col gap-4 !p-5', className)}>
+    <section aria-label="Your devices" className={cn('v-glass v-panel flex flex-none flex-col gap-4 !p-4 md:!p-5', className)}>
       <h2 className="t-heading">Your devices</h2>
       <ul className="flex flex-col gap-3.5">
         {list.map((d) => (

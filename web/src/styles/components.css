@@ -1856,6 +1856,55 @@
     }
   }
 
+  /* A finger scrolls without a bar. On Android a styled scrollbar is not drawn over the content: it takes 8 px of
+     the width away (a third column of tiles no longer fits) and draws a short line at the edge. */
+  @media (pointer: coarse) {
+    .v-scroll {
+      scrollbar-width: none;
+    }
+    .v-scroll::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+  }
+
+  /* ---------- Phone sizes ---------- */
+  @media (max-width: 767px) {
+    /* titles of sheets and of screens inside a screen: 30 px is a computer's size */
+    .v-dialog h2,
+    .t-title {
+      font-size: 22px;
+      line-height: 1.2;
+    }
+    .t-heading {
+      font-size: 19px;
+    }
+    .v-dialog-close {
+      top: 20px;
+    }
+    /* a sheet is as tall as what it holds (the fixed 460 px is for dialogs side by side on a computer) */
+    .v-dialog--fixed {
+      height: auto;
+      max-height: 86dvh;
+    }
+    .v-folder-name {
+      font-size: 16px;
+    }
+    .v-folder-count {
+      font-size: 15px;
+    }
+    /* five actions in one bar: the main one gets the room its word needs */
+    .v-act {
+      min-width: 0;
+      padding: 0 2px;
+      letter-spacing: -0.01em;
+    }
+    .v-act--primary {
+      flex-grow: 1.45;
+    }
+  }
+
   .v-fade-right {
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent 100%);
     mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent 100%);

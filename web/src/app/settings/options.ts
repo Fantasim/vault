@@ -29,7 +29,7 @@ export const PASSWORD_HELP = [
 ]
 
 /** Under "Sign in on another device" */
-export const DEVICE_LINK_SUB = 'Scan a code with your phone.'
+export const DEVICE_LINK_SUB = 'With a code to scan'
 export const OFFLINE_SUB = "Not while you're offline."
 
 /** The dialogs of Settings share one size (the Change password one decides it: three fields and a strength meter). */

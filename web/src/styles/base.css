@@ -30,6 +30,12 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* a title on two lines breaks into lines of about the same length, never one word alone */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
   h1,
   h2,
   h3 {

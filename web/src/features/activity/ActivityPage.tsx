@@ -68,7 +68,7 @@ export function ActivityPage() {
   }
 
   const top = (
-    <section aria-label="The last year" className="v-glass v-panel flex flex-none flex-col gap-5 !p-5 md:!p-6">
+    <section aria-label="The last year" className="v-glass v-panel flex flex-none flex-col gap-4 !p-4 md:gap-5 md:!p-6">
       {q.isLoading ? (
         <Skeleton className="h-40" />
       ) : q.isError || !q.data || !v ? (
@@ -106,7 +106,7 @@ export function ActivityPage() {
   )
 
   const list = (
-    <section aria-label="What was done" className="v-glass v-panel flex min-h-0 flex-1 flex-col gap-2 !p-5 !pb-0 max-md:h-[70dvh] max-md:flex-none md:!px-6 md:!pt-6">
+    <section aria-label="What was done" className="v-glass v-panel flex min-h-0 flex-1 flex-col gap-2 !p-4 !pb-0 max-md:max-h-[75dvh] max-md:flex-none md:!px-6 md:!pt-6">
       <div className="flex min-h-11 flex-none items-center gap-2 px-1 md:px-2.5">
         <h2 className="t-heading min-w-0 flex-1 truncate">{day === null ? 'Everything, newest first' : dayName(day, today)}</h2>
         {day === null ? null : (

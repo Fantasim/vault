@@ -147,7 +147,7 @@ export function JsonBody({ file, bytes, lead }: { file: Pick<LibFile, 'ext' | 'n
     <>
       <div className="d-tools">
         {lead}
-        <span className="label v-clip">{file.name}</span>
+        <span className="label v-clip max-md:hidden">{file.name}</span>
         <span className="v-muted small flex-none">{kindLine(file)}</span>
         {parsed.ok ? (
           parsed.lines ? (

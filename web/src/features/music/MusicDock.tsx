@@ -89,8 +89,8 @@ export default function MusicDock() {
         <IconButton variant="quiet" size="phone" aria-label="Next track" onClick={() => next()}>
           <SkipForward size={22} className="fill-current" aria-hidden="true" />
         </IconButton>
-        <div aria-hidden="true" className="v-progress absolute inset-x-0 bottom-0 h-[3px] rounded-none" style={{ '--p': duration ? Math.min(100, (position / duration) * 100) : 0 } as CSSProperties}>
-          <span className="rounded-none" />
+        <div aria-hidden="true" className="v-progress absolute inset-x-[22px] bottom-0 h-[3px]" style={{ '--p': duration ? Math.min(100, (position / duration) * 100) : 0 } as CSSProperties}>
+          <span />
         </div>
       </div>
 
