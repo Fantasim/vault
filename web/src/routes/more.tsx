@@ -68,7 +68,7 @@ export default function MoreRoute() {
             </Link>
           )}
           <Link to="/downloads" className={ROW}>
-            <Body icon={ArrowDownToLine} label="Downloads" sub="What was downloaded, and from where" />
+            <Body icon={ArrowDownToLine} label="Downloads" sub="Each one, and its device" />
           </Link>
           <Link to="/activity" className={ROW} aria-label={check ? `Activity, ${check} to check` : undefined}>
             <Body icon={Activity} label="Activity" sub={check ? 'Something to check' : 'What each device did'} count={check} />
@@ -100,7 +100,7 @@ export default function MoreRoute() {
         </Group>
         <Group>
           <button type="button" className={ROW} onClick={() => setSignOut(true)}>
-            <Body icon={LogOut} label="Sign out of this device" sub="You'll need your password to come back." arrow={false} />
+            <Body icon={LogOut} label="Sign out of this device" sub="Your password brings you back" arrow={false} />
           </button>
         </Group>
       </nav>

@@ -76,7 +76,7 @@ export default function AdminPage({ back }: { back?: ReactNode }) {
           )
         }
         actions={
-          <Button aria-label="Invite someone" icon={<Plus className="size-5" aria-hidden="true" />} onClick={() => setOpen({ kind: 'invite' })}>
+          <Button size={phone ? 'sm' : 'md'} aria-label="Invite someone" icon={<Plus className="size-5" aria-hidden="true" />} onClick={() => setOpen({ kind: 'invite' })}>
             Invite
           </Button>
         }

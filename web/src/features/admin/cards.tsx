@@ -116,9 +116,9 @@ export function VaultSpaceStrip({ o }: { o: AdminOverview }) {
   const total = Math.max(1, b.total)
   const legend = legendOf(o).filter((l) => l.key !== 'free')
   return (
-    <section className="v-glass h-auto! flex flex-none items-center gap-4 rounded-tile px-4 py-3.5">
+    <section className="v-glass h-auto! flex flex-none items-center gap-3.5 rounded-tile px-3.5 py-3.5">
       <Ring
-        size={132}
+        size={104}
         value={b.usedShare * 100}
         parts={[
           { tone: 1, value: (b.files / total) * 100 },
@@ -126,14 +126,14 @@ export function VaultSpaceStrip({ o }: { o: AdminOverview }) {
         ]}
         label={`Vault space: ${formatBytes(o.box.used)} of ${formatBytes(o.box.total)}. Vault limit ${formatBytes(o.service_cap)}.`}
         amount={`${formatBytes(o.box.used)} of ${formatBytes(o.box.total)}`}
-        center={<span className="text-[30px]">{`${Math.round(b.usedShare * 100)}%`}</span>}
+        center={<span className="text-[24px]">{`${Math.round(b.usedShare * 100)}%`}</span>}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         {legend.map((l) => (
           <div key={l.key} className={cn('flex items-center gap-2', l.cls)}>
             <Dot />
-            <span className="t-label min-w-0 flex-1 text-text">{l.label}</span>
-            <span className="t-label text-text">{l.value}</span>
+            <span className="t-label v-clip min-w-0 flex-1 text-text">{l.label}</span>
+            <span className="t-label flex-none whitespace-nowrap text-text tabular-nums">{l.value}</span>
           </div>
         ))}
         <div className="flex items-center gap-2">

@@ -130,15 +130,15 @@ describe('shell and routes', () => {
     const rows = [...within(more).getAllByRole('link'), ...within(more).getAllByRole('button')]
     expect(rows.map((e) => e.textContent)).toEqual([
       'Recently deleted',
-      'Downloads' + 'What was downloaded, and from where',
+      'Downloads' + 'Each one, and its device',
       'Activity' + 'What each device did',
       'Shared links',
       'Settings',
       'Admin',
       'How it works',
-      'Sign in on another device' + 'Scan a code with your phone.',
+      'Sign in on another device' + 'With a code to scan',
       'Install Vault',
-      'Sign out of this device' + "You'll need your password to come back.",
+      'Sign out of this device' + 'Your password brings you back',
     ])
   })
 

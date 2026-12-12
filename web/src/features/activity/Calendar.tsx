@@ -71,7 +71,7 @@ export function ActivityCalendar({
       })
     : []
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
+    <div className={cn('flex w-fit max-w-full flex-col gap-2', className)}>
       <div
         ref={host}
         role="group"
@@ -107,7 +107,8 @@ export function ActivityCalendar({
       {months ? (
         <div aria-hidden="true" className="relative h-4 text-small leading-none text-text-muted">
           {labels.map((l) => (
-            <span key={l.w} className="absolute top-0" style={{ left: l.w * (cell + gap) }}>
+            // a month that starts in the last columns is written from the right edge, so its name stays inside
+            <span key={l.w} className="absolute top-0" style={l.w >= grid.length - 2 ? { right: 0 } : { left: l.w * (cell + gap) }}>
               {l.name}
             </span>
           ))}

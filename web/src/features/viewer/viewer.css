@@ -22,6 +22,8 @@
 }
 @media (max-width: 47.99rem) {
   .vw {
+    /* a phone has no window bar to clear: the header sits right under the status bar */
+    --vw-top: max(12px, calc(env(safe-area-inset-top, 0px) + 8px));
     --vw-l: 0px;
     --vw-r: 0px;
     --vw-t: calc(var(--vw-top) + 56px);
@@ -238,6 +240,10 @@
   text-overflow: ellipsis;
   z-index: 3;
 }
+.vw-title.t-title {
+  font-size: 19px;
+  line-height: 1.2;
+}
 .vw-title {
   position: absolute;
   left: 76px;
@@ -245,8 +251,9 @@
   top: var(--vw-top);
   height: 48px;
   margin: 0;
-  display: flex;
-  align-items: center;
+  /* one line that ends in "…" (an ellipsis needs a block, not a flex box) */
+  display: block;
+  line-height: 48px !important;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

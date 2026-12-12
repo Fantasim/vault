@@ -92,7 +92,7 @@ export function SearchView({ query, ctxBase, phone }: { query: string; ctxBase: 
           Nothing called “{query.trim()}”. Check the spelling, or try part of the name.
         </EmptyState>
       ) : (
-        <ScrollArea ref={setScroller} className="-mt-2 -mr-3 -ml-2 min-h-0 flex-1 pt-2 pr-3 pb-6 pl-2 md:-mt-4 md:-mr-6 md:-ml-6 md:pt-4 md:pr-6 md:pl-6 max-md:pb-[calc(var(--dock-clear)+1rem)]">
+        <ScrollArea ref={setScroller} className="-mx-4 -mt-2 min-h-0 flex-1 px-4 pt-2 pb-6 md:mx-0 md:-mt-4 md:-mr-6 md:-ml-6 md:pt-4 md:pr-6 md:pl-6 max-md:pb-[calc(var(--dock-clear)+1rem)]">
           <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-baseline gap-x-4">
               <h2 className="t-heading">Results for “{query.trim()}”</h2>
@@ -115,9 +115,10 @@ export function SearchView({ query, ctxBase, phone }: { query: string; ctxBase: 
               )
             ) : null}
             {rows.files.length || filter !== 'all' ? (
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <h2 className="t-heading flex-1">Files</h2>
-                <div className="-mr-4 min-w-0 overflow-x-auto pr-4 [scrollbar-width:none] md:mr-0 md:pr-0">
+                {/* phone: the kinds get their own row that is swiped, so the sort button never cuts them */}
+                <div className="min-w-0 overflow-x-auto [scrollbar-width:none] max-md:order-3 max-md:-mx-4 max-md:basis-[calc(100%+2rem)] max-md:px-4 [&::-webkit-scrollbar]:hidden">
                   <Segmented
                     aria-label="Kinds of files"
                     value={filter}

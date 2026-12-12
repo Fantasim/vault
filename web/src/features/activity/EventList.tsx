@@ -49,7 +49,7 @@ function Line({ e }: { e: ActivityEvent }) {
   const who = e.this_device ? 'This device' : e.device
   const gold = toCheck(e)
   return (
-    <div role="listitem" className="grid h-16 grid-cols-[44px_minmax(0,1fr)_auto_8px] items-center gap-3 px-1 md:gap-4 md:px-2.5">
+    <div role="listitem" className="grid min-h-16 grid-cols-[44px_minmax(0,1fr)_auto_8px] items-center gap-3 px-1 py-2 md:h-16 md:gap-4 md:px-2.5 md:py-0">
       <HoverTip
         side="right"
         content={
@@ -65,9 +65,11 @@ function Line({ e }: { e: ActivityEvent }) {
       </HoverTip>
       <span className="flex min-w-0 flex-col gap-1.5">
         <span className="v-row-name">{title}</span>
+        {/* a computer has room for one line; a phone gives the files their own line so the device and its address are never cut */}
+        {names ? <span className="v-row-meta v-clip md:hidden">{names}</span> : null}
         <span className="v-row-meta v-clip">
-          {names ? `${names} · ` : ''}
-          {who} · <span className="font-mono">{e.ip}</span>
+          {names ? <span className="max-md:hidden">{names} · </span> : null}
+          {who} · <span className="font-mono text-[14px]">{e.ip}</span>
         </span>
       </span>
       <span className="v-row-meta whitespace-nowrap">{clockAt(e.at)}</span>
@@ -145,7 +147,7 @@ export function EventList({ from, to, today, className }: { from?: number; to?: 
       <div role="list" aria-label="What was done" className="relative" style={windowed ? { height: v.getTotalSize() } : undefined}>
         {windowed
           ? rows.map((r) => (
-              <div key={r.key} className="absolute inset-x-0 top-0" style={{ transform: `translateY(${r.start}px)` }}>
+              <div key={r.key} ref={v.measureElement} data-index={r.index} className="absolute inset-x-0 top-0" style={{ transform: `translateY(${r.start}px)` }}>
                 {draw(items[r.index]!)}
               </div>
             ))

@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowDownUp, ChevronLeft, ChevronRight, CloudUpload, Folder, FolderPlus, LayoutGrid, List, Plus, Search, X } from 'lucide-react'
+import { ArrowDownUp, ChevronLeft, CloudUpload, Folder, FolderPlus, LayoutGrid, List, Plus, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { Button, EmptyState, Help, HoverTip, IconButton, Input, Menu, Ring, ScrollArea, Segmented, Skeleton, Tip } from '@/components/ui'
@@ -312,7 +312,7 @@ export function FilesPage({ folderId }: { folderId: string }) {
       ref={setScroller}
       className={cn(
         // the scrollbar sits in the middle of the gap to the right column and shows only while the list is pointed at or scrolled
-        'v-scroll--quiet -mt-2 -mr-3 -ml-2 min-h-0 flex-1 pt-2 pr-3 pl-2 md:-mt-4 md:-mr-4 md:-ml-6 md:pt-4 md:pr-4 md:pl-6',
+        'v-scroll--quiet -mx-4 -mt-2 min-h-0 flex-1 px-4 pt-2 md:mx-0 md:-mt-4 md:-mr-4 md:-ml-6 md:pt-4 md:pr-4 md:pl-6',
         selecting ? 'pb-28' : 'pb-6',
         selecting ? 'max-md:pb-[calc(var(--dock-clear)+6rem)]' : 'max-md:pb-[calc(var(--dock-clear)+1rem)]',
       )}
@@ -367,9 +367,10 @@ export function FilesPage({ folderId }: { folderId: string }) {
       {pickers.inputs}
       <Page fill>
         {header}
-        {phone && !searching && me ? <PhoneStrip me={me} /> : null}
+        {/* phone: your space and the three tools share ONE row, so the files start higher */}
         {phone && !searchMode ? (
-          <div className="-mt-1 flex items-center justify-end gap-2">
+          <div className="flex items-center gap-2">
+            {me ? <PhoneStrip me={me} /> : <span className="flex-1" />}
             {viewSwitch}
             {sortMenu}
             {newFolder}
@@ -425,17 +426,17 @@ function BackLink({ to, parentId, name }: { to: string; parentId: string; name: 
   )
 }
 
-/** Phone: your space as a slim glass strip under the header; it opens Settings. */
+/** Phone: your space as a small glass pill next to the tools: a ring when there is a limit, and what is used. It opens Settings. */
 function PhoneStrip({ me }: { me: Me }) {
   const pct = percent(me.used, me.quota)
   const label = me.quota === null ? `Your space: ${formatBytes(me.used)} used, no limit` : `Your space: ${formatBytes(me.used)} used of ${formatBytes(me.quota)}`
   return (
-    <Link to="/settings" aria-label={label} className="v-space v-glass lg:hidden">
-      <Ring value={me.quota === null ? 0 : pct} tone="warn" parts={me.quota !== null && pct < 90 ? [{ tone: 2, value: pct }] : undefined} size={44} label={label} center={<span />} />
-      <b>{formatBytes(me.used)}</b>
-      <span className="text-text-muted">{me.quota === null ? 'no limit' : `of ${formatBytes(me.quota)}`}</span>
-      <span className="flex-1" />
-      <ChevronRight className="size-5 text-text-muted" aria-hidden="true" />
+    <Link to="/settings" aria-label={label} className="v-glass flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-control px-2 text-text no-underline">
+      {me.quota === null ? null : (
+        <Ring value={pct} tone={pct >= 90 ? 'warn' : 'neutral'} parts={pct < 90 ? [{ tone: 2, value: pct }] : undefined} size={26} label={label} center={<span />} />
+      )}
+      {/* next to three tools there is room for one short figure: what is used, or how full with a limit */}
+      <b className="font-display text-[15px] leading-none font-medium whitespace-nowrap tabular-nums">{me.quota === null ? formatBytes(me.used) : `${pct}%`}</b>
     </Link>
   )
 }

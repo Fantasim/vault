@@ -1,8 +1,9 @@
 import { Download, Ellipsis, ListPlus, Music, Play, Search, Shuffle, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Button, EmptyState, IconButton, Input, Menu, ScrollArea, toast } from '@/components/ui'
+import { Button, EmptyState, IconButton, Input, Menu, ScrollArea, Skeleton, toast } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import { Page, PageHeader, SealedLink } from '@/components/page'
+import { useIsPhone } from '@/lib/viewport'
 import type { LibFile } from '@/features/library/types'
 import * as lib from '@/features/viewer/lib'
 import { useTrackInfo, usePrefetchInfo, useTrackInfoStore, type TrackInfo } from './info'
@@ -104,6 +105,8 @@ function matches(file: LibFile, info: TrackInfo | undefined, words: string[]): b
  */
 export function MusicView() {
   const lists = lib.useMusicFolders()
+  const phone = useIsPhone()
+  const opening = lib.useLibrary().status === 'loading'
   const all = useMemo(() => lists.flatMap((l) => l.tracks), [lists])
   const infos = useTrackInfoStore((s) => s.byId)
   const [query, setQuery] = useState('')
@@ -117,6 +120,19 @@ export function MusicView() {
   const finding = query.trim().length > 0
   const header = <PageHeader title="Music" actions={<SealedLink />} />
 
+  // the list of files is still being read on this device: not "No music yet"
+  if (all.length === 0 && opening) {
+    return (
+      <Page fill>
+        {header}
+        <div role="status" aria-label="Opening your music" className="flex flex-col gap-2">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-12" />
+          ))}
+        </div>
+      </Page>
+    )
+  }
   if (all.length === 0) {
     return (
       <Page fill>
@@ -131,7 +147,7 @@ export function MusicView() {
   return (
     <Page fill>
       {header}
-      <section aria-label="All your music" className="v-glass v-panel flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden max-md:border-transparent max-md:bg-transparent max-md:p-0 max-md:shadow-none max-md:backdrop-blur-none md:pr-3 md:pb-0 md:pl-5">
+      <section aria-label="All your music" className={cn('flex min-h-0 min-w-0 flex-1 flex-col gap-3', phone ? '' : 'v-glass v-panel overflow-hidden pr-3 pb-0 pl-5')}>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 md:px-4">
           <span className="v-chip v-chip--gold max-md:hidden" aria-hidden="true">
             <Music size={22} />

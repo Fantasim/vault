@@ -1,4 +1,4 @@
-import { Infinity as NoLimit } from 'lucide-react'
+import { Database } from 'lucide-react'
 import { formatBytes, percent } from '@/components/format'
 import { Help, Ring } from '@/components/ui'
 
@@ -26,16 +26,15 @@ export function SpaceUsage({
   const tone = quota !== null && pct >= 90 ? 'warn' : 'neutral'
   const said = quota === null ? `${label}: ${formatBytes(used)} used, no limit` : `${label}: ${formatBytes(used)} used of ${formatBytes(quota)}`
   const amount = quota === null ? `${formatBytes(used)}, no limit` : `${formatBytes(used)} of ${formatBytes(quota)}`
-  const ring = (size: number) => (
-    <Ring
-      value={quota === null ? 0 : pct}
-      tone={tone}
-      size={size}
-      label={said}
-      amount={amount}
-      center={quota === null ? <NoLimit size={Math.round(size * 0.3)} aria-hidden="true" /> : undefined}
-    />
-  )
+  // with no limit there is nothing to fill: the figure speaks alone, next to a plain mark
+  const ring = (size: number) =>
+    quota === null ? (
+      <span role="img" aria-label={said} className="v-chip flex-none" style={{ width: size, height: size }}>
+        <Database size={Math.round(size * 0.5)} aria-hidden="true" />
+      </span>
+    ) : (
+      <Ring value={pct} tone={tone} size={size} label={said} amount={amount} />
+    )
   const explanation = (
     <Help label="About your space" side="top">
       <p>
