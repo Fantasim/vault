@@ -316,7 +316,8 @@ Assumed in the mockup (say if wrong):
 1. Box size BX21 (5 TB): depends on how many TB you have today.
 2. A paused account can still rename, move and delete (it only can't add).
 3. Smaller photos keep their date but drop location and camera details.
-4. Music playlists are folders (no hand-made playlists in v1).
+4. Music is one list of every track, with a box to find one (no playlists in v1; until 12 Dec 2026 each folder
+   was a playlist card, dropped because the card only repeated the folder's name).
 5. A Photos view (everything by date) besides folders.
 6. Interface in English only.
 7. Cache: 100 GB to start, files over 1 GB not cached, maximum 80 % of free disk.

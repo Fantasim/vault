@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Check, ChevronDown, ChevronUp, Folder, Info, Pause, Play, TriangleAlert, WifiOff, X } from 'lucide-react'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import { useEffect, useMemo, useState } from 'react'
 import { Banner, Button, HoverTip, IconButton, Ring, ScrollArea } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
@@ -51,6 +52,7 @@ export function UploadPanel() {
   // when something needs attention (duplicates, problems, notices).
   const calm = !busy && sum.done > 0 && !notice && sum.duplicates + sum.inBin + sum.tooBig + sum.noSpace + sum.errors + sum.skipped === 0
   const [inside, setInside] = useState(false)
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
     if (!open || !calm || inside) return
     const t = window.setTimeout(() => setOpen(false), AUTO_FOLD_MS)
@@ -127,7 +129,6 @@ export function UploadPanel() {
     )
   }
 
-  const shown = items.length > 60 ? [...items].sort((a, b) => rank(a) - rank(b)).slice(0, 60) : items
   const stop = () => items.filter((i) => !TERMINAL.has(i.state)).forEach((i) => cancelItem(i.id))
   const pauseLabel = paused ? 'Resume' : 'Pause all'
   const PauseIcon = paused ? Play : Pause
@@ -223,15 +224,8 @@ export function UploadPanel() {
         </Banner>
       ) : null}
 
-      <ScrollArea className="min-h-0 flex-1">
-        {items.length ? (
-          <ul className="flex flex-col gap-3.5 pt-0.5 pb-10" aria-label="Files being added">
-            {shown.map((i) => (
-              <UploadRow key={i.id} item={i} paused={paused} />
-            ))}
-            {items.length > shown.length ? <li className="t-small text-text-muted">and {items.length - shown.length} more</li> : null}
-          </ul>
-        ) : null}
+      <ScrollArea ref={setScroller} className="min-h-0 flex-1">
+        {items.length ? <Rows items={items} paused={paused} scroller={scroller} /> : null}
       </ScrollArea>
 
       {busy ? (
@@ -259,6 +253,61 @@ export function UploadPanel() {
         </Button>
       ) : null}
     </aside>
+  )
+}
+
+/** Above this many files the list keeps only the rows on screen in the page. */
+const VIRTUAL_FROM = 60
+/** Space between two rows, px */
+const ROW_GAP = 14
+
+/**
+ * Every file of the batch, in the order it was added. A long batch (a folder of thousands) puts what matters first
+ * (being sent, then problems, then waiting, then done) and draws only the rows on screen, so all of them can be
+ * scrolled through.
+ */
+function Rows({ items, paused, scroller }: { items: UploadItem[]; paused: boolean; scroller: HTMLElement | null }) {
+  const long = items.length > VIRTUAL_FROM
+  const rows = useMemo(() => (long ? [...items].sort((a, b) => rank(a) - rank(b)) : items), [items, long])
+  if (!long || !scroller || typeof ResizeObserver === 'undefined') {
+    return (
+      <ul className="flex flex-col gap-3.5 pt-0.5 pb-10" aria-label="Files being added">
+        {rows.map((i) => (
+          <UploadRow key={i.id} item={i} paused={paused} />
+        ))}
+      </ul>
+    )
+  }
+  return <VirtualRows rows={rows} paused={paused} scroller={scroller} />
+}
+
+function VirtualRows({ rows, paused, scroller }: { rows: UploadItem[]; paused: boolean; scroller: HTMLElement }) {
+  const v = useVirtualizer({
+    count: rows.length,
+    getScrollElement: () => scroller,
+    getItemKey: (i) => rows[i]!.id,
+    estimateSize: () => 52,
+    overscan: 8,
+    gap: ROW_GAP,
+    paddingStart: 2,
+    paddingEnd: 40,
+  })
+  return (
+    <ul className="relative" style={{ height: v.getTotalSize() }} aria-label="Files being added">
+      {v.getVirtualItems().map((r) => (
+        <UploadRow
+          key={r.key}
+          ref={v.measureElement}
+          data-index={r.index}
+          item={rows[r.index]!}
+          paused={paused}
+          className="absolute inset-x-0 top-0"
+          style={{ transform: `translateY(${r.start}px)` }}
+          aria-setsize={rows.length}
+          aria-posinset={r.index + 1}
+        />
+      ))}
+    </ul>
   )
 }
 

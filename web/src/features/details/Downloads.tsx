@@ -1,15 +1,15 @@
-import { CircleCheck, Laptop, Smartphone, TriangleAlert } from 'lucide-react'
-import { useMemo } from 'react'
-import { Bars, Chip, Help, ScrollArea, Skeleton, type Bar } from '@/components/ui'
+import { ChevronLeft, ChevronRight, CircleCheck, Laptop, Smartphone, TriangleAlert } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Help, IconButton, Skeleton } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import { messageFor, type DownloadEntry } from '@/lib/api'
-import { entryText, howText, monthBuckets, outcome, TIME } from './lib'
+import { entryText, howText, outcome, TIME } from './lib'
 
 /** The picture of a device: a phone or a computer. */
 export function DeviceChip({ device }: { device: string }) {
   const Icon = /iphone|ipad|android|phone|mobile/i.test(device) ? Smartphone : Laptop
   return (
-    <span aria-hidden="true" className="v-chip">
+    <span aria-hidden="true" className="v-chip flex-none">
       <Icon size={22} />
     </span>
   )
@@ -20,99 +20,133 @@ export function OtherDeviceDot({ className }: { className?: string }) {
   return <i role="img" aria-label="From another device" title="From another device" className={cn('v-flag', className)} />
 }
 
-/** One download: the device, when, from where, whether this device, and how far it got. A download from another device carries the gold dot. */
-export function DownloadRow({ e, last }: { e: DownloadEntry; last: boolean }) {
+/**
+ * One download as a card: when, whether it was this device (gold, with a dot, when it was not), the device, the address
+ * it came from, how, and how far it got. Every fact has its own line, so nothing is cut or sits on top of another.
+ */
+export function DownloadCard({ e, className }: { e: DownloadEntry; className?: string }) {
   const o = outcome(e)
   const Status = o.tone === 'ok' ? CircleCheck : TriangleAlert
   return (
-    <li className={cn('flex flex-none items-center gap-3 py-2', !last && 'border-b border-hairline')}>
-      <DeviceChip device={e.device} />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-center gap-2">
-          <span className="t-label whitespace-nowrap tabular-nums">{TIME(e.at)}</span>
-          {e.this_device ? <Chip>This device</Chip> : <OtherDeviceDot />}
-        </span>
-        <span className="v-row-meta v-clip">
-          {e.device} · <span className="font-mono">{e.ip}</span>
-        </span>
+    <li aria-label={entryText(e)} className={cn('flex flex-none snap-start flex-col gap-3 rounded-control border border-hairline bg-glass p-4', className)}>
+      <div className="flex items-center gap-3">
+        <DeviceChip device={e.device} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="t-label v-clip tabular-nums">{TIME(e.at)}</span>
+          {e.this_device ? (
+            <span className="v-row-meta">This device</span>
+          ) : (
+            <span className="flex items-center gap-2 text-[15px] leading-none text-gold">
+              <OtherDeviceDot />
+              Another device
+            </span>
+          )}
+        </div>
       </div>
-      <div className="flex flex-none flex-col items-end gap-0.5">
-        <span className={cn('t-small flex items-center gap-1.5', o.tone === 'ok' ? 'text-ok' : 'text-warn')}>
-          <Status className="size-4" aria-hidden="true" />
-          {o.label}
-        </span>
-        <span className="v-row-meta">{howText(e.how)}</span>
-      </div>
+      <dl className="flex flex-col gap-1.5 text-small">
+        {(
+          [
+            ['Device', <>{e.device}</>],
+            ['From', <span className="font-mono tabular-nums select-all">{e.ip}</span>],
+            ['How', <>{howText(e.how)}</>],
+          ] as const
+        ).map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-4">
+            <dt className="flex-none text-text-muted">{k}</dt>
+            <dd className="v-clip min-w-0 text-right">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <span className={cn('t-small flex items-center gap-1.5', o.tone === 'ok' ? 'text-ok' : 'text-warn')}>
+        <Status className="size-4 flex-none" aria-hidden="true" />
+        {o.label}
+      </span>
     </li>
   )
 }
 
-const TIP_ROWS = 6
-
-/** What floats over one month's bar: the month, the count, and the entries (when, device, this device or not, how far). */
-function MonthTip({ name, entries }: { name: string; entries: DownloadEntry[] }) {
+/**
+ * Cards side by side in one row that is swiped (or moved with the two arrows, the wheel or the arrow keys): the newest
+ * first, the next one peeking in so it is clear there is more, and the far edge fading out instead of being cut.
+ * One card alone takes the whole width.
+ */
+export function DownloadsStrip({ rows, label }: { rows: DownloadEntry[]; label: string }) {
+  const [el, setEl] = useState<HTMLUListElement | null>(null)
+  const [edge, setEdge] = useState({ start: true, end: true })
+  const measure = useCallback(() => {
+    if (!el) return
+    const start = el.scrollLeft <= 1
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
+    setEdge((p) => (p.start === start && p.end === end ? p : { start, end }))
+  }, [el])
+  useEffect(() => {
+    if (!el) return
+    measure()
+    if (typeof ResizeObserver !== 'function') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [el, measure, rows.length])
+  const step = (dir: 1 | -1) => {
+    if (!el) return
+    const card = el.firstElementChild as HTMLElement | null
+    el.scrollBy({ left: dir * ((card?.offsetWidth ?? el.clientWidth) + 12), behavior: 'smooth' })
+  }
+  const many = rows.length > 1
+  const fade = many
+    ? `linear-gradient(to right, ${edge.start ? '#000' : 'transparent'} 0, #000 40px, #000 calc(100% - 40px), ${edge.end ? '#000' : 'transparent'} 100%)`
+    : undefined
   return (
-    <span className="flex max-w-[400px] flex-col gap-1.5 text-left">
-      <b>
-        {name}: {entries.length === 0 ? 'no downloads' : `${entries.length} ${entries.length === 1 ? 'download' : 'downloads'}`}
-      </b>
-      {entries.slice(0, TIP_ROWS).map((e, i) => (
-        <span key={i} className="flex items-center gap-2 font-normal">
-          {e.this_device ? <span aria-hidden="true" className="size-2 flex-none" /> : <OtherDeviceDot className="flex-none" />}
-          <span>
-            {[TIME(e.at), e.how === 'link' ? 'Shared link' : '', e.device, e.this_device ? 'This device' : '', outcome(e).label]
-              .filter(Boolean)
-              .join(' · ')}
+    <div className="flex flex-col gap-2">
+      <ul
+        ref={setEl}
+        aria-label={label}
+        tabIndex={many ? 0 : undefined}
+        onScroll={measure}
+        style={{ maskImage: fade, WebkitMaskImage: fade }}
+        className="-mx-1 flex snap-x snap-mandatory scroll-px-1 gap-3 overflow-x-auto overscroll-x-contain rounded-control px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {rows.map((e, i) => (
+          <DownloadCard key={`${e.at}-${i}`} e={e} className={many ? 'w-[min(19rem,88%)]' : 'w-full'} />
+        ))}
+      </ul>
+      {many ? (
+        <div className="flex items-center justify-between">
+          <span className="v-hint tabular-nums">
+            {rows.length} downloads, newest first
           </span>
-        </span>
-      ))}
-      {entries.length > TIP_ROWS ? <span className="font-normal text-text-muted">and {entries.length - TIP_ROWS} more</span> : null}
-    </span>
+          <span className="flex gap-1">
+            <IconButton variant="quiet" size="phone" aria-label="Newer downloads" tipSide="top" className="size-10" disabled={edge.start} onClick={() => step(-1)}>
+              <ChevronLeft className="size-5" aria-hidden="true" />
+            </IconButton>
+            <IconButton variant="quiet" size="phone" aria-label="Older downloads" tipSide="top" className="size-10" disabled={edge.end} onClick={() => step(1)}>
+              <ChevronRight className="size-5" aria-hidden="true" />
+            </IconButton>
+          </span>
+        </div>
+      ) : null}
+    </div>
   )
 }
 
-/** The last six months, one bar each. Every bar says which month it is, how many, and the entries: when, and from which device. */
-export function DownloadsChart({ rows }: { rows: DownloadEntry[] }) {
-  const m = useMemo(() => monthBuckets(rows), [rows])
-  const bars: Bar[] = m.buckets.map((b) => ({
-    value: b.entries.length,
-    label: `${b.name}: ${b.entries.length === 0 ? 'no downloads' : `${b.entries.length} ${b.entries.length === 1 ? 'download' : 'downloads'}`}${b.entries.length ? `. ${b.entries.slice(0, TIP_ROWS).map((e) => entryText(e)).join('. ')}` : ''}`,
-    tip: <MonthTip name={b.name} entries={b.entries} />,
-    flag: b.entries.some((e) => !e.this_device),
-  }))
-  return <Bars bars={bars} label={`Downloaded ${m.total} ${m.total === 1 ? 'time' : 'times'} in the last 6 months`} axis={m.axis} />
-}
-
 /**
- * The downloads of one file: the chart of the last six months (each bar explains itself), then its newest entries
- * as rows in a scroll area. Nothing downloaded: one quiet line. `listClassName` sizes the list's scroll area.
+ * The downloads of one file: its newest entries as cards in a row that is swiped sideways, each with everything about
+ * it (when, the device, the address, how, how far). Nothing downloaded: one quiet line.
  */
-export function DownloadsSection({
-  rows,
-  loading,
-  error,
-  listClassName,
-  className,
-}: {
-  rows: DownloadEntry[]
-  loading: boolean
-  error: unknown
-  listClassName?: string
-  className?: string
-}) {
+export function DownloadsSection({ rows, loading, error, className }: { rows: DownloadEntry[]; loading: boolean; error: unknown; className?: string }) {
   return (
     <section aria-labelledby="dl-title" className={cn('flex min-h-0 flex-col gap-3', className)}>
       <h3 id="dl-title" className="t-label flex items-center gap-1 text-[18px]">
         Last downloads
         <Help label="About the download list">
-          <p>Only you see this list, not even Louis. It shows the last 10 downloads.</p>
+          <p>Only you see this list, not even Louis. It shows the last 10 downloads, the newest first.</p>
           <p>A download from another device has a gold dot. If it wasn&apos;t you, change your password.</p>
           <p>Someone who opened a link you shared shows as &quot;Through a shared link&quot;.</p>
           <p>Opening it in the page doesn&apos;t count.</p>
         </Help>
       </h3>
       {loading ? (
-        <Skeleton className="h-24" />
+        <Skeleton className="h-40" />
       ) : error ? (
         <p role="alert" className="t-small text-danger">
           {messageFor(error)}
@@ -120,16 +154,7 @@ export function DownloadsSection({
       ) : rows.length === 0 ? (
         <p className="v-hint">Never downloaded</p>
       ) : (
-        <>
-          <DownloadsChart rows={rows} />
-          <ScrollArea className={cn('min-h-0 max-h-72', listClassName)}>
-            <ul aria-label="Last downloads" className="flex flex-col">
-              {rows.map((e, i) => (
-                <DownloadRow key={`${e.at}-${i}`} e={e} last={i === rows.length - 1} />
-              ))}
-            </ul>
-          </ScrollArea>
-        </>
+        <DownloadsStrip rows={rows} label="Last downloads" />
       )}
     </section>
   )

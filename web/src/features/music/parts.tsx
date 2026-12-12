@@ -194,6 +194,10 @@ export function Failed({ children, className }: { children: ReactNode; className
   )
 }
 
+/**
+ * A track's length. The one read from its tags in this visit wins over the one written down when the file was added:
+ * files added before the length of constant-bitrate MP3s was worked out from the whole file carry a wrong one.
+ */
 export function trackSeconds(file: LibFile, info?: TrackInfo): number | undefined {
-  return file.dur ?? info?.duration
+  return info?.duration ?? file.dur
 }

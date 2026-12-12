@@ -1,5 +1,6 @@
 import ExifReader from 'exifreader'
 import { parseBlob, selectCover } from 'music-metadata'
+import { wholeDuration } from '@/features/viewer/audio/tags'
 import { parseExifDate } from './exifDate'
 import { thumbFromDrawable } from './image'
 
@@ -77,7 +78,7 @@ export async function audioThumb(file: Blob): Promise<Made | null> {
   try {
     const meta = await parseBlob(file.slice(0, HEAD), { duration: false, skipPostHeaders: true })
     const cover = selectCover(meta.common.picture)
-    const dur = meta.format.duration || undefined
+    const dur = wholeDuration(meta.format, Math.min(file.size, HEAD), file.size)
     if (!cover) return dur ? { blob: new Blob(), w: 0, h: 0, dur } : null
     const pic = new Blob([cover.data as Uint8Array<ArrayBuffer>], { type: cover.format })
     const t = await createImageBitmap(pic).then(
@@ -100,7 +101,7 @@ export async function audioThumb(file: Blob): Promise<Made | null> {
 export async function audioDuration(file: Blob): Promise<number | undefined> {
   try {
     const meta = await parseBlob(file.slice(0, HEAD), { duration: true, skipPostHeaders: true })
-    return meta.format.duration || undefined
+    return wholeDuration(meta.format, Math.min(file.size, HEAD), file.size)
   } catch {
     return undefined
   }

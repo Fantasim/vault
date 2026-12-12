@@ -232,7 +232,7 @@ export function Filmstrip({ files, index, onPick, reach }: { files: LibFile[]; i
 
 function Downloads({ file }: { file: LibFile }) {
   const q = lib.useDownloads(file.id)
-  return <DownloadsSection rows={q.data ?? []} loading={q.isLoading} error={q.isError ? q.error : null} listClassName="max-h-64" />
+  return <DownloadsSection rows={q.data ?? []} loading={q.isLoading} error={q.isError ? q.error : null} />
 }
 
 /** Closes the viewer and opens the file's folder with the file highlighted. */

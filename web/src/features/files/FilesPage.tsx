@@ -311,7 +311,8 @@ export function FilesPage({ folderId }: { folderId: string }) {
     <ScrollArea
       ref={setScroller}
       className={cn(
-        '-mt-2 -mr-3 -ml-2 min-h-0 flex-1 pt-2 pr-3 pl-2 md:-mt-4 md:-mr-6 md:-ml-6 md:pt-4 md:pr-6 md:pl-6',
+        // the scrollbar sits in the middle of the gap to the right column and shows only while the list is pointed at or scrolled
+        'v-scroll--quiet -mt-2 -mr-3 -ml-2 min-h-0 flex-1 pt-2 pr-3 pl-2 md:-mt-4 md:-mr-4 md:-ml-6 md:pt-4 md:pr-4 md:pl-6',
         selecting ? 'pb-28' : 'pb-6',
         selecting ? 'max-md:pb-[calc(var(--dock-clear)+6rem)]' : 'max-md:pb-[calc(var(--dock-clear)+1rem)]',
       )}

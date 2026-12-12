@@ -6,7 +6,7 @@ import { setFetch, type DownloadEntry } from '@/lib/api'
 import { __resetLibraryForTests, useLibraryStore } from '@/features/library/store'
 import type { LibFile } from '@/features/library/types'
 import { DetailsHost } from './DetailsHost'
-import { ago, entryText, howText, monthBuckets, outcome } from './lib'
+import { ago, entryText, howText, outcome } from './lib'
 import { openDetails, useDetails } from './store'
 
 const file: LibFile = {
@@ -79,7 +79,13 @@ describe('Details: the last downloads of a file', () => {
     expect(within(dialog).getByText('Partial, 38 %').isConnected).toBe(true)
     expect(within(dialog).getByText('This device').isConnected).toBe(true)
     expect(within(dialog).getByText('In a folder download').isConnected).toBe(true)
-    expect(within(dialog).getByRole('group', { name: /Downloaded 2 times in the last 6 months/ }).isConnected).toBe(true)
+    // each download is a card in one row, with the address it came from; no chart
+    const strip = within(dialog).getByRole('list', { name: 'Last downloads' })
+    expect(within(strip).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(strip).getAllByText('82.64.12.34')).toHaveLength(2)
+    expect(within(dialog).getByText('2 downloads, newest first').isConnected).toBe(true)
+    expect(within(dialog).getByRole('button', { name: 'Older downloads' })).toBeTruthy()
+    expect(within(dialog).queryByRole('group', { name: /Downloaded/ })).toBeNull()
     // the download from another device has the gold dot, this device's does not
     expect(within(dialog).getAllByRole('img', { name: 'From another device' })).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'About the download list' })).toBeTruthy()
@@ -101,32 +107,15 @@ describe('Details: the last downloads of a file', () => {
     expect(howText('single')).toBe('Single file')
   })
 
-  it('counts the downloads of the last six months, month by month, with their entries', () => {
-    const now = Date.UTC(2026, 11, 11, 12)
-    const rows = [entry({ at: Date.UTC(2026, 11, 9) }), entry({ at: Date.UTC(2026, 11, 2) }), entry({ at: Date.UTC(2026, 6, 20) }), entry({ at: Date.UTC(2026, 0, 3) })]
-    const m = monthBuckets(rows, now)
-    expect(m.buckets.map((b) => b.entries.length)).toEqual([1, 0, 0, 0, 0, 2])
-    expect(m.buckets[5]!.name).toBe('December 2026')
-    expect(m.total).toBe(3)
-    expect(m.axis).toEqual(['Jul', 'Dec'])
-  })
-
-  it('every bar says its month, its count and its entries, and a month with a download from another device is flagged', async () => {
-    mockFetch((c) =>
-      c.url === '/api/files/f1/downloads'
-        ? { body: [entry({ at: Date.now() - 3600_000, this_device: true }), entry({ at: Date.now() - 7200_000, device: 'Firefox on Linux', sent: 38, complete: false })] }
-        : undefined,
-    )
+  it('one download alone is one card, with no arrows', async () => {
+    mockFetch((c) => (c.url === '/api/files/f1/downloads' ? { body: [entry({ this_device: true })] } : undefined))
     renderApp(<DetailsHost />)
     act(() => openDetails(file))
     const dialog = await screen.findByRole('dialog')
-    const bars = await within(dialog).findAllByRole('img', { name: /downloads?(\.|$)|no downloads/ })
-    expect(bars).toHaveLength(6)
-    const last = bars[5]!
-    expect(last.getAttribute('aria-label')).toMatch(/2 downloads\. .*Chrome on Windows, this device, Complete\. .*Firefox on Linux, Partial, 38 %/)
-    expect(bars[4]!.getAttribute('aria-label')).toMatch(/no downloads/)
-    last.focus()
-    expect((await screen.findByText(/Firefox on Linux · Partial, 38 %/)).isConnected).toBe(true)
+    const strip = await within(dialog).findByRole('list', { name: 'Last downloads' })
+    expect(within(strip).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(strip).getByText('82.64.12.34').isConnected).toBe(true)
+    expect(within(dialog).queryByRole('button', { name: 'Older downloads' })).toBeNull()
   })
 
   it('writes an entry as one plain line and the time as "2 h ago"', () => {
