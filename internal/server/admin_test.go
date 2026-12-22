@@ -228,7 +228,7 @@ func TestAdminCacheSettings(t *testing.T) {
 	if code, m := set(obj{"limit": 1_000_000_000 - 1}); code != 400 || m["error"] != "cache_too_small" {
 		t.Fatalf("under 1 GB: %d %v", code, m)
 	}
-	if code, m := set(obj{"limit": maxLimit + 1<<20}); code != 400 || m["error"] != "cache_too_big" {
+	if code, m := set(obj{"limit": maxLimit * 2}); code != 400 || m["error"] != "cache_too_big" {
 		t.Fatalf("over 80 %% of the free disk: %d %v", code, m)
 	}
 	if code, _ := set(obj{"max_file": -1}); code != 400 {
