@@ -139,7 +139,7 @@ export async function renameFile(id: string, name: string, opts: { keepBoth?: bo
  */
 export async function saveTrackTags(id: string, tags: { title?: string; artist?: string; album?: string; duration?: number }): Promise<void> {
   const f = lib().files.get(id)
-  if (!f || f.deletedAt || f.title !== undefined || !f.rev) return
+  if (!f || f.deletedAt || f.title || (f.title === '' && !tags.title) || !f.rev) return
   const add = { title: tags.title ?? '', artist: tags.artist, album: tags.album, dur: f.dur ?? tags.duration }
   try {
     await api.renameFile(id, await encryptMeta(metaKey(), metaOf({ ...f, ...add }, f.name), id), f.rev)
