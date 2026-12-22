@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { Dialog as Modal, IconButton } from '@/components/ui'
 import * as lib from '@/features/viewer/lib'
 import type { LibFile } from '@/features/library/types'
-import { useTrackInfo, useTrackInfoStore } from './info'
+import { trackInfoOf, useTrackInfo, useTrackInfoStore } from './info'
 import { upNext } from './queue'
 import { Controls, Cover, Failed, RepeatButton, Scrubber, ShuffleButton, clock, trackSeconds } from './parts'
 import { usePlayer } from './store'
@@ -23,10 +23,10 @@ export function UpNextSheet({ open, onOpenChange }: { open: boolean; onOpenChang
             {coming.map((id, n) => {
               const f = library.files.get(id)
               if (!f) return null
-              const i = infos[id]
+              const i = trackInfoOf(f, infos[id])
               return (
                 <li key={`${id}-${n}`} className="grid h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-chip px-3">
-                  <span className="t-label min-w-0 truncate">{i?.title ?? f.name}</span>
+                  <span className="t-label min-w-0 truncate">{i.title}</span>
                   <span className="v-row-meta">{clock(trackSeconds(f, i))}</span>
                 </li>
               )

@@ -39,6 +39,15 @@ export async function readMediaInfo(file: Blob, name: string): Promise<{ w?: num
   }
 }
 
+/** Title, artist, album and length of a song being added, from its tags. Same "never throws". */
+export async function readSongTags(file: Blob): Promise<{ title?: string; artist?: string; album?: string; duration?: number }> {
+  try {
+    return await (await import('../viewer/audio/tags')).readFileTags(file)
+  } catch {
+    return {}
+  }
+}
+
 /** Date taken from a picture's own details, reading only its first bytes. */
 export async function readTaken(file: Blob): Promise<number | undefined> {
   try {

@@ -333,15 +333,20 @@ func (s *Store) RenameFolder(ctx context.Context, userID int64, id, name string)
 	})
 }
 
-// RenameFile replaces a ready, live file's locked meta (its name lives there).
-func (s *Store) RenameFile(ctx context.Context, userID int64, id, meta string) error {
+// RenameFile replaces a ready, live file's locked meta (its name lives there). With ifRev (not 0) it does so only when
+// the row still has that rev, else ErrChanged.
+func (s *Store) RenameFile(ctx context.Context, userID int64, id, meta string, ifRev int64) error {
 	return s.WithTx(ctx, func(tx *sql.Tx) error {
-		var n int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM files WHERE id = ? AND user_id = ? AND state = 'ready' AND deleted_at IS NULL`, id, userID).Scan(&n); err != nil {
+		var cur int64
+		err := tx.QueryRowContext(ctx, `SELECT rev FROM files WHERE id = ? AND user_id = ? AND state = 'ready' AND deleted_at IS NULL`, id, userID).Scan(&cur)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
 			return fmt.Errorf("check file: %w", err)
 		}
-		if n == 0 {
-			return ErrNotFound
+		if ifRev != 0 && cur != ifRev {
+			return ErrChanged
 		}
 		rev, err := BumpRev(ctx, tx, userID)
 		if err != nil {

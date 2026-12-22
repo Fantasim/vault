@@ -294,6 +294,18 @@ func TestRenameFile(t *testing.T) {
 	if files[0]["meta"] != newMeta {
 		t.Fatal("meta not updated")
 	}
+	// With the rev it was read at: refused once the row has moved on, so a background save never undoes a rename.
+	rev := int64(files[0]["rev"].(float64))
+	newer := rnd(120)
+	if code, b := m.do("PATCH", "/api/files/"+f.id, obj{"meta": newer, "rev": rev}); code != 204 {
+		t.Fatalf("rename at its rev: %d %s", code, b)
+	}
+	if code, _ := m.do("PATCH", "/api/files/"+f.id, obj{"meta": newMeta, "rev": rev}); code != 409 {
+		t.Fatalf("rename at an old rev: %d", code)
+	}
+	if _, _, files, _, _ = m.index(0); files[0]["meta"] != newer {
+		t.Fatal("a refused save changed the meta")
+	}
 	if code, _ := m.do("PATCH", "/api/files/"+f.id, obj{"meta": "***"}); code != 400 {
 		t.Fatalf("bad meta: %d", code)
 	}

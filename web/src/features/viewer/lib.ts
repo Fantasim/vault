@@ -2,7 +2,7 @@
 // (see src/features/library/types.ts); tests mock this file.
 export { useLibrary, useFolderPath, usePhotos, useMusicFolders } from '@/features/library/hooks'
 export { openStream, loadThumbUrl, getFileKey, downloadFile, downloadMany, backfillThumb } from '@/features/library/access'
-export { trashItems, restoreItems } from '@/features/library/ops'
+export { trashItems, restoreItems, saveTrackTags } from '@/features/library/ops'
 export { useDownloads } from '@/lib/api'
 
 import type { LibFile } from '@/features/library/types'
