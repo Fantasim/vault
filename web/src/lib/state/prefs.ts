@@ -8,6 +8,7 @@ export type Appearance = 'device' | 'dark' | 'light'
 
 const KEY = 'vault.smallerPref'
 const APPEARANCE_KEY = 'vault.appearance'
+const LESS_DATA_KEY = 'vault.lessData'
 
 export function readSmallerPref(): SmallerPref {
   try {
@@ -27,12 +28,24 @@ export function readAppearance(): Appearance {
   }
 }
 
+/** "Use less data" as chosen on this device; null = never chosen (then it is on for phones: features/light). */
+export function readLessData(): boolean | null {
+  try {
+    const v = localStorage.getItem(LESS_DATA_KEY)
+    return v === 'on' ? true : v === 'off' ? false : null
+  } catch {
+    return null
+  }
+}
+
 interface PrefsState {
   smaller: SmallerPref
   setSmaller: (p: SmallerPref) => void
   /** Applied to <html data-theme> by initAppearance (lib/state/appearance.ts). */
   appearance: Appearance
   setAppearance: (a: Appearance) => void
+  lessData: boolean | null
+  setLessData: (on: boolean) => void
 }
 
 export const usePrefs = create<PrefsState>((set) => ({
@@ -53,5 +66,14 @@ export const usePrefs = create<PrefsState>((set) => ({
       // not remembered in a private window
     }
     set({ appearance })
+  },
+  lessData: readLessData(),
+  setLessData: (lessData) => {
+    try {
+      localStorage.setItem(LESS_DATA_KEY, lessData ? 'on' : 'off')
+    } catch {
+      // not remembered in a private window
+    }
+    set({ lessData })
   },
 }))

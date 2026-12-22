@@ -2,6 +2,7 @@ import { Dialog } from '@base-ui/react/dialog'
 import { ChevronDown, ListMusic } from 'lucide-react'
 import { useMemo } from 'react'
 import { Dialog as Modal, IconButton } from '@/components/ui'
+import { LessDataButton } from '@/features/light/LessDataButton'
 import * as lib from '@/features/viewer/lib'
 import type { LibFile } from '@/features/library/types'
 import { trackInfoOf, useTrackInfo, useTrackInfoStore } from './info'
@@ -83,6 +84,7 @@ export function NowPlayingScreen({ file, onUpNext }: { file: LibFile; onUpNext: 
       <div className="v-float flex h-[76px] shrink-0 items-center gap-1 rounded-panel px-2">
         <ShuffleButton phone />
         <RepeatButton phone />
+        <LessDataButton phone file={file} />
         <button type="button" className="v-act" onClick={onUpNext}>
           <ListMusic size={22} aria-hidden="true" />
           Up next

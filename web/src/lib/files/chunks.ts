@@ -1,5 +1,5 @@
 import { CS, MAX_FILE, chunkCount, ctChunkLen, sizeCt } from '../crypto/constants'
-import { encryptChunkParts } from '../crypto/format'
+import { encryptChunkParts, encryptLightChunkParts } from '../crypto/format'
 import { concat, type Bytes } from '../crypto/random'
 import { readSlice } from '../crypto/fingerprint'
 
@@ -35,6 +35,8 @@ export type LockOptions = {
   signal?: AbortSignal
   /** Chunk indexes the server already has (a resumed upload): they are not read or locked again. */
   skip?: ReadonlySet<number>
+  /** These are the pieces of the file's light copy with this id (PROTOCOL 4.7), not of the file itself. */
+  light?: string
 }
 
 /**
@@ -53,7 +55,9 @@ export async function* encryptedChunks(
     opts.signal?.throwIfAborted()
     if (opts.skip?.has(i)) continue
     const plain = await readSlice(file, i * CS, Math.min((i + 1) * CS, file.size))
-    const { iv, ct } = await encryptChunkParts(fileKey, plain, fileId, i, n)
+    const { iv, ct } = opts.light
+      ? await encryptLightChunkParts(fileKey, plain, fileId, opts.light, i, n)
+      : await encryptChunkParts(fileKey, plain, fileId, i, n)
     opts.signal?.throwIfAborted()
     yield { i, n, iv, ct, length: iv.length + ct.length }
   }

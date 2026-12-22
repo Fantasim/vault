@@ -2,6 +2,7 @@ import { Dialog } from '@base-ui/react/dialog'
 import { ListMusic, Pause, Play, SkipForward } from 'lucide-react'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { HoverTip, IconButton } from '@/components/ui'
+import { LessDataButton } from '@/features/light/LessDataButton'
 import * as lib from '@/features/viewer/lib'
 import { startPlayerEngine } from './engine'
 import { useTrackInfo } from './info'
@@ -62,6 +63,7 @@ export default function MusicDock() {
         <div className="flex flex-none items-center gap-1">
           <ShuffleButton />
           <RepeatButton />
+          <LessDataButton file={file} />
           <IconButton variant="quiet" aria-label="Up next" tipSide="top" onClick={() => setQueueOpen(true)}>
             <ListMusic size={24} aria-hidden="true" />
           </IconButton>

@@ -65,6 +65,26 @@ export async function probeVideo(file: File): Promise<VideoProbe | null> {
 
 const SCRATCH_PREFIX = 'vault-smaller-'
 
+export interface Scratch {
+  handle: FileSystemFileHandle
+  /** Deletes the file (it is also cleaned up by a later page when this tab is closed first) */
+  remove(): Promise<void>
+}
+
+/** A new file in the browser's private space for a long video, or null where there is none. */
+export async function newScratch(): Promise<Scratch | null> {
+  const dir = await scratchDir()
+  if (!dir) return null
+  try {
+    const name = `${SCRATCH_PREFIX}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.mp4`
+    holdScratch(name)
+    const handle = await dir.getFileHandle(name, { create: true })
+    return { handle, remove: () => dir.removeEntry(name).catch(() => undefined) }
+  } catch {
+    return null
+  }
+}
+
 async function scratchDir(): Promise<FileSystemDirectoryHandle | null> {
   try {
     return (await navigator.storage?.getDirectory?.()) ?? null
@@ -153,19 +173,15 @@ export async function convertVideo(src: File, o: ConvertOptions): Promise<Conver
   const mb: Mediabunny = await import('mediabunny')
   const input = new mb.Input({ formats: mb.ALL_FORMATS, source: new mb.BlobSource(src) })
 
-  let disk: { handle: FileSystemFileHandle; dir: FileSystemDirectoryHandle; name: string } | null = null
+  let disk = o.preferDisk ? await newScratch() : null
   let target: InstanceType<Mediabunny['BufferTarget']> | InstanceType<Mediabunny['StreamTarget']>
-  const dir = o.preferDisk ? await scratchDir() : null
-  if (dir) {
+  if (disk) {
     try {
-      const name = `${SCRATCH_PREFIX}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.mp4`
-      holdScratch(name)
-      const handle = await dir.getFileHandle(name, { create: true })
-      const writable = await handle.createWritable()
+      const writable = await disk.handle.createWritable()
       target = new mb.StreamTarget(writable as unknown as WritableStream<import('mediabunny').StreamTargetChunk>, { chunked: true })
-      disk = { handle, dir, name }
     } catch {
       target = new mb.BufferTarget()
+      disk = null
     }
   } else target = new mb.BufferTarget()
   const output = new mb.Output({ format: new mb.Mp4OutputFormat(), target })
@@ -200,10 +216,10 @@ export async function convertVideo(src: File, o: ConvertOptions): Promise<Conver
     return { file, wallSeconds: (performance.now() - started) / 1000 }
   } catch (err) {
     if (o.signal?.aborted || (err as Error)?.name === 'ConversionCanceledError') {
-      if (disk) await disk.dir.removeEntry(disk.name).catch(() => undefined)
+      await disk?.remove()
       throw new AbortedError()
     }
-    if (disk) await disk.dir.removeEntry(disk.name).catch(() => undefined)
+    await disk?.remove()
     throw err
   } finally {
     o.signal?.removeEventListener('abort', onAbort)

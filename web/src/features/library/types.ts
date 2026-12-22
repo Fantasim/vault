@@ -32,6 +32,7 @@ export interface LibFile {
   artist?: string
   album?: string
   thumb: boolean // server holds a thumbnail
+  light?: { id: string; size: number } // its light copy (features/light): id and plain bytes
   keyWrap: string // key_wrap as stored; unwrap with getFileKey()
   rev?: number // the server's change counter of this row (a shared folder resends a file's row when it moved on)
   deletedAt?: number

@@ -40,10 +40,59 @@ export function readAudioHead(url: string, size: number, signal?: AbortSignal): 
   return readRange(url, 0, Math.min(size, HEAD) - 1, signal)
 }
 
-/** Title, artist, album and cover from the start of a file of `size` bytes. Never throws; no readable tags gives {}. */
-export async function parseAudioTags(bytes: Uint8Array, size: number): Promise<AudioTags> {
+/** Reads bytes [from, to) of the song. */
+type ReadPart = (from: number, to: number) => Promise<Uint8Array>
+
+/** The details of an MP4 can be this long: more than that is not tags and a cover. */
+const MOOV_MAX = 8 * 1024 * 1024
+
+/**
+ * An M4A is a row of boxes: the details ("moov") and the sound ("mdat"), in either order. The reader refuses a file whose
+ * last box is cut, so it is given the boxes that are whole, and the details are fetched when they come after the sound.
+ * Anything that is not an MP4 comes back as it is.
+ */
+export async function wholeBoxes(bytes: Uint8Array, size: number, read?: ReadPart): Promise<Uint8Array> {
+  const typeAt = (b: Uint8Array, at: number) => String.fromCharCode(...b.subarray(at + 4, at + 8))
+  if (bytes.byteLength >= size || bytes.byteLength < 16 || typeAt(bytes, 0) !== 'ftyp') return bytes
+  const kept: Uint8Array[] = []
+  let at = 0
+  for (let n = 0; n < 64 && at + 8 <= size; n++) {
+    let head = bytes.subarray(at, at + 16)
+    if (head.byteLength < 16) {
+      if (!read) break
+      head = await read(at, Math.min(size, at + 16))
+      if (head.byteLength < 8) break
+    }
+    const v = new DataView(head.buffer, head.byteOffset, head.byteLength)
+    let len = v.getUint32(0)
+    if (len === 1 && head.byteLength >= 16) len = Number(v.getBigUint64(8))
+    if (len === 0) len = size - at
+    if (len < 8) break
+    const type = typeAt(head, 0)
+    const end = at + len
+    if (type === 'ftyp' || type === 'moov') {
+      if (end <= bytes.byteLength) kept.push(bytes.subarray(at, end))
+      else if (read && len <= MOOV_MAX && end <= size) kept.push(await read(at, end))
+      if (type === 'moov') break
+    }
+    at = end
+  }
+  const out = new Uint8Array(kept.reduce((n, k) => n + k.byteLength, 0))
+  let to = 0
+  for (const k of kept) {
+    out.set(k, to)
+    to += k.byteLength
+  }
+  return out
+}
+
+/**
+ * Title, artist, album and cover from the start of a file of `size` bytes (`read` fetches more of it, for an M4A whose
+ * details are at its end). Never throws; no readable tags gives {}.
+ */
+export async function parseAudioTags(bytes: Uint8Array, size: number, read?: ReadPart): Promise<AudioTags> {
   try {
-    const meta = await parseBuffer(bytes, undefined, { duration: false, skipPostHeaders: true })
+    const meta = await parseBuffer(await wholeBoxes(bytes, size, read), undefined, { duration: false, skipPostHeaders: true })
     const cover = selectCover(meta.common.picture)
     return {
       title: meta.common.title || undefined,
@@ -62,7 +111,7 @@ export async function parseAudioTags(bytes: Uint8Array, size: number): Promise<A
 /** The tags of an opened file: one ranged read, not the whole file. Never throws. */
 export async function readAudioTags(url: string, size: number, signal?: AbortSignal): Promise<AudioTags> {
   try {
-    return await parseAudioTags(await readAudioHead(url, size, signal), size)
+    return await parseAudioTags(await readAudioHead(url, size, signal), size, (from, to) => readRange(url, from, to - 1, signal))
   } catch {
     return {}
   }
@@ -71,7 +120,8 @@ export async function readAudioTags(url: string, size: number, signal?: AbortSig
 /** The tags of a song that is on this device (being added). Never throws. */
 export async function readFileTags(file: Blob): Promise<AudioTags> {
   try {
-    return await parseAudioTags(new Uint8Array(await file.slice(0, HEAD).arrayBuffer()), file.size)
+    const read: ReadPart = async (from, to) => new Uint8Array(await file.slice(from, to).arrayBuffer())
+    return await parseAudioTags(await read(0, HEAD), file.size, read)
   } catch {
     return {}
   }

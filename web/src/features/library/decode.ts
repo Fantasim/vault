@@ -30,6 +30,7 @@ export async function decodeFile(metaKey: CryptoKey, row: FileRow): Promise<LibF
       artist: m.artist,
       album: m.album,
       thumb: row.thumb,
+      light: row.light,
       keyWrap: row.key_wrap,
       rev: row.rev,
       deletedAt: row.deleted_at,

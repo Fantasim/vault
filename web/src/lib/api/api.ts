@@ -100,6 +100,12 @@ export const api = {
   uploads: () => get<UploadRow[]>('/api/uploads'),
   cancelUpload: (uploadId: string) => del(`/api/uploads/${enc(uploadId)}`),
 
+  // 6.8 Light copies (read by the service worker only)
+  startLight: (fileId: string, body: { id: string; size: number; chunks: number }) => post(`/api/files/${enc(fileId)}/light`, body),
+  putLightChunk: (fileId: string, lightId: string, i: number, bytes: Blob, opts: PutRawOptions = {}) =>
+    putRaw(`/api/files/${enc(fileId)}/light/${enc(lightId)}/chunks/${i}`, bytes, opts),
+  finishLight: (fileId: string, lightId: string) => post<FileRow>(`/api/files/${enc(fileId)}/light/${enc(lightId)}/finish`),
+
   // 6.6 Sharing by link (the member's side; the visitor's page has its own calls, without a session: features/share-visit)
   createShare: (body: CreateShareBody) => post<Share>('/api/shares', body),
   shares: () => get<Share[]>('/api/shares'),

@@ -1,12 +1,15 @@
 import * as lib from '@/features/viewer/lib'
 import type { LibFile } from '@/features/library/types'
+import { lightFailed, lessData, playsLight } from '@/features/light/play'
+import { usePrefs } from '@/lib/state'
 import { probeProblem } from '@/features/viewer/errors'
 import { ensureTrackInfo, trackInfoOf, useTrackInfoStore } from './info'
 import { setMediaSession, setPlaybackState, clearMediaSession } from './mediaSession'
 import { currentId, step } from './queue'
 import { resolver, usePlayer, selectCurrentId } from './store'
 
-type Opened = { id: string; url: string; forget(): void }
+/** `light`: its light copy is what plays (features/light) */
+type Opened = { id: string; url: string; light: boolean; forget(): void }
 
 /** Seconds before the end at which the next track's first piece is fetched: a skipped or stopped list then costs nothing. */
 export const WARM_BEFORE_END = 30
@@ -34,8 +37,9 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
   const set = usePlayer.getState()._set
 
   async function open(file: LibFile): Promise<Opened> {
-    const s = await lib.openStream(file)
-    return { id: file.id, url: s.url, forget: s.forget }
+    const light = playsLight(file)
+    const s = await lib.openStream(file, { light })
+    return { id: file.id, url: s.url, light, forget: s.forget }
   }
 
   async function warm(o: Opened) {
@@ -71,7 +75,8 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
     }
   }
 
-  async function loadCurrent() {
+  /** `at`: where to go on from, when the same track is opened again (its other copy). */
+  async function loadCurrent(at = 0) {
     const st = usePlayer.getState()
     const id = selectCurrentId(st)
     const my = ++gen
@@ -110,8 +115,9 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
     if (current && current.id !== opened.id) current.forget()
     current = opened
     audio.src = opened.url
+    if (at > 0) audio.addEventListener('loadedmetadata', () => (audio.currentTime = Math.min(at, audio.duration || at)), { once: true })
     audio.volume = usePlayer.getState().volume
-    ensureTrackInfo(file, opened.url)
+    ensureTrackInfo(file, { url: opened.url, size: opened.light && file.light ? file.light.size : file.size })
     set({ loading: false, failed: false })
     if (usePlayer.getState().playing) {
       try {
@@ -146,6 +152,16 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
     )
   }
 
+  /** The same track from its other copy, from where it is. */
+  function reopen() {
+    const at = audio.currentTime
+    next?.forget()
+    next = null
+    current?.forget()
+    current = null
+    void loadCurrent(at)
+  }
+
   const onTime = () => {
     set({ position: audio.currentTime, duration: Number.isFinite(audio.duration) ? audio.duration : 0 })
     if (audio.duration - audio.currentTime < WARM_BEFORE_END) void preloadNext()
@@ -172,6 +188,12 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
     const id = selectCurrentId(usePlayer.getState())
     const file = id ? getFile(id) : undefined
     if (!file || !current) return
+    if (current.light) {
+      // A light copy that does not play must not cost the song: the original takes over where it stopped.
+      lightFailed(file)
+      reopen()
+      return
+    }
     void probeProblem(current.url).then(() => {
       if (current && selectCurrentId(usePlayer.getState()) === file.id) fail(file)
     })
@@ -201,6 +223,20 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
     }
   })
 
+  // "Use less data" switched while something is open: go on from the other copy.
+  let less = lessData()
+  const unsubPrefs = usePrefs.subscribe(() => {
+    if (less === lessData()) return
+    less = !less
+    const file = current ? getFile(current.id) : undefined
+    if (current && file && playsLight(file) !== current.light) reopen()
+    else {
+      next?.forget()
+      next = null
+      warmed = ''
+    }
+  })
+
   // The player starts when the first track is asked for: pick that request up.
   if (usePlayer.getState().loading) void loadCurrent()
 
@@ -215,6 +251,7 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
 
   return () => {
     unsub()
+    unsubPrefs()
     unsubInfo()
     audio.removeEventListener('timeupdate', onTime)
     audio.removeEventListener('loadedmetadata', onTime)

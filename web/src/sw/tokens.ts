@@ -8,6 +8,8 @@ export type StreamInfo = {
   chunks: number
   type: string
   name: string
+  /** The light copy with this id is read instead of the file (PROTOCOL 4.7): size, chunks and type are then its own. */
+  light?: string
   /** A file of a shared link (PROTOCOL 4.6, 7): read through /api/s/<id>/... with the grant, without cookies. */
   share?: { id: string; grant: string }
 }

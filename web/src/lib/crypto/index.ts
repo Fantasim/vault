@@ -47,6 +47,8 @@ export {
   encryptChunk,
   encryptChunkParts,
   decryptChunk,
+  encryptLightChunkParts,
+  decryptLightChunk,
   encryptThumb,
   decryptThumb,
   pad64,

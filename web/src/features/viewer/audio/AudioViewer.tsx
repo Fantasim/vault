@@ -1,8 +1,9 @@
 import { Container } from '@videojs/react'
 import { Audio, AudioPlayer } from '@videojs/react/audio'
 import { Download, Music } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import type { LibFile } from '@/features/library/types'
+import { lightFailed, playsLight, useLessData } from '@/features/light/play'
 import { Button } from '@/components/ui'
 import { DocHead, DocMessage, Opening, ProblemScreen } from '../Screens'
 import { probeProblem, type OpenProblem } from '../errors'
@@ -14,7 +15,11 @@ import { readAudioTags, titleFromName, type AudioTags } from './tags'
 /** One music file opened from a folder: cover and tags from the file itself, the player below. */
 export function AudioViewer({ file, onDownload }: { file: LibFile; onDownload: () => void }) {
   const word = useSaveWord()
-  const stream = useFileStream(file)
+  const [less] = useLessData()
+  const [, retryOriginal] = useReducer((n: number) => n + 1, 0)
+  const light = playsLight(file, less)
+  const stream = useFileStream(file, light)
+  const size = light && file.light ? file.light.size : file.size
   const [tags, setTags] = useState<AudioTags>({})
   const [cover, setCover] = useState<string>()
   const [fault, setFault] = useState<OpenProblem | 'codec' | null>(null)
@@ -23,9 +28,9 @@ export function AudioViewer({ file, onDownload }: { file: LibFile; onDownload: (
   useEffect(() => {
     if (!url) return
     const ctl = new AbortController()
-    void readAudioTags(url, file.size, ctl.signal).then((t) => !ctl.signal.aborted && setTags(t))
+    void readAudioTags(url, size, ctl.signal).then((t) => !ctl.signal.aborted && setTags(t))
     return () => ctl.abort()
-  }, [url, file.size])
+  }, [url, size])
 
   useEffect(() => {
     if (!tags.cover) return setCover(undefined)
@@ -78,7 +83,10 @@ export function AudioViewer({ file, onDownload }: { file: LibFile; onDownload: (
                   src={url}
                   preload="metadata"
                   aria-label={title}
-                  onError={() => void probeProblem(url).then((p) => setFault(p === 'other' ? 'codec' : p))}
+                  onError={() => {
+                    if (light) return lightFailed(file), retryOriginal()
+                    void probeProblem(url).then((p) => setFault(p === 'other' ? 'codec' : p))
+                  }}
                 />
                 <VideoControls speed={false} fullscreen={false} />
                 <AudioKeys />

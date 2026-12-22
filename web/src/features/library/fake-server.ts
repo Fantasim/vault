@@ -38,6 +38,8 @@ export interface FakeServer {
   uploads: Map<string, Upload>
   chunks: Map<string, Uint8Array>
   thumbs: Map<string, Uint8Array>
+  /** Light copies: by file id (6.8) */
+  lights: Map<string, { id: string; size: number; chunks: number; ready: boolean; have: Map<number, Uint8Array> }>
   downloads: Map<string, DownloadEntry[]>
   rev: number
   quota: number | null
@@ -69,6 +71,7 @@ export function createFakeServer(opts: FakeServerOptions = {}): FakeServer {
     uploads: new Map(),
     chunks: new Map(),
     thumbs: new Map(),
+    lights: new Map(),
     downloads: new Map(),
     rev: 1,
     quota: opts.quota === undefined ? 500 * 1e9 : opts.quota,
@@ -281,6 +284,38 @@ export function createFakeServer(opts: FakeServerOptions = {}): FakeServer {
         s.downloads.set(id, list)
       }
       return new Response(bytes.slice().buffer as ArrayBuffer, { status: 200 })
+    }
+    if ((m = p.match(/^\/api\/files\/([^/]+)\/light$/)) && method === 'POST') {
+      const f = s.files.get(m[1]!)
+      const b = await j()
+      if (s.disabled) return err(403, 'account_disabled')
+      if (!f || f.deleted_at) return err(404, 'not_found')
+      if (b.size > (f.size - 28 * f.chunks) * 0.75 || (f.kind !== 'music' && f.kind !== 'video')) return err(400, 'no_light')
+      const old = s.lights.get(f.id)
+      if (old) return err(409, old.ready ? 'exists' : 'busy')
+      if (s.serviceFull) return err(507, 'service_full')
+      s.lights.set(f.id, { id: b.id, size: b.size, chunks: b.chunks, ready: false, have: new Map() })
+      return json({ id: b.id }, 201)
+    }
+    if ((m = p.match(/^\/api\/files\/([^/]+)\/light\/([^/]+)\/(finish|chunks\/(\d+))$/))) {
+      const f = s.files.get(m[1]!)
+      const l = s.lights.get(m[1]!)
+      if (!f || !l || l.id !== m[2]) return err(404, 'not_found')
+      const i = Number(m[4])
+      if (method === 'GET') return l.ready && l.have.has(i) ? new Response(l.have.get(i)!.slice().buffer as ArrayBuffer) : err(404, 'not_found')
+      if (method === 'PUT') {
+        const bytes = new Uint8Array(await new Response(body as BodyInit).arrayBuffer())
+        if (l.ready) return err(404, 'not_found')
+        if (i >= l.chunks || bytes.length !== ctChunkLen(i, l.size)) return err(400, 'bad_chunk')
+        l.have.set(i, bytes)
+        return json(null, 204)
+      }
+      if (l.have.size !== l.chunks) return err(409, 'incomplete')
+      l.ready = true
+      const row = { ...f, light: { id: l.id, size: l.size }, rev: bump() }
+      s.files.set(f.id, row)
+      const { fp: _fp, src_fp: _src, ...pub } = row
+      return json(pub)
     }
     if ((m = p.match(/^\/api\/files\/([^/]+)\/thumb$/))) {
       const id = m[1]!

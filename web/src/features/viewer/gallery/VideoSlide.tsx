@@ -2,14 +2,17 @@ import '@videojs/react/video/skin.css'
 import { BufferingIndicator, Container } from '@videojs/react'
 import { Video, VideoPlayer, usePlayer } from '@videojs/react/video'
 import { WifiOff } from 'lucide-react'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useReducer, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Spinner } from '@/components/ui'
 import type { LibFile } from '@/features/library/types'
+import { LessDataButton } from '@/features/light/LessDataButton'
+import { lightFailed, playsLight, useLessData } from '@/features/light/play'
 import * as lib from '../lib'
 import { CannotPlay, OpeningRing, ProblemScreen } from '../Screens'
 import { probeProblem, type OpenProblem } from '../errors'
 import { useFileStream } from '../useFileStream'
+import { useVisitor } from '../mode'
 import { useThumb } from '../useThumb'
 import { useIsPhone } from '@/lib/viewport'
 import { BigPlay, ControlsSlot, VideoControls, VideoKeys } from './VideoControls'
@@ -68,7 +71,14 @@ export function VideoSlide({
   active: boolean
   onDownload: () => void
 }) {
-  const stream = useFileStream(active ? file : undefined)
+  const visitor = useVisitor()
+  const [less] = useLessData()
+  const [, retryOriginal] = useReducer((n: number) => n + 1, 0)
+  const light = playsLight(file, less)
+  const stream = useFileStream(active ? file : undefined, light)
+  // Switching between the video and its light copy goes on from the same moment.
+  const at = useRef({ id: file.id, time: 0, playing: false })
+  if (at.current.id !== file.id || !active) at.current = { id: file.id, time: 0, playing: false }
   const poster = useThumb(file)
   const [fault, setFault] = useState<'codec' | OpenProblem | null>(null)
   const [natural, setNatural] = useState<number>()
@@ -130,8 +140,25 @@ export function VideoSlide({
               onLoadedMetadata={(e) => {
                 const v = e.currentTarget
                 if (v.videoWidth && v.videoHeight) setNatural(v.videoWidth / v.videoHeight)
+                const { time, playing } = at.current
+                if (time > 0) v.currentTime = Math.min(time, v.duration || time)
+                if (playing) void v.play().catch(() => undefined)
+              }}
+              onTimeUpdate={(e) => {
+                if (e.currentTarget.readyState === 0) return // the other copy is being opened: its clock says 0
+                at.current.time = e.currentTarget.currentTime
+                at.current.playing = !e.currentTarget.paused
+              }}
+              onPause={(e) => {
+                if (e.currentTarget.readyState > 0) at.current.playing = false
               }}
               onError={() => {
+                if (light) {
+                  // A light copy that does not play: the original takes over.
+                  lightFailed(file)
+                  retryOriginal()
+                  return
+                }
                 // The element only says "failed": ask the file reader why (a damaged piece, no connection) or
                 // conclude this browser cannot play this encoding.
                 void probeProblem(url).then((p) => setFault(p === 'other' ? 'codec' : p))
@@ -153,12 +180,12 @@ export function VideoSlide({
           />
           <NoConnection />
           <div className="vw-fsbar v-viewerbar v-float">
-            <VideoControls compact />
+            <VideoControls compact extra={visitor ? null : <LessDataButton file={file} small />} />
           </div>
           <VideoKeys />
         </Container>
       </div>
-      {slot ? createPortal(<VideoControls compact={phone} />, slot) : null}
+      {slot ? createPortal(<VideoControls compact={phone} extra={visitor ? null : <LessDataButton file={file} small={phone} />} />, slot) : null}
     </VideoPlayer>
   )
 }

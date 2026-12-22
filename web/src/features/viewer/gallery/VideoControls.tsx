@@ -2,7 +2,7 @@ import { Menu } from '@base-ui/react/menu'
 import { FullscreenButton, Gesture, Hotkey, MuteButton, PlayButton, StatusAnnouncer, Time, TimeSlider, VolumePopover, VolumeSlider } from '@videojs/react'
 import { usePlayer } from '@videojs/react/video'
 import { Check, Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
-import { createContext, useContext, type ReactElement } from 'react'
+import { createContext, useContext, type ReactElement, type ReactNode } from 'react'
 import { useController } from 'yet-another-react-lightbox'
 import { PortalContainer, Tip } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
@@ -91,9 +91,9 @@ function Speed() {
 
 /**
  * Play, time, slider, time, volume, speed, full screen: the video bar of the boards. `compact` (a phone, or full
- * screen) keeps play, the two times, the slider and full screen. Music uses it without speed and full screen.
+ * screen) keeps play, the two times, the slider, `extra` (the less data button) and full screen. Music uses it without speed and full screen.
  */
-export function VideoControls({ compact = false, speed = true, fullscreen = true }: { compact?: boolean; speed?: boolean; fullscreen?: boolean }) {
+export function VideoControls({ compact = false, speed = true, fullscreen = true, extra }: { compact?: boolean; speed?: boolean; fullscreen?: boolean; extra?: ReactNode }) {
   const size = compact ? 'v-iconbtn--sm' : ''
   return (
     <>
@@ -112,6 +112,7 @@ export function VideoControls({ compact = false, speed = true, fullscreen = true
       <Time.Value type="duration" className="v-time" />
       {compact ? null : <Volume compact={compact} />}
       {compact || !speed ? null : <Speed />}
+      {extra}
       {fullscreen ? (
         <FullscreenButton
           className={cn(BTN, size)}

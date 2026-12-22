@@ -163,6 +163,19 @@ export function decryptChunk(fileKey: CryptoKey, sealed: Uint8Array, fileId: str
   return open(fileKey, sealed, aad('chunk', fileId, i, n))
 }
 
+/**
+ * A piece of a light copy (PROTOCOL 4.7): same file key, but bound to the light copy's own id, so it can never pass for a
+ * piece of the original or of another attempt.
+ */
+export async function encryptLightChunkParts(fileKey: CryptoKey, plain: Uint8Array, fileId: string, lightId: string, i: number, n: number): Promise<SealedParts> {
+  if (plain.length > CS) throw new RangeError('a chunk holds at most 4 MiB')
+  return sealParts(fileKey, plain, aad('light', fileId, lightId, i, n))
+}
+
+export function decryptLightChunk(fileKey: CryptoKey, sealed: Uint8Array, fileId: string, lightId: string, i: number, n: number): Promise<Bytes> {
+  return open(fileKey, sealed, aad('light', fileId, lightId, i, n))
+}
+
 export function encryptThumb(fileKey: CryptoKey, image: Uint8Array, fileId: string): Promise<Bytes> {
   return seal(fileKey, image, aad('thumb', fileId))
 }

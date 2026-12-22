@@ -90,15 +90,16 @@ func (s *Store) StartUpload(ctx context.Context, userID int64, quota *int64, max
 			}
 		}
 		sizeCT := SizeCT(in.SizePlain, in.Chunks)
-		var used, total int64
+		var used int64
 		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(SUM(size_ct), 0) FROM files WHERE user_id = ?`, userID).Scan(&used); err != nil {
 			return fmt.Errorf("read usage: %w", err)
 		}
 		if quota != nil && used+sizeCT > *quota {
 			return ErrQuotaFull
 		}
-		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(SUM(size_ct), 0) FROM files`).Scan(&total); err != nil {
-			return fmt.Errorf("read total: %w", err)
+		total, err := totalStored(ctx, tx)
+		if err != nil {
+			return err
 		}
 		if maxTotal > 0 && total+sizeCT > maxTotal {
 			return ErrServiceFull
@@ -553,7 +554,7 @@ type ServiceFigures struct {
 	Members int64
 	Paused  int64
 	Files   int64 // ready files not in the bin
-	Stored  int64 // every stored byte
+	Stored  int64 // every stored byte, light copies included
 }
 
 // Service returns the totals.
@@ -562,8 +563,10 @@ func (s *Store) Service(ctx context.Context) (ServiceFigures, error) {
 	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(CASE WHEN disabled_at IS NOT NULL THEN 1 ELSE 0 END),0) FROM users`).Scan(&f.Members, &f.Paused); err != nil {
 		return f, fmt.Errorf("count members: %w", err)
 	}
-	if err := s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(size_ct),0), COALESCE(SUM(CASE WHEN state = 'ready' AND deleted_at IS NULL THEN 1 ELSE 0 END),0) FROM files`).Scan(&f.Stored, &f.Files); err != nil {
-		return f, fmt.Errorf("sum stored: %w", err)
+	if err := s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(CASE WHEN state = 'ready' AND deleted_at IS NULL THEN 1 ELSE 0 END),0) FROM files`).Scan(&f.Files); err != nil {
+		return f, fmt.Errorf("count files: %w", err)
 	}
-	return f, nil
+	var err error
+	f.Stored, err = totalStored(ctx, s.db)
+	return f, err
 }

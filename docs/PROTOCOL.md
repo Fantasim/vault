@@ -227,6 +227,26 @@ there is one) can read what it shares, and can pass it on. Stopping a share stop
 take back what was already saved. A share with no end date lasts until it is stopped. Reads through a share use the
 server's bandwidth and are counted in the file's download history (6.4, `how = "link"`).
 
+### 4.7 Light copies
+
+A piece opens only as a whole (4 MiB), and a song or a video weighs what it weighs, so playing on a phone's data costs the
+whole file. A **light copy** is a second, much smaller version of a song or a video, made by one of the member's own
+browsers (the server cannot: it cannot open the file) and locked like the original. The player uses it when "Use less data"
+is on; everything else (saving, sharing, zips) always uses the original.
+
+- Music: MP4 with AAC at about 96 kbit/s, with the song's title, artist, album and a small cover. Video: MP4 with H.264 at
+  most 480 lines, about 0.9 Mbit/s with its sound.
+- It belongs to its file: same `fileKey`, its own random `light_id` (22 characters, like any id, new for every attempt)
+  and its own AAD, so a piece of it cannot pass for a piece of the original or of another attempt:
+  `light_i = iv || AES-GCM(fileKey, iv, chunk_i, aad = "vault/v1/light|" + fileId + "|" + light_id + "|" + i + "|" + n)`,
+  chunks of 4 MiB as in 4.2.
+- A file has at most one, it is never changed once finished, and it goes when the file goes. Its size must be at most three
+  quarters of the original (a file that is already small gets none).
+- It does **not** count in the member's space. It counts in what the service stores (the service cap, the admin's figures).
+- What the server learns: that a file has a light copy, its size, and that it was played. The name, the type and the length
+  stay locked (the type follows from the file's `kind`: `audio/mp4` or `video/mp4`).
+- A visitor of a shared link (4.6) gets the original only.
+
 ## 5. Storage, cache, backups (server side)
 
 **Storage** is one interface, `Backend { Put(key, reader, size), Get(key, offset, length), Delete(key), Stat(key),
@@ -301,7 +321,7 @@ bias). The server refuses a KDF with fewer than 600 000 iterations (as the brows
 ### 6.2 Folders, files, index
 
 `folder` = `{id, parent ("" = top level), name, rev, deleted_at?}`
-`file` = `{id, folder, size (size_ct), chunks, meta, key_wrap, ext, kind, thumb (bool), created_at, rev, deleted_at?}`
+`file` = `{id, folder, size (size_ct), chunks, meta, key_wrap, ext, kind, thumb (bool), light? ({id, size (plain bytes)}, 6.8), created_at, rev, deleted_at?}`
 
 Every change bumps the member's `rev` counter; each row carries the `rev` of its last change, and purged rows leave a
 tombstone. The browser keeps the index in IndexedDB and asks only for what changed.
@@ -477,6 +497,18 @@ the account.
 | `POST /api/devices/{id}/known` | | `204`: "It was me". `404` for a device of someone else, `409 same_device` for the asking device |
 | `POST /api/devices/{id}/signout` | | `204`: ends every session of that device (it stays in the list) |
 
+### 6.8 Light copies (4.7)
+
+| Call | Body | Result |
+|---|---|---|
+| `POST /api/files/{id}/light` | `{id (light_id), size (plain), chunks}` | `201 {id}`. The file must be finished, not in the bin, of kind `music` or `video`, and `size` at most three quarters of its own (`400 no_light`). `409 exists` when it has one; `409 busy` while another attempt received a piece in the last 10 minutes (an older one is thrown away and replaced); `507 service_full`, `403 account_disabled`, `404` |
+| `PUT /api/files/{id}/light/{light_id}/chunks/{i}` | raw chunk | `204`; again replaces it. `400 bad_chunk`, `404`, `503 storage_down` |
+| `POST /api/files/{id}/light/{light_id}/finish` | | `200 file` (with `light`, and a new `rev`). `409 incomplete` |
+| `GET /api/files/{id}/light/{light_id}/chunks/{i}` | | the locked chunk; `Cache-Control: private, max-age=31536000, immutable`; kept in the disk cache like any chunk that is opened |
+
+Reading a light copy writes `opened` in the activity (6.7) like reading the file, and nothing in the download history.
+Unfinished light copies untouched for 24 hours are deleted.
+
 ## 7. The browser's file reader (service worker)
 
 Previews and downloads go through the service worker, so a file is never held whole in memory:
@@ -491,6 +523,8 @@ Previews and downloads go through the service worker, so a file is never held wh
   is never served as a page.
 - Folder and multi-file downloads are streamed by the page into one `.zip` (zip.js, ZIP64) served through the worker.
   Names inside the zip are cleaned (no `/`, `\\`, control characters, `.` or `..` as a segment; duplicates become `name (2).ext`).
+- To play a light copy (4.7) the page adds `{light: light_id}`, with the light copy's own size and number of chunks: the
+  worker then fetches 6.8's chunks and opens them with their own AAD. Never together with `share`.
 - For a visitor of a shared link (4.6) the page registers files the same way with `{share: share_id, grant}` added: the
   worker then fetches `/api/s/<share_id>/files/<file>/chunks/<i>` with the `X-Vault-Share` header. The page renews the
   grant in the worker before it runs out.
