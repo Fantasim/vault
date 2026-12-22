@@ -5,6 +5,7 @@ import { onSignOut } from '@/features/library/cleanup'
 import type { LibFile } from '@/features/library/types'
 import { parseAudioTags, readAudioHead, titleFromName } from '@/features/viewer/audio/tags'
 import * as lib from '@/features/viewer/lib'
+import { readRange } from '@/features/viewer/ranges'
 
 export interface TrackInfo {
   title: string
@@ -55,13 +56,15 @@ export function ensureTrackInfo(file: LibFile, knownUrl?: string): void {
         url = s.url
         forget = s.forget
       }
-      const t = await parseAudioTags(await readAudioHead(url, file.size), file.size)
+      const from = url
+      const t = await parseAudioTags(await readAudioHead(from, file.size), file.size, (a, b) => readRange(from, a, b - 1))
       void lib.saveTrackTags(file.id, t)
       useTrackInfoStore.getState().set(file.id, {
-        title: t.title ?? titleFromName(file.name),
-        artist: t.artist,
-        album: t.album,
-        duration: t.duration,
+        // what the tags do not say, the kept details may
+        title: t.title || file.title || titleFromName(file.name),
+        artist: t.artist ?? file.artist,
+        album: t.album ?? file.album,
+        duration: t.duration ?? file.dur,
         cover: t.cover ? URL.createObjectURL(t.cover) : undefined,
       })
     } catch {
