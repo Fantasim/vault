@@ -18,6 +18,8 @@ const MESSAGES: Record<string, string> = {
   ended: 'This link was stopped or has run out.',
   name_taken: 'Someone already uses this name. Try another.',
   exists: 'That already exists.',
+  keys_needed: 'That folder was unlocked a moment ago. Try again.',
+  inside_unlocked: 'The folder it is in is unlocked. Lock that one, or move this one out.',
   cycle: "A folder can't go inside itself.",
   duplicate: 'You already have this file.',
   incomplete: 'Some pieces did not arrive. Add the file again to continue.',

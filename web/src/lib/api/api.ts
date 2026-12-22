@@ -10,6 +10,7 @@ import type {
   CreateShareBody,
   Share,
   ShareDetail,
+  UnlockBody,
   UpdateShareBody,
   CheckResponse,
   DeviceClaim,
@@ -61,7 +62,7 @@ export const api = {
 
   // 6.2 Folders, files, index
   index: (since = 0) => get<IndexResponse>(`/api/index?since=${since}`),
-  createFolder: (body: { id: string; parent: string; name: string }) => post<Folder>('/api/folders', body),
+  createFolder: (body: { id: string; parent: string; name: string; open?: boolean }) => post<Folder>('/api/folders', body),
   renameFolder: (id: string, name: string) => patch(`/api/folders/${enc(id)}`, { name }),
   /** With `rev`, refused (`changed`) when the file was changed since that rev. */
   renameFile: (id: string, meta: string, rev?: number) => patch(`/api/files/${enc(id)}`, { meta, rev }),
@@ -96,7 +97,8 @@ export const api = {
   startUpload: (body: UploadStartBody) => post<UploadStartResponse>('/api/uploads', body),
   putChunk: (uploadId: string, i: number, bytes: Uint8Array<ArrayBuffer> | Blob, signal?: AbortSignal, opts: Omit<PutRawOptions, 'signal'> = {}) =>
     putRaw(`/api/uploads/${enc(uploadId)}/chunks/${i}`, bytes, { ...opts, signal }),
-  finishUpload: (uploadId: string) => post<FileRow>(`/api/uploads/${enc(uploadId)}/finish`),
+  /** `openKey`: the file's key, only for an unlocked folder (the server asks for it with `keys_needed`). */
+  finishUpload: (uploadId: string, openKey?: string) => post<FileRow>(`/api/uploads/${enc(uploadId)}/finish`, openKey ? { open_key: openKey } : undefined),
   uploads: () => get<UploadRow[]>('/api/uploads'),
   cancelUpload: (uploadId: string) => del(`/api/uploads/${enc(uploadId)}`),
 
@@ -105,6 +107,10 @@ export const api = {
   putLightChunk: (fileId: string, lightId: string, i: number, bytes: Blob, opts: PutRawOptions = {}) =>
     putRaw(`/api/files/${enc(fileId)}/light/${enc(lightId)}/chunks/${i}`, bytes, opts),
   finishLight: (fileId: string, lightId: string) => post<FileRow>(`/api/files/${enc(fileId)}/light/${enc(lightId)}/finish`),
+
+  // 6.9 Unlocked folders
+  unlockFolder: (id: string, body: UnlockBody) => post(`/api/folders/${enc(id)}/unlock`, body),
+  lockFolder: (id: string, name: string) => post(`/api/folders/${enc(id)}/lock`, { name }),
 
   // 6.6 Sharing by link (the member's side; the visitor's page has its own calls, without a session: features/share-visit)
   createShare: (body: CreateShareBody) => post<Share>('/api/shares', body),

@@ -3,7 +3,7 @@ import type { LibFile } from '@/features/library/types'
 import { problemOf, type OpenProblem } from './errors'
 import * as lib from './lib'
 
-export type OpenedStream = { url: string; forget(): void }
+export type OpenedStream = lib.OpenedFile
 
 export type StreamState =
   | { status: 'opening' }

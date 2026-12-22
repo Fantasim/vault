@@ -1,4 +1,4 @@
-import { Calendar, Clock, Database, Folder, List, Maximize2, Minimize2, Shield, type LucideIcon } from 'lucide-react'
+import { Calendar, Clock, Database, Folder, List, LockOpen, Maximize2, Minimize2, Shield, type LucideIcon } from 'lucide-react'
 import { formatBytes } from '@/components/format'
 import { KIND_ICON } from '@/components/ui'
 import type { LibFile } from '@/features/library/types'
@@ -76,7 +76,13 @@ export const EXTRA_ICON: Record<Extra['icon'], LucideIcon> = {
 }
 
 /** What protects a file that a link of the member still opens (the file itself, or a folder above it). */
-export const SHARED_PROTECTION = 'Sealed, you and people with the link'
+const SHARED_PROTECTION = 'Sealed, you and people with the link'
+
+/** Who can open this file, in one line. */
+export function protectionOf(file: LibFile, shared: boolean): string {
+  if (file.open) return shared ? 'Unlocked, and shared by link' : 'Unlocked, the server can open it'
+  return shared ? SHARED_PROTECTION : 'Sealed, only you'
+}
 
 /** The facts of the details panel, as the boards list them: icon plus one value each. */
 export function fileFacts(file: LibFile, folderPath: string[], extra: Extra | null, shared = false): FactRow[] {
@@ -101,6 +107,6 @@ export function fileFacts(file: LibFile, folderPath: string[], extra: Extra | nu
     value: folderPath[folderPath.length - 1] ?? 'My files',
     title: ['My files', ...folderPath].join(' › '),
   })
-  rows.push({ key: 'sealed', icon: Shield, label: 'Protection', value: shared ? SHARED_PROTECTION : 'Sealed, only you' })
+  rows.push({ key: 'sealed', icon: file.open ? LockOpen : Shield, label: 'Protection', value: protectionOf(file, shared) })
   return rows
 }

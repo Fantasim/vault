@@ -148,8 +148,25 @@ func (s *Server) handleUploadFinish(w http.ResponseWriter, r *http.Request) {
 		apiError(w, http.StatusNotFound, "not_found", "Unknown address.")
 		return
 	}
-	f, err := s.st.FinishUpload(r.Context(), sess.UserID, id)
+	var b struct {
+		OpenKey string `json:"open_key"`
+	}
+	if r.ContentLength != 0 && !readJSON(w, r, &b) {
+		return
+	}
+	var key []byte
+	if b.OpenKey != "" {
+		var ok bool
+		if key, ok = decodeLen(b.OpenKey, fileKeyLength); !ok {
+			apiError(w, http.StatusBadRequest, "bad_request", "Could not read the request.")
+			return
+		}
+	}
+	f, err := s.st.FinishUpload(r.Context(), sess.UserID, id, key)
 	var inc *store.IncompleteError
+	if keysNeeded(w, err) {
+		return
+	}
 	switch {
 	case err == nil:
 		s.did(r, store.EvAdded, 1, f.ID)

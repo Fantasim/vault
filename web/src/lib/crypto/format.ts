@@ -99,6 +99,17 @@ export async function decryptFileKey(metaKey: CryptoKey, keyWrap: string, fileId
   }
 }
 
+/** A file's key as text, to hand to the server: only for a file that goes in an unlocked folder (PROTOCOL 4.8). */
+export async function fileKeyForServer(metaKey: CryptoKey, keyWrap: string, fileId: string): Promise<string> {
+  const raw = await open(metaKey, b64u.decode(keyWrap), aad('fkey', fileId))
+  try {
+    if (raw.length !== 32) throw new VaultCryptoError('corrupt')
+    return b64u.encode(raw)
+  } finally {
+    raw.fill(0)
+  }
+}
+
 // ---- meta and folder names ------------------------------------------------------------------------
 
 export async function encryptMeta(metaKey: CryptoKey, meta: FileMeta, fileId: string): Promise<string> {
@@ -117,12 +128,16 @@ export async function decryptMeta(metaKey: CryptoKey, meta: string, fileId: stri
   }
 }
 
-export async function encryptFolderName(metaKey: CryptoKey, name: string, folderId: string): Promise<string> {
-  return b64u.encode(await seal(metaKey, pad64(enc.encode(name)), aad('folder', folderId)))
+/**
+ * `unlocked`: the name of an unlocked folder (PROTOCOL 4.8) is sealed as one. Only the member's devices can do that, so the
+ * server cannot pretend that a folder was unlocked and be given keys.
+ */
+export async function encryptFolderName(metaKey: CryptoKey, name: string, folderId: string, unlocked = false): Promise<string> {
+  return b64u.encode(await seal(metaKey, pad64(enc.encode(name)), aad(unlocked ? 'folder-open' : 'folder', folderId)))
 }
 
-export async function decryptFolderName(metaKey: CryptoKey, sealedName: string, folderId: string): Promise<string> {
-  const plain = await open(metaKey, b64u.decode(sealedName), aad('folder', folderId))
+export async function decryptFolderName(metaKey: CryptoKey, sealedName: string, folderId: string, unlocked = false): Promise<string> {
+  const plain = await open(metaKey, b64u.decode(sealedName), aad(unlocked ? 'folder-open' : 'folder', folderId))
   try {
     return dec.decode(plain).replace(/ +$/, '')
   } catch {

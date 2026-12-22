@@ -1,18 +1,20 @@
 import { Link } from '@tanstack/react-router'
-import { Check, Download, EllipsisVertical, Folder as FolderIcon, FolderInput, Info, Pencil, Play, Share2, Trash2 } from 'lucide-react'
+import { Check, Download, EllipsisVertical, Folder as FolderIcon, FolderInput, Info, Lock, LockOpen, Pencil, Play, Share2, Trash2 } from 'lucide-react'
 import { useRef, useState, type DragEvent, type PointerEvent, type ReactNode } from 'react'
 import { ContextMenu } from '@base-ui/react/context-menu'
 import { HoverTip, IconButton, KindIcon, Menu, type MenuEntry } from '@/components/ui'
 import { cn } from '@/components/ui/cn'
 import { formatBytes, formatDate } from '@/components/format'
 import { openDetails, useDetails } from '@/features/details/store'
-import { getIndex } from '@/features/library/store'
+import { unlockedRoot } from '@/features/library/derive'
+import { getIndex, useLibraryStore } from '@/features/library/store'
 import type { LibFile, LibFolder } from '@/features/library/types'
 import { downloadItems, moveWithUndo, openFile, selectedItems } from './actions'
 import { openDialog, type Item } from './dialogs-store'
 import { clock, drawsPicture, metaLine, splitMatch, splitName, useThumbUrl } from './shared'
 import { openShare } from '@/features/share/store'
 import { SharedMark } from '@/features/share/SharedMark'
+import { UnlockedMark } from './Unlocked'
 
 export const DRAG_TYPE = 'application/x-vault-items'
 
@@ -30,7 +32,7 @@ export interface ItemCtx {
 
 // ---------------------------------------------------------------- menus
 
-/** The item menu (right click, or the ⋯ button that shows on hover): Details, Download, Share, Move to…, Rename, Delete. */
+/** The item menu (right click, or the ⋯ button that shows on hover): Details, Download, Share, Move to…, Rename, Unlock… or Lock… (folders), Delete. */
 export function menuEntries(item: Item): MenuEntry[] {
   const isFile = item.kind === 'file'
   const files = isFile ? [item.file] : []
@@ -46,6 +48,12 @@ export function menuEntries(item: Item): MenuEntry[] {
   })
   out.push({ label: 'Move to…', icon: <FolderInput size={22} />, onSelect: () => openDialog({ type: 'move', ...ids }) })
   out.push({ label: 'Rename', icon: <Pencil size={22} />, onSelect: () => openDialog({ type: 'rename', item }) })
+  if (!isFile) {
+    // Below an unlocked folder there is nothing to choose: the folder on top decides.
+    const root = unlockedRoot(useLibraryStore.getState().folders, item.folder.id)
+    if (!root) out.push({ label: 'Unlock…', icon: <LockOpen size={22} />, onSelect: () => openDialog({ type: 'unlock', folder: item.folder }) })
+    else if (root.id === item.folder.id) out.push({ label: 'Lock…', icon: <Lock size={22} />, onSelect: () => openDialog({ type: 'lock', folder: item.folder }) })
+  }
   out.push({ type: 'separator' })
   out.push({ label: 'Delete', tone: 'danger', icon: <Trash2 size={22} />, onSelect: () => openDialog({ type: 'delete', ...ids }) })
   return out
@@ -247,6 +255,7 @@ export function FolderCard({ folder, ctx }: { folder: LibFolder; ctx: ItemCtx })
           <span className="flex items-center gap-2">
             <KindIcon kind="folder" size={ctx.phone ? 24 : 34} />
             <SharedMark id={folder.id} />
+            <UnlockedMark id={folder.id} />
           </span>
           <span className={cn('v-folder-count transition-opacity duration-150', drop.over ? 'text-gold' : ctx.selecting ? 'opacity-0' : 'group-focus-within:opacity-0 group-hover:opacity-0')}>
             {drop.over ? `Move ${drop.count}` : n}
@@ -420,6 +429,7 @@ export function FolderRow({ folder, ctx, pathText }: { folder: LibFolder; ctx: I
           >
             <HighlightedName name={folder.name} query={ctx.query} />
             <SharedMark id={folder.id} className="ml-2 inline-flex size-6 align-middle" />
+            <UnlockedMark id={folder.id} className="ml-2 inline-flex size-6 align-middle" />
           </Link>
           {pathText ? <PathText text={pathText} className="md:hidden" /> : null}
         </span>

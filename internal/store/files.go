@@ -16,6 +16,7 @@ type Folder struct {
 	Name      string
 	CreatedAt int64
 	Rev       int64
+	Open      bool // unlocked (PROTOCOL.md 4.8); so is everything below it
 	DeletedAt *int64
 	TrashRoot *string
 }
@@ -37,6 +38,7 @@ type File struct {
 	State     string // "uploading" or "ready"
 	Thumb     bool
 	Light     *LightRef // its finished light copy, if it has one
+	Open      bool      // the server has its key: it is in an unlocked folder
 	CreatedAt int64
 	UpdatedAt int64
 	Rev       int64
@@ -50,7 +52,7 @@ type LightRef struct {
 	Size int64 // plain bytes
 }
 
-const fileCols = `id, user_id, folder, size_plain, size_ct, chunks, meta, key_wrap, ext, kind, fp, src_fp, state, thumb, created_at, updated_at, rev, deleted_at, trash_root, light_id, light_size`
+const fileCols = `id, user_id, folder, size_plain, size_ct, chunks, meta, key_wrap, ext, kind, fp, src_fp, state, thumb, created_at, updated_at, rev, deleted_at, trash_root, light_id, light_size, open_key IS NOT NULL`
 
 func scanFile(r interface{ Scan(...any) error }) (*File, error) {
 	var f File
@@ -58,7 +60,7 @@ func scanFile(r interface{ Scan(...any) error }) (*File, error) {
 	var del, lightSize sql.NullInt64
 	var thumb int
 	err := r.Scan(&f.ID, &f.UserID, &f.Folder, &f.SizePlain, &f.SizeCT, &f.Chunks, &f.Meta, &f.KeyWrap, &f.Ext, &f.Kind,
-		&f.Fp, &src, &f.State, &thumb, &f.CreatedAt, &f.UpdatedAt, &f.Rev, &del, &trash, &lightID, &lightSize)
+		&f.Fp, &src, &f.State, &thumb, &f.CreatedAt, &f.UpdatedAt, &f.Rev, &del, &trash, &lightID, &lightSize, &f.Open)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -110,8 +112,8 @@ func (s *Store) FolderByID(ctx context.Context, userID int64, id string) (*Folde
 	var f Folder
 	var del sql.NullInt64
 	var trash sql.NullString
-	err := s.db.QueryRowContext(ctx, `SELECT id, parent, name, created_at, rev, deleted_at, trash_root FROM folders WHERE id = ? AND user_id = ?`, id, userID).
-		Scan(&f.ID, &f.Parent, &f.Name, &f.CreatedAt, &f.Rev, &del, &trash)
+	err := s.db.QueryRowContext(ctx, `SELECT id, parent, name, created_at, rev, open, deleted_at, trash_root FROM folders WHERE id = ? AND user_id = ?`, id, userID).
+		Scan(&f.ID, &f.Parent, &f.Name, &f.CreatedAt, &f.Rev, &f.Open, &del, &trash)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -171,7 +173,7 @@ const indexPage = 2000
 const keysetStart = "~"
 
 func (s *Store) folderPage(ctx context.Context, userID, afterRev int64, afterID string, upTo int64) ([]Folder, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, parent, name, created_at, rev, deleted_at FROM folders
+	rows, err := s.db.QueryContext(ctx, `SELECT id, parent, name, created_at, rev, open, deleted_at FROM folders
 		WHERE user_id = ? AND (rev, id) > (?, ?) AND rev <= ? ORDER BY rev, id LIMIT ?`, userID, afterRev, afterID, upTo, indexPage)
 	if err != nil {
 		return nil, fmt.Errorf("index folders: %w", err)
@@ -181,7 +183,7 @@ func (s *Store) folderPage(ctx context.Context, userID, afterRev int64, afterID 
 	for rows.Next() {
 		var f Folder
 		var del sql.NullInt64
-		if err := rows.Scan(&f.ID, &f.Parent, &f.Name, &f.CreatedAt, &f.Rev, &del); err != nil {
+		if err := rows.Scan(&f.ID, &f.Parent, &f.Name, &f.CreatedAt, &f.Rev, &f.Open, &del); err != nil {
 			return nil, fmt.Errorf("scan folder: %w", err)
 		}
 		f.DeletedAt = nullPtr(del)
@@ -284,8 +286,8 @@ func (s *Store) Counts(ctx context.Context, userID int64) (files, folders int64,
 // ---- folders and files ----
 
 // CreateFolder makes a folder under parent ("" = top level). ErrNotFound when parent is missing or in the bin,
-// ErrExists when the id is taken.
-func (s *Store) CreateFolder(ctx context.Context, userID int64, id, parent, name string) (*Folder, error) {
+// ErrExists when the id is taken. open = unlocked from the start (it is empty, so there is nothing to give keys for).
+func (s *Store) CreateFolder(ctx context.Context, userID int64, id, parent, name string, open bool) (*Folder, error) {
 	var out *Folder
 	err := s.WithTx(ctx, func(tx *sql.Tx) error {
 		if parent != "" {
@@ -305,11 +307,11 @@ func (s *Store) CreateFolder(ctx context.Context, userID int64, id, parent, name
 			return err
 		}
 		now := NowMs()
-		if _, err := tx.ExecContext(ctx, `INSERT INTO folders (id, user_id, parent, name, created_at, rev) VALUES (?,?,?,?,?,?)`,
-			id, userID, parent, name, now, rev); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO folders (id, user_id, parent, name, created_at, rev, open) VALUES (?,?,?,?,?,?,?)`,
+			id, userID, parent, name, now, rev, open); err != nil {
 			return fmt.Errorf("insert folder: %w", err)
 		}
-		out = &Folder{ID: id, Parent: parent, Name: name, CreatedAt: now, Rev: rev}
+		out = &Folder{ID: id, Parent: parent, Name: name, CreatedAt: now, Rev: rev, Open: open}
 		return nil
 	})
 	return out, err
@@ -467,8 +469,8 @@ func subtreeCTE(liveOnly bool) string {
 
 // Move puts files and folders in another folder ("" = top level). One transaction, one UPDATE per item: moving a
 // folder changes only its own row. ErrNotFound when anything is not the member's live item or the target is not a
-// live folder; ErrCycle when a folder would land inside itself or below itself.
-func (s *Store) Move(ctx context.Context, userID int64, files, folders []string, to string) error {
+// live folder; ErrCycle when a folder would land inside itself or below itself. keys: for what lands in an unlocked folder.
+func (s *Store) Move(ctx context.Context, userID int64, files, folders []string, to string, keys Keys) error {
 	files, folders = uniq(files), uniq(folders)
 	return s.WithTx(ctx, func(tx *sql.Tx) error {
 		if n, err := countWhere(ctx, tx, "files", userID, files, "state = 'ready' AND deleted_at IS NULL"); err != nil {
@@ -535,7 +537,7 @@ func (s *Store) Move(ctx context.Context, userID int64, files, folders []string,
 				return fmt.Errorf("move folder: %w", err)
 			}
 		}
-		return nil
+		return settleOpen(ctx, tx, userID, rev, keys)
 	})
 }
 
@@ -630,7 +632,7 @@ func (s *Store) Restore(ctx context.Context, userID int64, files, folders []stri
 				return fmt.Errorf("fix restored file folder: %w", err)
 			}
 		}
-		return nil
+		return settleOpen(ctx, tx, userID, rev, nil)
 	})
 }
 
@@ -778,6 +780,10 @@ func purgeRows(ctx context.Context, tx *sql.Tx, userID int64, fileIDs, folderIDs
 		if _, err := tx.ExecContext(ctx, `INSERT OR REPLACE INTO tombstones (user_id, kind, id, rev) VALUES (?, 'folder', ?, ?)`, userID, id, rev); err != nil {
 			return nil, fmt.Errorf("tombstone folder: %w", err)
 		}
+	}
+	// A file deleted on its own before its unlocked folder went for good is not in one any more.
+	if err := settleOpen(ctx, tx, userID, rev, nil); err != nil {
+		return nil, err
 	}
 	return res, nil
 }

@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronRight, Download, Folder, FolderInput, FolderPlus, Info, Pencil, Share2, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Download, Folder, FolderInput, FolderPlus, Info, Lock, LockOpen, Pencil, Share2, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { messageFor } from '@/lib/api'
 import { nameProblem } from '@/lib/names'
@@ -6,7 +6,7 @@ import { Button, Dialog, Field, Input, KindIcon, ScrollArea, Sheet, TextField } 
 import { extOf, kindForExt } from '@/components/ui/kinds'
 import { cn } from '@/components/ui/cn'
 import { formatBytes } from '@/components/format'
-import { pathLabel, isInside, descendantFolders } from '@/features/library/derive'
+import { pathLabel, isInside, descendantFolders, unlockedRoot } from '@/features/library/derive'
 import { NameClashError, createFolder, nameTaken, renameFile, renameFolder } from '@/features/library/ops'
 import { getIndex, useLibraryStore } from '@/features/library/store'
 import { useAllFolders } from '@/features/library/hooks'
@@ -18,11 +18,13 @@ import { askClash, closeDialog, openDialog, useDialogs, type Item } from './dial
 import { describeCount, downloadItems, moveWithUndo, trashWithUndo } from './actions'
 import { FileChip } from './ItemViews'
 import { splitName } from './shared'
+import { LockChoice, LockDialog, UnlockDialog, UnlockMoveDialog, useUnlockedRoot } from './Unlocked'
 
 /** Mounted once; every menu, sheet and key shortcut opens its dialogs through the store. */
 export function FilesDialogs() {
   const main = useDialogs((s) => s.main)
   const clash = useDialogs((s) => s.clash)
+  const unlock = useDialogs((s) => s.unlock)
   return (
     <>
       {main?.type === 'new-folder' ? <NewFolderDialog parent={main.parent} onCreated={main.onCreated} /> : null}
@@ -30,7 +32,10 @@ export function FilesDialogs() {
       {main?.type === 'move' ? <MoveDialog files={main.files} folders={main.folders} /> : null}
       {main?.type === 'delete' ? <DeleteDialog files={main.files} folders={main.folders} /> : null}
       {main?.type === 'actions' ? <ActionsSheet item={main.item} /> : null}
+      {main?.type === 'unlock' ? <UnlockDialog folder={main.folder} /> : null}
+      {main?.type === 'lock' ? <LockDialog folder={main.folder} /> : null}
       {clash ? <ClashDialog /> : null}
+      {unlock ? <UnlockMoveDialog /> : null}
     </>
   )
 }
@@ -44,7 +49,9 @@ function NewFolderDialog({ parent, onCreated }: { parent: string; onCreated?: (f
   const [name, setName] = useState('')
   const [error, setError] = useState<string | undefined>()
   const [busy, setBusy] = useState(false)
+  const [unlocked, setUnlocked] = useState(false)
   const folders = useLibraryStore((s) => s.folders)
+  const inside = useUnlockedRoot(parent)
   const where = pathLabel(folders, parent)
 
   async function submit() {
@@ -55,7 +62,7 @@ function NewFolderDialog({ parent, onCreated }: { parent: string; onCreated?: (f
     if (nameTaken(parent, clean)) return setError(`A folder called "${clean}" is already here.`)
     setBusy(true)
     try {
-      const f = await createFolder(parent, clean)
+      const f = await createFolder(parent, clean, unlocked && !inside)
       closeDialog()
       onCreated?.(f)
     } catch (e) {
@@ -83,6 +90,7 @@ function NewFolderDialog({ parent, onCreated }: { parent: string; onCreated?: (f
       }
     >
       <form
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
           void submit()
@@ -102,6 +110,16 @@ function NewFolderDialog({ parent, onCreated }: { parent: string; onCreated?: (f
             </span>
           }
         />
+        {inside ? (
+          <p className="flex items-center gap-3">
+            <span aria-hidden="true" className="v-chip shrink-0">
+              <LockOpen size={22} />
+            </span>
+            Unlocked, like {inside.name}
+          </p>
+        ) : (
+          <LockChoice unlocked={unlocked} onChange={setUnlocked} />
+        )}
       </form>
     </Dialog>
   )
@@ -573,6 +591,9 @@ function ActionsSheet({ item }: { item: Item }) {
   })
   rows.push({ label: 'Move to…', icon: <FolderInput size={24} aria-hidden="true" />, onClick: act(() => openDialog({ type: 'move', ...ids })) })
   rows.push({ label: 'Rename', icon: <Pencil size={24} aria-hidden="true" />, onClick: act(() => openDialog({ type: 'rename', item })) })
+  const root = isFile ? undefined : unlockedRoot(useLibraryStore.getState().folders, item.folder.id)
+  if (!isFile && !root) rows.push({ label: 'Unlock…', icon: <LockOpen size={24} aria-hidden="true" />, onClick: act(() => openDialog({ type: 'unlock', folder: item.folder })) })
+  if (!isFile && root?.id === item.folder.id) rows.push({ label: 'Lock…', icon: <Lock size={24} aria-hidden="true" />, onClick: act(() => openDialog({ type: 'lock', folder: item.folder })) })
   rows.push({ label: 'Delete', danger: true, icon: <Trash2 size={24} aria-hidden="true" />, onClick: act(() => openDialog({ type: 'delete', ...ids })) })
   return (
     <Sheet open onOpenChange={(o) => !o && closeDialog()} title={name} description={sub}>

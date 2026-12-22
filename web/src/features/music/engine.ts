@@ -9,7 +9,7 @@ import { currentId, step } from './queue'
 import { resolver, usePlayer, selectCurrentId } from './store'
 
 /** `light`: its light copy is what plays (features/light) */
-type Opened = { id: string; url: string; light: boolean; forget(): void }
+type Opened = { id: string; url: string; light: boolean; plain?: boolean; forget(): void }
 
 /** Seconds before the end at which the next track's first piece is fetched: a skipped or stopped list then costs nothing. */
 export const WARM_BEFORE_END = 30
@@ -39,7 +39,7 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
   async function open(file: LibFile): Promise<Opened> {
     const light = playsLight(file)
     const s = await lib.openStream(file, { light })
-    return { id: file.id, url: s.url, light, forget: s.forget }
+    return { id: file.id, url: s.url, light, plain: s.plain, forget: s.forget }
   }
 
   async function warm(o: Opened) {
@@ -188,6 +188,12 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
     const id = selectCurrentId(usePlayer.getState())
     const file = id ? getFile(id) : undefined
     if (!file || !current) return
+    if (current.plain) {
+      // Not sent ready to play (its folder was locked meanwhile): unlock it here.
+      lib.plainFailed(file)
+      reopen()
+      return
+    }
     if (current.light) {
       // A light copy that does not play must not cost the song: the original takes over where it stopped.
       lightFailed(file)

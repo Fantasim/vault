@@ -211,7 +211,9 @@ func (e *IncompleteError) Unwrap() error { return ErrIncomplete }
 
 // FinishUpload makes an unfinished upload a ready file when every chunk is there and the stored size adds up.
 // Finishing twice is fine (the second call returns the file).
-func (s *Store) FinishUpload(ctx context.Context, userID int64, id string) (*File, error) {
+//
+// Into an unlocked folder the file's key is needed (KeysNeededError without it); elsewhere key is not kept.
+func (s *Store) FinishUpload(ctx context.Context, userID int64, id string, key []byte) (*File, error) {
 	var out *File
 	err := s.WithTx(ctx, func(tx *sql.Tx) error {
 		f, err := scanFile(tx.QueryRowContext(ctx, `SELECT `+fileCols+` FROM files WHERE id = ? AND user_id = ?`, id, userID))
@@ -254,9 +256,15 @@ func (s *Store) FinishUpload(ctx context.Context, userID int64, id string) (*Fil
 		if _, err := tx.ExecContext(ctx, `UPDATE files SET state = 'ready', rev = ?, updated_at = ? WHERE id = ?`, rev, now, id); err != nil {
 			return fmt.Errorf("finish upload: %w", err)
 		}
-		f.State, f.Rev, f.UpdatedAt = "ready", rev, now
-		out = f
-		return nil
+		keys := Keys{}
+		if key != nil {
+			keys[id] = key
+		}
+		if err := settleOpen(ctx, tx, userID, rev, keys); err != nil {
+			return err
+		}
+		out, err = scanFile(tx.QueryRowContext(ctx, `SELECT `+fileCols+` FROM files WHERE id = ?`, id))
+		return err
 	})
 	return out, err
 }

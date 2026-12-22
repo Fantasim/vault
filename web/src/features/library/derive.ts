@@ -121,6 +121,11 @@ export function folderPath(folders: ReadonlyMap<string, LibFolder>, id: string):
   return out
 }
 
+/** The highest unlocked folder at or above `id`: everything in it is unlocked (PROTOCOL 4.8). Undefined = locked. */
+export function unlockedRoot(folders: ReadonlyMap<string, LibFolder>, id: string): LibFolder | undefined {
+  return folderPath(folders, id).find((f) => f.open)
+}
+
 /** "Family › Summer 2026", or "My files" for the top level. */
 export function pathLabel(folders: ReadonlyMap<string, LibFolder>, id: string): string {
   const p = folderPath(folders, id)

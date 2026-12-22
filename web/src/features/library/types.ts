@@ -8,6 +8,7 @@ export interface LibFolder {
   parent: string // '' = top level
   name: string
   rev: number
+  open?: boolean // unlocked by the member (PROTOCOL 4.8), and so is everything below it: see unlockedRoot() in derive.ts
   deletedAt?: number // ms; present while in Recently deleted
 }
 
@@ -33,6 +34,7 @@ export interface LibFile {
   album?: string
   thumb: boolean // server holds a thumbnail
   light?: { id: string; size: number } // its light copy (features/light): id and plain bytes
+  open?: boolean // in an unlocked folder: the server has its key and sends songs and videos ready to play
   keyWrap: string // key_wrap as stored; unwrap with getFileKey()
   rev?: number // the server's change counter of this row (a shared folder resends a file's row when it moved on)
   deletedAt?: number
@@ -54,7 +56,8 @@ export interface LibrarySnapshot {
 //   usePhotos(): LibFile[]                                                          // photos+videos not in the bin, newest first by taken ?? mtime ?? created
 //   useMusicFolders(): { folder: LibFolder; tracks: LibFile[] }[]                   // every folder holding audio files (direct children)
 // Actions (src/features/library/ops.ts), all optimistic with rollback and plain-words toast on failure:
-//   createFolder(parent, name): Promise<LibFolder>
+//   createFolder(parent, name, unlocked?): Promise<LibFolder>
+//   unlockFolder(id, password) / lockFolder(id)
 //   renameFile(id, name) / renameFolder(id, name)
 //   saveTrackTags(id, tags)                                                         // silent: a song's tags into its details
 //   moveItems({ files, folders, to })

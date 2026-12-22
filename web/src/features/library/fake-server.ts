@@ -26,6 +26,8 @@ export interface FakeServerOptions {
   disabled?: boolean
   serviceFull?: boolean
   now?: () => number
+  /** The account whose password is asked for again (unlocked folders); from createAccount */
+  account?: { kdf: { salt: string; iter: number }; wrap_master: string; auth: string }
 }
 
 export interface FakeServer {
@@ -40,6 +42,8 @@ export interface FakeServer {
   thumbs: Map<string, Uint8Array>
   /** Light copies: by file id (6.8) */
   lights: Map<string, { id: string; size: number; chunks: number; ready: boolean; have: Map<number, Uint8Array> }>
+  /** The keys of files in unlocked folders (6.9) */
+  openKeys: Map<string, string>
   downloads: Map<string, DownloadEntry[]>
   rev: number
   quota: number | null
@@ -72,6 +76,7 @@ export function createFakeServer(opts: FakeServerOptions = {}): FakeServer {
     chunks: new Map(),
     thumbs: new Map(),
     lights: new Map(),
+    openKeys: new Map(),
     downloads: new Map(),
     rev: 1,
     quota: opts.quota === undefined ? 500 * 1e9 : opts.quota,
@@ -114,6 +119,21 @@ export function createFakeServer(opts: FakeServerOptions = {}): FakeServer {
   let drop = 0
   const bump = () => ++s.rev
 
+  // 4.8: the server has a file's key exactly when the file is in an unlocked folder
+  const unlocked = (folder: string): boolean => {
+    for (let f = s.folders.get(folder); f; f = s.folders.get(f.parent)) if (f.open) return true
+    return false
+  }
+  const needsKeys = (files: Iterable<StoredFile>, keys: Record<string, string>) => [...files].filter((f) => !s.openKeys.has(f.id) && !keys[f.id]).map((f) => f.id)
+  const settleOpen = (keys: Record<string, string> = {}) => {
+    for (const f of s.files.values()) {
+      const open = unlocked(f.folder)
+      if (open && !s.openKeys.has(f.id)) s.openKeys.set(f.id, keys[f.id]!)
+      if (!open) s.openKeys.delete(f.id)
+      if (!!f.open !== open) s.files.set(f.id, { ...f, open: open || undefined, rev: bump() })
+    }
+  }
+
   const live = (f: { deleted_at?: number }) => !f.deleted_at
   const descendants = (id: string): string[] => {
     const out = [id]
@@ -139,8 +159,8 @@ export function createFakeServer(opts: FakeServerOptions = {}): FakeServer {
     if (p === '/api/me')
       return json({
         user: { id: 'u1', username: 'marie', admin: false, created_at: 0 },
-        wrap_master: 'x',
-        kdf: { salt: 'x', iter: 600000 },
+        wrap_master: opts.account?.wrap_master ?? 'x',
+        kdf: opts.account?.kdf ?? { salt: 'x', iter: 600000 },
         disabled: s.disabled,
         quota: s.quota,
         used: s.used(),
@@ -166,9 +186,27 @@ export function createFakeServer(opts: FakeServerOptions = {}): FakeServer {
       const b = await j()
       if (s.folders.has(b.id)) return err(409, 'exists')
       if (b.parent && !s.folders.has(b.parent)) return err(404, 'not_found')
-      const f: Folder = { id: b.id, parent: b.parent, name: b.name, rev: bump() }
+      const f: Folder = { id: b.id, parent: b.parent, name: b.name, rev: bump(), open: b.open }
       s.folders.set(f.id, f)
       return json(f, 201)
+    }
+    if ((m = p.match(/^\/api\/folders\/([^/]+)\/(unlock|lock)$/)) && method === 'POST') {
+      const f = s.folders.get(m[1]!)
+      if (!f) return err(404, 'not_found')
+      const b = await j()
+      if (m[2] === 'lock') {
+        for (const id of descendants(f.id)) s.folders.set(id, { ...s.folders.get(id)!, open: undefined, rev: bump() })
+        s.folders.set(f.id, { ...s.folders.get(f.id)!, name: b.name })
+        settleOpen()
+        return json(null, 204)
+      }
+      if (b.auth !== opts.account?.auth) return err(401, 'bad_login')
+      const inside = new Set(descendants(f.id))
+      const missing = needsKeys([...s.files.values()].filter((x) => inside.has(x.folder)), b.keys)
+      if (missing.length) return err(409, 'keys_needed', { missing })
+      s.folders.set(f.id, { ...f, name: b.name, open: true, rev: bump() })
+      settleOpen(b.keys)
+      return json(null, 204)
     }
     if ((m = p.match(/^\/api\/folders\/([^/]+)$/)) && method === 'PATCH') {
       const f = s.folders.get(m[1]!)
@@ -188,8 +226,15 @@ export function createFakeServer(opts: FakeServerOptions = {}): FakeServer {
     if (p === '/api/move') {
       const b = await j()
       for (const id of b.folders as string[]) if (descendants(id).includes(b.to)) return err(409, 'cycle')
+      if (unlocked(b.to)) {
+        const inside = new Set((b.folders as string[]).flatMap(descendants))
+        const missing = needsKeys([...s.files.values()].filter((x) => inside.has(x.folder) || b.files.includes(x.id)), b.keys ?? {})
+        if (missing.length) return err(409, 'keys_needed', { missing })
+        if (b.keys && b.auth !== opts.account?.auth) return err(401, 'bad_login')
+      }
       for (const id of b.folders as string[]) s.folders.set(id, { ...s.folders.get(id)!, parent: b.to, rev: bump() })
       for (const id of b.files as string[]) s.files.set(id, { ...s.files.get(id)!, folder: b.to, rev: bump() })
+      settleOpen(b.keys)
       return json(null, 204)
     }
     if (p === '/api/trash') {
@@ -385,6 +430,8 @@ export function createFakeServer(opts: FakeServerOptions = {}): FakeServer {
       const missing: number[] = []
       for (let i = 0; i < up.chunks; i++) if (!up.have.has(i)) missing.push(i)
       if (missing.length) return err(409, 'incomplete', { missing })
+      const { open_key } = await j()
+      if (unlocked(up.folder) && !open_key) return err(409, 'keys_needed', { missing: [up.id] })
       for (const [i, b] of up.have) s.chunks.set(`${up.id}/${i}`, b)
       const row: StoredFile = {
         id: up.id,
@@ -403,7 +450,8 @@ export function createFakeServer(opts: FakeServerOptions = {}): FakeServer {
       }
       s.files.set(row.id, row)
       s.uploads.delete(up.id)
-      const { fp: _fp, src_fp: _src, ...pub } = row
+      settleOpen({ [row.id]: open_key })
+      const { fp: _fp, src_fp: _src, ...pub } = s.files.get(row.id)!
       return json(pub)
     }
     if ((m = p.match(/^\/api\/uploads\/([^/]+)$/)) && method === 'DELETE') {

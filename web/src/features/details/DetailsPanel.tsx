@@ -1,4 +1,4 @@
-import { Calendar, Database, Folder, Shrink, ShieldCheck, Timer, X } from 'lucide-react'
+import { Calendar, Database, Folder, LockOpen, Shrink, ShieldCheck, Timer, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Fact, HoverTip, IconButton, KindIcon } from '@/components/ui'
 import { formatBytes } from '@/components/format'
@@ -10,7 +10,7 @@ import { useDownloads } from '@/lib/api'
 import { DownloadsSection } from './Downloads'
 import { ShareFact } from '@/features/share/ShareFact'
 import { useCoveringShare } from '@/features/share/queries'
-import { SHARED_PROTECTION } from '@/features/viewer/facts'
+import { protectionOf } from '@/features/viewer/facts'
 import { clockOf, kindLine } from './lib'
 import { useDetails } from './store'
 
@@ -53,8 +53,8 @@ function DetailsFacts({ file }: { file: LibFile }) {
               Made smaller before adding
             </Fact>
           ) : null}
-          <Fact className="@min-[300px]:col-span-2" icon={<ShieldCheck size={22} />} label="Protection">
-            {covered ? SHARED_PROTECTION : 'Sealed, only you'}
+          <Fact className="@min-[300px]:col-span-2" icon={file.open ? <LockOpen size={22} /> : <ShieldCheck size={22} />} label="Protection">
+            {protectionOf(file, covered)}
           </Fact>
           <ShareFact className="@min-[300px]:col-span-2" target={{ kind: 'file', id: file.id }} />
         </div>

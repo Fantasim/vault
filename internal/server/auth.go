@@ -292,6 +292,7 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	sess := sessionOf(r)
 	_ = s.st.DeleteSession(r.Context(), sess.UserID, sess.ID)
 	http.SetCookie(w, s.clearCookie(s.sessionCookieName()))
+	w.Header().Set("Clear-Site-Data", `"cache"`) // songs of unlocked folders the browser kept (6.9)
 	noContent(w)
 }
 
