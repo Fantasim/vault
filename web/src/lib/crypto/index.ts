@@ -40,6 +40,7 @@ export {
   importFileKey,
   encryptFileKey,
   decryptFileKey,
+  fileKeyForServer,
   encryptMeta,
   decryptMeta,
   encryptFolderName,

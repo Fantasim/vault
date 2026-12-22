@@ -15,7 +15,7 @@ Files are encrypted in the browser before they leave it, with keys that only the
 knows: usernames, how many files and folders each member has, their encrypted sizes, dates, how folders nest (not
 their names), each file's **extension** and **kind** (sent in clear on purpose, for the admin's usage view, 4.5), and
 when and from where files are read and what each device did (6.7). It never receives a password, a key, a file name or
-file content.
+file content, with one exception the member chooses: the key of a file in a folder they **unlocked** (4.8).
 
 A member can **share a file or a folder with a link** (4.6). The link carries its own key after the `#`, which never
 reaches the server, so the server still cannot read anything; but whoever holds the link can read what it shares,
@@ -27,7 +27,7 @@ files of that account stay locked for good.
 
 What the server's own cryptography does **not** protect: the folder tree (which folder holds which), each file's `ext`
 and `kind`, `rev` counters and sizes are plain data the server could change. A malicious or hacked server could
-rearrange folders, roll back a rename (an older sealed name is still valid) or choose which viewer opens a file; it
+rearrange folders, roll back a rename or the locking of a folder (an older sealed name is still valid) or choose which viewer opens a file; it
 still cannot read names or contents, nor forge a name or a chunk (every sealed piece is bound to its id by its AAD).
 Backups of the database go to the same Storage Box and use the same SFTP credentials as the files, so a hacked server
 could delete both: the independent safety net is the Storage Box's own snapshots, which Vault cannot touch.
@@ -231,7 +231,7 @@ server's bandwidth and are counted in the file's download history (6.4, `how = "
 
 A piece opens only as a whole (4 MiB), and a song or a video weighs what it weighs, so playing on a phone's data costs the
 whole file. A **light copy** is a second, much smaller version of a song or a video, made by one of the member's own
-browsers (the server cannot: it cannot open the file) and locked like the original. The player uses it when "Use less data"
+browsers (the server cannot: it cannot open the file; in an unlocked folder it can and does, 4.8) and locked like the original. The player uses it when "Use less data"
 is on; everything else (saving, sharing, zips) always uses the original.
 
 - Music: MP4 with AAC at about 96 kbit/s, with the song's title, artist, album and a small cover. Video: MP4 with H.264 at
@@ -246,6 +246,39 @@ is on; everything else (saving, sharing, zips) always uses the original.
 - What the server learns: that a file has a light copy, its size, and that it was played. The name, the type and the length
   stay locked (the type follows from the file's `kind`: `audio/mp4` or `video/mp4`).
 - A visitor of a shared link (4.6) gets the original only.
+
+### 4.8 Unlocked folders
+
+A member can **unlock** a folder: from then on the server can open the files in it. That is the one exception to "the server
+never receives a key", it is chosen folder by folder, and folders are locked unless chosen otherwise. In return the
+server sends its songs and videos ready to play (6.9), and a player then takes only the bytes it plays.
+
+- A folder marked `open`, **and everything below it at any depth**, is unlocked. The server holds the `fileKey` of a finished
+  file (Recently deleted included) **if and only if** the file is in an unlocked folder. It makes this true again in the
+  same transaction as every change (unlock, lock, move, restore, delete for good, finished upload).
+- The server gets file keys only: never a name, a `meta`, the password, `metaKey` or the key of any other file. What is
+  stored stays encrypted as in 4.2, and unlocking or locking sends no file again. The one thing that is ever unlocked on the
+  server's disk is a light copy while it is being made (next point).
+- **The server makes the light copies** (4.7) of songs and videos in unlocked folders, one at a time, when it has `ffmpeg`
+  (`me.makes_light`; browsers then leave those files to it). The result is locked with the file's own `fileKey` and stored
+  exactly like one from a browser, so it stays when the folder is locked again. `ffmpeg` reads files that come from
+  anywhere, so it is boxed in: started with an empty environment, and held by the kernel (Landlock, Linux 6.7 or later; without
+  it nothing is converted) to reading the system's programs, writing in one empty folder of its own, and opening TCP connections to one
+  port of the machine itself, where the file is served to it at a random address. The copy lies unlocked in that folder
+  (`convert/` in the data folder) until it is stored; the folder is emptied at once, and again at start-up. Locking the
+  folder or deleting the file stops the work within seconds.
+- **Unlocking asks for the password**: the browser opens `wrap_master` with it (a wrong password is never sent) and sends
+  `auth`, which the server checks with the same slowing down as a sign-in, so a stolen session alone cannot unlock anything.
+  The same goes for moving locked files into an unlocked folder. A new, empty folder can be made unlocked without it, and
+  files added to an unlocked folder give their key when they are finished.
+- **Locking again is instant**: the server erases the keys (`secure_delete`). Backups of the database made meanwhile still
+  hold them until they are replaced, and a browser may keep a song it played for up to 7 days (signing out clears it).
+- **The server cannot unlock a folder by itself.** The name of an unlocked folder is sealed with
+  `aad = "vault/v1/folder-open|" + folderId` instead of `"vault/v1/folder|"`, which only the member's devices can do. The
+  browser takes a folder for unlocked only when the server says `open` **and** its name opens that way; it hands over keys
+  for no other folder, whatever the server answers. (As in section 1, a hacked server could still move a folder below an
+  unlocked one, or claim that a folder that was unlocked once still is.)
+- Whoever controls the server, or steals its database together with the files, can read what is in unlocked folders.
 
 ## 5. Storage, cache, backups (server side)
 
@@ -303,7 +336,8 @@ get one when there are no users) and is the admin; it has no quota.
 | `DELETE /api/me/device-link` | | `204`: cancels the open link |
 | `POST /api/device-link/claim` | `{id,auth}` | `200 {me, wrap_dl}`, signed in (a new session). Single use. `404 bad_device_link` for an unknown, used, cancelled or expired link, with the same brute-force counting as sign-in (per IP). `429 slow_down` |
 
-`me` = `{user:{id,username,admin,created_at}, wrap_master, kdf, disabled, quota (bytes or null), used, bin, adding, session_id}`.
+`me` = `{user:{id,username,admin,created_at}, wrap_master, kdf, disabled, quota (bytes or null), used, bin, adding, session_id, makes_light}`
+(`makes_light`: the server makes the light copies of unlocked folders, 4.8).
 `used` = stored bytes of finished files (the bin included: it counts until it is gone), `bin` = the part of `used` in the bin,
 `adding` = bytes reserved by uploads that are not finished. Members are shown `used` (and `adding` as "being added"); the quota
 and service-cap checks count `used + adding`.
@@ -320,8 +354,8 @@ bias). The server refuses a KDF with fewer than 600 000 iterations (as the brows
 
 ### 6.2 Folders, files, index
 
-`folder` = `{id, parent ("" = top level), name, rev, deleted_at?}`
-`file` = `{id, folder, size (size_ct), chunks, meta, key_wrap, ext, kind, thumb (bool), light? ({id, size (plain bytes)}, 6.8), created_at, rev, deleted_at?}`
+`folder` = `{id, parent ("" = top level), name, rev, open? (4.8), deleted_at?}`
+`file` = `{id, folder, size (size_ct), chunks, meta, key_wrap, ext, kind, thumb (bool), light? ({id, size (plain bytes)}, 6.8), open? (the server has its key, 4.8), created_at, rev, deleted_at?}`
 
 Every change bumps the member's `rev` counter; each row carries the `rev` of its last change, and purged rows leave a
 tombstone. The browser keeps the index in IndexedDB and asks only for what changed.
@@ -329,10 +363,10 @@ tombstone. The browser keeps the index in IndexedDB and asks only for what chang
 | Call | Body | Result |
 |---|---|---|
 | `GET /api/index?since=N` | | `{rev, folders:[folder], files:[file], removed:{folders:[id], files:[id]}}`: rows changed after `rev N` (all when `since=0`), including items in the bin (they carry `deleted_at`), plus ids purged since. Read from the database in pages of 2 000 rows (keyset on `rev, id`) that are written to the client between reads, so a slow reader never holds a database connection |
-| `POST /api/folders` | `{id,parent,name}` | `201 folder`. `404` parent, `409 exists` |
+| `POST /api/folders` | `{id,parent,name,open?}` | `201 folder`. `404` parent, `409 exists` |
 | `PATCH /api/folders/{id}` | `{name}` | `204` |
 | `PATCH /api/files/{id}` | `{meta, rev?}` | `204` (rename, or details added). With `rev`: only if the row still has that `rev`, else `409 changed` (a device that adds a song's tags in the background must never undo a rename made elsewhere) |
-| `POST /api/move` | `{files:[id],folders:[id],to}` | `204`. `409 cycle` (a folder into itself or below) |
+| `POST /api/move` | `{files:[id],folders:[id],to,auth?,keys?}` | `204`. `409 cycle` (a folder into itself or below). Into an unlocked folder (4.8): `keys` = `{<file id>: fileKey}` of every file that was locked, with `auth`; `409 keys_needed {missing:[id]}` without them, `401 bad_login` |
 | `POST /api/trash` | `{files:[id],folders:[id]}` | `204`: to the bin (a folder takes everything inside with it) |
 | `POST /api/bin/restore` | `{files,folders}` | `204`. Items whose folder is gone come back at the top level |
 | `POST /api/bin/purge` | `{files,folders}` or `{all:true}` | `204`: gone for good now |
@@ -351,7 +385,7 @@ they still count against the quota (`bin`).
 |---|---|---|
 | `POST /api/uploads` | `{id,folder,size,chunks,fp,src_fp?,key_wrap,meta,ext,kind}` | `201 {id, have:[]}`; or `200 {id, have:[i...], key_wrap, meta, resume:true}` when an unfinished upload with the same `fp` exists (the browser continues it with the stored key and meta, which are bound to the id of the first attempt: it must keep using that id; the folder given last wins). `409 duplicate {file, deleted, smaller}`, `507 quota_full`, `507 service_full`, `413 too_big` (over 20 GB), `403 account_disabled`, `404` folder |
 | `PUT /api/uploads/{id}/chunks/{i}` | raw chunk | `204`. Same chunk again replaces it. `400 bad_chunk` (wrong size), `503 storage_down` |
-| `POST /api/uploads/{id}/finish` | | `200 file`. `409 incomplete {missing:[i...]}` |
+| `POST /api/uploads/{id}/finish` | `{open_key?}` | `200 file`. `409 incomplete {missing:[i...]}`. `409 keys_needed` when the folder is unlocked (4.8): the browser, when it sees that folder as unlocked too, asks again with the file's key |
 | `GET /api/uploads` | | `[{id, folder, size, chunks, have, fp, key_wrap, meta, created_at}]`: unfinished uploads |
 | `DELETE /api/uploads/{id}` | | `204` |
 
@@ -482,6 +516,7 @@ asking is what the app warns about, for as long as it stays unknown.
 | `deleted`, `restored`, `purged` | things were moved to Recently deleted, put back, deleted for good by the member | the files named in the request |
 | `share_made`, `share_stopped` | a shared link was made or stopped (6.6) | |
 | `share_opened` | someone opened a shared link (no session, `device_id` 0, the visitor's `device` and `ip`) | |
+| `unlocked`, `locked` | a folder was unlocked or locked again (4.8) | |
 
 Lines of the same member, device, kind and address less than 10 minutes apart are one line: `n` counts them, `last_at`
 moves on, and `files` keeps the first 30 ids (the page shows their names from its own index). The server cannot tell a
@@ -508,6 +543,20 @@ the account.
 
 Reading a light copy writes `opened` in the activity (6.7) like reading the file, and nothing in the download history.
 Unfinished light copies untouched for 24 hours are deleted.
+
+### 6.9 Unlocked folders (4.8)
+
+| Call | Body | Result |
+|---|---|---|
+| `POST /api/folders/{id}/unlock` | `{auth, name, keys:{<file id>: fileKey}}` | `204`. `name` = the folder's name sealed as an unlocked one; `keys` of every file at any depth, Recently deleted included (body up to 8 MB). `401 bad_login`, `429 slow_down`, `409 keys_needed {missing:[id]}`, `404`. Nothing changes unless all of it is right |
+| `POST /api/folders/{id}/lock` | `{name}` | `204`. `name` sealed as a locked one. Folders below that were unlocked on their own are locked too. `409 inside_unlocked` when a folder above it is unlocked |
+| `GET /api/files/{id}/plain` | | the song or video itself, unlocked by the server as it is sent, with byte ranges (`206`). `404` unless the file is in an unlocked folder and of kind `music` or `video`: nothing else is ever sent unlocked |
+| `GET /api/files/{id}/light/{light_id}/plain` | | the same for its light copy |
+
+Plain answers have a `Content-Type` from a fixed list of sound and video types (by `ext`, else `application/octet-stream`),
+`Content-Disposition: attachment`, `Content-Security-Policy: default-src 'none'; sandbox`, `Cache-Control: private,
+max-age=604800` and an `ETag`. They count as reads like the chunks they are made of (6.4, 6.7). Saving, sharing, zips and every other
+viewer keep reading the locked chunks. Signing out answers with `Clear-Site-Data: "cache"`.
 
 ## 7. The browser's file reader (service worker)
 
@@ -547,6 +596,8 @@ Previews and downloads go through the service worker, so a file is never held wh
 - Never log request bodies, proofs, tokens, cookies, query strings, file names (the server has none) or full IPs in the
   access log: addresses there are shortened to IPv4 /24 and IPv6 /48; only brute-force records name the whole address.
   Share ids are in paths: the access log writes `/s/…`, `/api/s/…` and `/api/shares/…` instead.
+- File keys are accepted only for files in an unlocked folder, or one being unlocked, and with the password's proof (4.8, 6.9),
+  except for a file the member just added there.
 - Every request has its own read and write deadline (30 s for JSON routes; minutes for chunk transfers; the index and
   static files a little more), set with `http.ResponseController` on top of the server-wide limits.
 - The data folder is created `0700`, an existing one is chmod-ed to `0700` at start, and the process runs with

@@ -31,6 +31,7 @@ func (s *Server) Jobs() []Job {
 		}},
 		{Name: "sweep-reads", Every: 10 * time.Minute, Run: func(context.Context) error { s.reads.Sweep(); return nil }},
 		{Name: "purge-activity", Every: 6 * time.Hour, Run: func(ctx context.Context) error { return s.st.PurgeActivity(ctx) }},
+		{Name: "light-copies", Every: 20 * time.Second, Run: s.MakeLights},
 		{Name: "shares", Every: time.Minute, Run: func(ctx context.Context) error { _, err := s.EndShares(ctx); return err }},
 	}
 }

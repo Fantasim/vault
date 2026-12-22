@@ -60,6 +60,7 @@ type meJSON struct {
 	Bin        int64    `json:"bin"`    // the part of used that is in the bin
 	Adding     int64    `json:"adding"` // bytes reserved by unfinished uploads
 	SessionID  int64    `json:"session_id"`
+	MakesLight bool     `json:"makes_light"` // the server makes the light copies of unlocked folders (4.8)
 }
 
 func (s *Server) me(r *http.Request, u *store.User, sessionID int64) (meJSON, error) {
@@ -70,7 +71,7 @@ func (s *Server) me(r *http.Request, u *store.User, sessionID int64) (meJSON, er
 	return meJSON{
 		User:       userJSON{ID: u.ID, Username: u.Username, Admin: u.Admin, CreatedAt: u.CreatedAt},
 		WrapMaster: u.WrapMaster, Kdf: kdfJSON{Salt: u.KdfSalt, Iter: u.KdfIter},
-		Disabled: u.Disabled(), Quota: u.Quota, Used: used, Bin: bin, Adding: adding, SessionID: sessionID,
+		Disabled: u.Disabled(), Quota: u.Quota, Used: used, Bin: bin, Adding: adding, SessionID: sessionID, MakesLight: s.MakesLight(),
 	}, nil
 }
 
@@ -292,6 +293,7 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	sess := sessionOf(r)
 	_ = s.st.DeleteSession(r.Context(), sess.UserID, sess.ID)
 	http.SetCookie(w, s.clearCookie(s.sessionCookieName()))
+	w.Header().Set("Clear-Site-Data", `"cache"`) // songs of unlocked folders the browser kept (6.9)
 	noContent(w)
 }
 

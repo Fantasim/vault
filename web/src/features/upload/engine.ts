@@ -15,7 +15,7 @@ import { afterChange } from '@/features/library/live'
 import { getFileKey } from '@/features/library/keys'
 import { decodeFile } from '@/features/library/decode'
 import { pathLabel, uniqueName } from '@/features/library/derive'
-import { createFolder, restoreItems, takenNames } from '@/features/library/ops'
+import { createFolder, keyForUnlocked, restoreItems, takenNames } from '@/features/library/ops'
 import { addFileLocally, libraryContext, syncNow, useLibraryStore } from '@/features/library/store'
 import { runPreAdd, type AddEntry } from './pre-add'
 import { TERMINAL, useUploads, type UploadItem } from './store'
@@ -656,7 +656,7 @@ async function stageSend(id: string): Promise<void> {
     ui().patch(id, { sent: file.size })
     trace(id, 'all pieces sent')
 
-    let row = await finishWithRetry(id, rt, fileId, fileKey, have, (b) => b > 0 && recordBytes(b))
+    let row = await finishWithRetry(id, rt, { fileId, folderId, keyWrap: start.key_wrap || startBody.key_wrap }, fileKey, have, (b) => b > 0 && recordBytes(b))
     if (thumb) {
       try {
         const sealed = await encryptThumb(fileKey, new Uint8Array(await thumb.blob.arrayBuffer()), fileId)
@@ -753,12 +753,24 @@ async function sendChunks(
   if (failure) throw failure
 }
 
-async function finishWithRetry(id: string, rt: Runtime, fileId: string, fileKey: CryptoKey, have: Set<number>, onBytes: (n: number) => void) {
+async function finishWithRetry(
+  id: string,
+  rt: Runtime,
+  { fileId, folderId, keyWrap }: { fileId: string; folderId: string; keyWrap: string },
+  fileKey: CryptoKey,
+  have: Set<number>,
+  onBytes: (n: number) => void,
+) {
   const { signal } = rt.abort
+  let openKey: string | undefined
   for (let attempt = 0; ; attempt++) {
     try {
-      return await within(api.finishUpload(fileId), 60_000, 'Finishing')
+      return await within(api.finishUpload(fileId, openKey), 60_000, 'Finishing')
     } catch (e) {
+      if (e instanceof ApiError && e.code === 'keys_needed' && !openKey) {
+        openKey = await keyForUnlocked(folderId, keyWrap, fileId) // an unlocked folder: the server needs the file's key
+        if (openKey) continue
+      }
       if (e instanceof ApiError && e.code === 'incomplete' && attempt < 3) {
         const missing = (e.body?.missing as number[] | undefined) ?? []
         if (!missing.length) throw e

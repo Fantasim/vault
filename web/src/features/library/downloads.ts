@@ -6,7 +6,7 @@ import { messageFor } from '@/lib/api'
 import { refreshDownloads } from './live'
 import { holdLeavePrompt } from '@/features/upload/leave'
 import { uniqueName } from './derive'
-import { openStream } from './stream'
+import { lockedStream } from './stream'
 import { plainStream } from './read'
 import { getIndex, useLibraryStore } from './store'
 import type { LibFile, LibFolder } from './types'
@@ -16,7 +16,7 @@ import type { LibFile, LibFolder } from './types'
 /** Downloads one file through the service worker (any size, straight to disk). The server records it in the file's history. */
 export async function downloadFile(file: LibFile): Promise<void> {
   try {
-    const stream = await openStream(file)
+    const stream = await lockedStream(file)
     // A navigation, not <a download>: Chromium sends downloads started by an anchor straight to the network and
     // skips the service worker (the address would answer 404). The worker's answer is an attachment, so the page stays.
     holdLeavePrompt()

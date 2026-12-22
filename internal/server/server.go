@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -21,6 +22,7 @@ import (
 
 	"vault/internal/cache"
 	"vault/internal/config"
+	"vault/internal/convert"
 	"vault/internal/storage"
 	"vault/internal/store"
 )
@@ -55,6 +57,8 @@ type Server struct {
 	thumbsDir string
 	grantKey  []byte // signs the grants of shared links (derived from VAULT_SECRET)
 	thumbSize thumbSizeCache
+	converter *convert.Converter // makes light copies for unlocked folders; nil without ffmpeg
+	lightRest time.Time          // after a problem that is not the file's, no light copies until then (the job only)
 
 	// Version of the running build, sent to pages so an open app can tell it is out of date and reload.
 	Version string
@@ -71,6 +75,13 @@ func New(cfg config.Config, st *store.Store, be storage.Backend, ca *cache.Cache
 	s := &Server{cfg: cfg, st: st, backend: be, cache: ca, log: log, rate: newIPRates(),
 		now: time.Now, thumbsDir: filepath.Join(cfg.DataDir, "thumbs"), grantKey: gk}
 	s.jsonLimit.Store(int64(30 * time.Second))
+	if cfg.FFmpeg != "" {
+		self, err := os.Executable()
+		if err != nil {
+			return nil, fmt.Errorf("own program: %w", err)
+		}
+		s.converter = &convert.Converter{FFmpeg: cfg.FFmpeg, Self: self}
+	}
 	s.reads = newReadTracker(func() time.Time { return s.now() })
 	site, err := loadStatic(static)
 	if err != nil {

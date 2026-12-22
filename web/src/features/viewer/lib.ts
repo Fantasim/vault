@@ -1,7 +1,8 @@
 // The ONLY place the viewers, Photos and Music import the library from. The FILES fork implements these modules
 // (see src/features/library/types.ts); tests mock this file.
 export { useLibrary, useFolderPath, usePhotos, useMusicFolders } from '@/features/library/hooks'
-export { openStream, loadThumbUrl, getFileKey, downloadFile, downloadMany, backfillThumb } from '@/features/library/access'
+export type { OpenedFile } from '@/features/library/stream'
+export { openStream, plainFailed, loadThumbUrl, getFileKey, downloadFile, downloadMany, backfillThumb } from '@/features/library/access'
 export { trashItems, restoreItems, saveTrackTags } from '@/features/library/ops'
 export { useDownloads } from '@/lib/api'
 

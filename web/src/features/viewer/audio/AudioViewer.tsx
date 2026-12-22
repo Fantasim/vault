@@ -7,6 +7,7 @@ import { lightFailed, playsLight, useLessData } from '@/features/light/play'
 import { Button } from '@/components/ui'
 import { DocHead, DocMessage, Opening, ProblemScreen } from '../Screens'
 import { probeProblem, type OpenProblem } from '../errors'
+import { plainFailed } from '../lib'
 import { useFileStream } from '../useFileStream'
 import { useSaveWord } from '../mode'
 import { AudioKeys, VideoControls } from '../gallery/VideoControls'
@@ -84,6 +85,7 @@ export function AudioViewer({ file, onDownload }: { file: LibFile; onDownload: (
                   preload="metadata"
                   aria-label={title}
                   onError={() => {
+                    if (stream.status === 'ready' && stream.stream.plain) return plainFailed(file), stream.retry()
                     if (light) return lightFailed(file), retryOriginal()
                     void probeProblem(url).then((p) => setFault(p === 'other' ? 'codec' : p))
                   }}

@@ -158,6 +158,8 @@ export const KIND: Record<ActivityKind, { title: (n: number) => string; about: s
   share_made: { title: (n) => times(n, 'Shared link made'), about: 'Anyone with that link can read what it shares, until you stop it.' },
   share_stopped: { title: (n) => times(n, 'Shared link stopped'), about: 'The link no longer opens anything.' },
   share_opened: { title: (n) => times(n, 'Shared link opened'), about: 'Someone with one of your links opened it. They have no account.' },
+  unlocked: { title: (n) => times(n, 'Folder unlocked'), about: 'The server can open the files in it, until you lock it again.' },
+  locked: { title: (n) => times(n, 'Folder locked'), about: 'Only you can open the files in it again.' },
 }
 
 /** The names of a line's files as this device knows them: "a.pdf, b.jpg and 12 more". A file that is gone has no name any more. */

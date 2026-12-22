@@ -48,6 +48,8 @@ export interface Me {
   /** Bytes reserved by uploads that are not finished (not shown as "used") */
   adding?: number
   session_id: string
+  /** The server makes the light copies of unlocked folders by itself (4.8) */
+  makes_light?: boolean
 }
 /** PROTOCOL 3.1: what the signed-in device sends to make a QR code work (none of it opens anything by itself) */
 export interface DeviceLinkBody {
@@ -82,6 +84,8 @@ export interface Folder {
   /** encrypted name (b64u) */
   name: string
   rev: number
+  /** Unlocked (4.8), and so is everything in it */
+  open?: boolean
   deleted_at?: number
 }
 export interface FileRow {
@@ -97,6 +101,8 @@ export interface FileRow {
   thumb: boolean
   /** Its light copy (4.7): size in plain bytes */
   light?: { id: string; size: number }
+  /** The server has its key: it is in an unlocked folder (4.8) */
+  open?: boolean
   created_at: number
   rev: number
   deleted_at?: number
@@ -111,6 +117,15 @@ export interface MoveBody {
   files: string[]
   folders: string[]
   to: string
+  /** Locked things into an unlocked folder (4.8): the password's proof and the keys of those files */
+  auth?: string
+  keys?: Record<string, string>
+}
+export interface UnlockBody {
+  auth: string
+  /** The folder's name, sealed again as an unlocked folder */
+  name: string
+  keys: Record<string, string>
 }
 export interface IdsBody {
   files: string[]
@@ -363,6 +378,8 @@ export type ActivityKind =
   | 'share_made'
   | 'share_stopped'
   | 'share_opened'
+  | 'unlocked'
+  | 'locked'
 export interface ActivityEvent {
   id: number
   at: number

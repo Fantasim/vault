@@ -153,6 +153,7 @@ export function VideoSlide({
                 if (e.currentTarget.readyState > 0) at.current.playing = false
               }}
               onError={() => {
+                if (stream.status === 'ready' && stream.stream.plain) return lib.plainFailed(file), stream.retry()
                 if (light) {
                   // A light copy that does not play: the original takes over.
                   lightFailed(file)

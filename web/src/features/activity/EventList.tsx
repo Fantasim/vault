@@ -5,6 +5,8 @@ import {
   KeyRound,
   Link2,
   Link2Off,
+  Lock,
+  LockOpen,
   LogIn,
   MousePointerClick,
   Plus,
@@ -35,6 +37,8 @@ const ICON: Record<ActivityKind, LucideIcon> = {
   share_made: Link2,
   share_stopped: Link2Off,
   share_opened: MousePointerClick,
+  unlocked: LockOpen,
+  locked: Lock,
 }
 
 /** A line is gold when it has to be checked: a device not confirmed (and not this one), or a wrong password. */

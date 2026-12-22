@@ -31,6 +31,8 @@ const (
 	EvDeleted      = "deleted"
 	EvRestored     = "restored"
 	EvPurged       = "purged"
+	EvUnlocked     = "unlocked"
+	EvLocked       = "locked"
 	EvShareMade    = "share_made"
 	EvShareStopped = "share_stopped"
 	EvShareOpened  = "share_opened"

@@ -1,9 +1,10 @@
 import { ApiError, api, messageFor } from '@/lib/api'
-import { encryptFolderName, encryptMeta, type FileMeta } from '@/lib/crypto'
+import { encryptFolderName, encryptMeta, fileKeyForServer, startLogin, type FileMeta } from '@/lib/crypto'
 import { newFolderId } from '@/lib/files'
 import { nameProblem } from '@/lib/names'
 import { toast } from '@/components/ui/feedback'
-import { descendantFolders, isInside, uniqueName } from './derive'
+import { decodeMany } from './decode'
+import { descendantFolders, isInside, uniqueName, unlockedRoot } from './derive'
 import { libraryContext, mutateLibrary, syncNow, useLibraryStore } from './store'
 import { adjustAccount, afterChange, refreshAccount } from './live'
 import type { LibFile, LibFolder } from './types'
@@ -15,6 +16,14 @@ export class NameClashError extends Error {
     super(clashes.length === 1 ? `There is already a ${clashes[0]!.name} here.` : `There are already ${clashes.length} items with these names here.`)
     this.name = 'NameClashError'
     this.clashes = clashes
+  }
+}
+
+/** Locked files are about to go in an unlocked folder, which asks for the password. The caller asks and tries again with `auth`. */
+export class PasswordNeededError extends Error {
+  constructor(readonly count: number) {
+    super('Type your password to unlock these files.')
+    this.name = 'PasswordNeededError'
   }
 }
 
@@ -79,19 +88,20 @@ function metaOf(f: LibFile, name: string): FileMeta {
   return m
 }
 
-export async function createFolder(parent: string, name: string): Promise<LibFolder> {
+/** `unlocked`: the server will be able to open what is put in it (PROTOCOL 4.8). */
+export async function createFolder(parent: string, name: string, unlocked = false): Promise<LibFolder> {
   const clean = name.trim()
   if (!clean) throw new ApiError(400, 'error', 'Give the folder a name.')
   const problem = nameProblem(clean)
   if (problem) throw new ApiError(400, 'error', problem)
   if (nameTaken(parent, clean)) throw new NameClashError([{ id: '', name: clean, kind: 'folder' }])
   const id = newFolderId()
-  const enc = await encryptFolderName(metaKey(), clean, id)
-  const folder: LibFolder = { id, parent, name: clean, rev: 0 }
+  const enc = await encryptFolderName(metaKey(), clean, id, unlocked)
+  const folder: LibFolder = { id, parent, name: clean, rev: 0, open: unlocked || undefined }
   return run(
     () => mutateLibrary((d) => d.folders.set(id, folder)),
     async () => {
-      await api.createFolder({ id, parent, name: enc })
+      await api.createFolder({ id, parent, name: enc, open: unlocked || undefined })
       return folder
     },
   )
@@ -108,7 +118,7 @@ export async function renameFolder(id: string, name: string, opts: { keepBoth?: 
     if (!opts.keepBoth) throw new NameClashError([{ id, name: clean, kind: 'folder' }])
     clean = uniqueName(clean, takenNames(f.parent, new Set([id])))
   }
-  const enc = await encryptFolderName(metaKey(), clean, id)
+  const enc = await encryptFolderName(metaKey(), clean, id, f.open)
   await run(
     () => mutateLibrary((d) => d.folders.set(id, { ...f, name: clean })),
     () => api.renameFolder(id, enc),
@@ -158,8 +168,11 @@ export interface MoveArgs {
   to: string
 }
 
-/** Moving is a change to the list only: nothing is sent again (docs/PLAN: instant). */
-export async function moveItems(args: MoveArgs, opts: { keepBoth?: boolean } = {}): Promise<void> {
+/**
+ * Moving is a change to the list only: nothing is sent again (docs/PLAN: instant). Out of an unlocked folder the files are
+ * locked again; into one, `auth` (passwordProof) is needed when some were locked.
+ */
+export async function moveItems(args: MoveArgs, opts: { keepBoth?: boolean; auth?: string } = {}): Promise<void> {
   const s = lib()
   for (const id of args.folders) {
     if (isInside(s.folders, args.to, id)) throw new ApiError(409, 'cycle', "A folder can't go inside itself.")
@@ -188,6 +201,10 @@ export async function moveItems(args: MoveArgs, opts: { keepBoth?: boolean } = {
   for (const id of folders) take(id, 'folder', s.folders.get(id)!.name)
   for (const id of files) take(id, 'file', s.files.get(id)!.name)
   if (clashes.length && !opts.keepBoth) throw new NameClashError(clashes)
+  const moving = [...expand({ files, folders }).files]
+  const locked = unlockedRoot(s.folders, args.to) ? moving.filter((id) => !s.files.get(id)?.open) : []
+  if (locked.length && !opts.auth) throw new PasswordNeededError(locked.length)
+  const unlock = locked.length ? { auth: opts.auth, keys: await keysForServer(locked) } : {}
   for (const r of renames) {
     if (r.kind === 'file') await renameFile(r.id, r.name, { keepBoth: true })
     else await renameFolder(r.id, r.name, { keepBoth: true })
@@ -198,9 +215,84 @@ export async function moveItems(args: MoveArgs, opts: { keepBoth?: boolean } = {
       mutateLibrary((d) => {
         for (const id of files) d.files.set(id, { ...d.files.get(id)!, folder: args.to })
         for (const id of folders) d.folders.set(id, { ...d.folders.get(id)!, parent: args.to })
+        settleOpen(d, moving)
       }),
-    () => api.move({ files, folders, to: args.to }),
+    () => api.move({ files, folders, to: args.to, ...unlock }),
   )
+}
+
+// ---------- unlocked folders (PROTOCOL 4.8) ----------
+
+/** The proof the server asks for before it unlocks anything. A wrong password (`cannot_unlock`) is found out here, not sent. */
+export async function passwordProof(password: string): Promise<string> {
+  const me = await api.me() // the newest settings: the password may have changed on another device
+  const login = await startLogin(me.user.username, password, me.kdf)
+  await login.unlock(me.wrap_master)
+  return login.auth
+}
+
+async function keysForServer(ids: Iterable<string>): Promise<Record<string, string>> {
+  const files = [...ids].map((id) => lib().files.get(id)).filter((f) => f !== undefined)
+  const key = metaKey()
+  return Object.fromEntries(await decodeMany(files, async (f) => [f.id, await fileKeyForServer(key, f.keyWrap, f.id)] as const))
+}
+
+/** A file is unlocked exactly when its folder is: sets that again for these files. */
+function settleOpen(d: { files: Map<string, LibFile>; folders: Map<string, LibFolder> }, ids: Iterable<string>): void {
+  const known = new Map<string, true | undefined>()
+  for (const id of ids) {
+    const f = d.files.get(id)
+    if (!f) continue
+    if (!known.has(f.folder)) known.set(f.folder, unlockedRoot(d.folders, f.folder) ? true : undefined)
+    const open = known.get(f.folder)
+    if (f.open !== open) d.files.set(id, { ...f, open })
+  }
+}
+
+/** Gives the server the keys of everything in the folder (the bin included). Nothing is fetched or sent again. */
+export async function unlockFolder(id: string, password: string): Promise<void> {
+  const auth = await passwordProof(password)
+  for (let attempt = 0; ; attempt++) {
+    await syncNow() // files added on another device need their key given too
+    const f = lib().folders.get(id)
+    if (!f || f.deletedAt) throw new ApiError(404, 'not_found', '')
+    const files = expand({ files: [], folders: [id] }).files
+    try {
+      await api.unlockFolder(id, { auth, name: await encryptFolderName(metaKey(), f.name, id, true), keys: await keysForServer(files) })
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'keys_needed' && attempt < 2) continue // one arrived in between
+      throw e
+    }
+    mutateLibrary((d) => {
+      d.folders.set(id, { ...d.folders.get(id)!, open: true })
+      settleOpen(d, files)
+    })
+    void syncNow()
+    afterChange()
+    return
+  }
+}
+
+/** The server erases the keys: only the member can open what is in it again. */
+export async function lockFolder(id: string): Promise<void> {
+  const f = lib().folders.get(id)
+  if (!f) return
+  const all = expand({ files: [], folders: [id] })
+  const name = await encryptFolderName(metaKey(), f.name, id)
+  await run(
+    () =>
+      mutateLibrary((d) => {
+        for (const x of all.folders) if (d.folders.get(x)?.open) d.folders.set(x, { ...d.folders.get(x)!, open: undefined })
+        settleOpen(d, all.files)
+      }),
+    () => api.lockFolder(id, name),
+  )
+}
+
+/** The key of a file being added, when it goes in an unlocked folder. The server's word is not enough to be given one. */
+export async function keyForUnlocked(folderId: string, keyWrap: string, fileId: string): Promise<string | undefined> {
+  if (!unlockedRoot(lib().folders, folderId)) await syncNow()
+  return unlockedRoot(lib().folders, folderId) ? fileKeyForServer(metaKey(), keyWrap, fileId) : undefined
 }
 
 interface Ids {
@@ -259,6 +351,7 @@ export async function restoreItems(ids: Ids): Promise<void> {
           const folder = f.folder && d.folders.get(f.folder)?.deletedAt && !all.folders.has(f.folder) ? '' : f.folder
           d.files.set(id, { ...f, folder, deletedAt: undefined })
         }
+        settleOpen(d, all.files)
       }),
     () => api.restore(ids),
     { bin: -stored([...all.files].filter((id) => lib().files.get(id)?.deletedAt)) },

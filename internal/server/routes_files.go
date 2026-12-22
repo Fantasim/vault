@@ -28,6 +28,7 @@ func (s *Server) registerFileRoutes(mux *http.ServeMux) {
 	s.registerReadRoutes(mux)
 	s.registerThumbRoutes(mux)
 	s.registerLightRoutes(mux)
+	s.registerOpenRoutes(mux)
 }
 
 // ---- JSON shapes (PROTOCOL.md 6.2) ----
@@ -37,6 +38,7 @@ type folderJSON struct {
 	Parent    string `json:"parent"`
 	Name      string `json:"name"`
 	Rev       int64  `json:"rev"`
+	Open      bool   `json:"open,omitempty"`
 	DeletedAt *int64 `json:"deleted_at,omitempty"`
 }
 
@@ -51,6 +53,7 @@ type fileJSON struct {
 	Kind      string     `json:"kind"`
 	Thumb     bool       `json:"thumb"`
 	Light     *lightJSON `json:"light,omitempty"`
+	Open      bool       `json:"open,omitempty"`
 	CreatedAt int64      `json:"created_at"`
 	Rev       int64      `json:"rev"`
 	DeletedAt *int64     `json:"deleted_at,omitempty"`
@@ -58,11 +61,11 @@ type fileJSON struct {
 
 func fileOut(f *store.File) fileJSON {
 	return fileJSON{ID: f.ID, Folder: f.Folder, Size: f.SizeCT, Chunks: f.Chunks, Meta: f.Meta, KeyWrap: f.KeyWrap,
-		Ext: f.Ext, Kind: f.Kind, Thumb: f.Thumb, Light: lightOut(f.Light), CreatedAt: f.CreatedAt, Rev: f.Rev, DeletedAt: f.DeletedAt}
+		Ext: f.Ext, Kind: f.Kind, Thumb: f.Thumb, Light: lightOut(f.Light), Open: f.Open, CreatedAt: f.CreatedAt, Rev: f.Rev, DeletedAt: f.DeletedAt}
 }
 
 func folderOut(f *store.Folder) folderJSON {
-	return folderJSON{ID: f.ID, Parent: f.Parent, Name: f.Name, Rev: f.Rev, DeletedAt: f.DeletedAt}
+	return folderJSON{ID: f.ID, Parent: f.Parent, Name: f.Name, Rev: f.Rev, Open: f.Open, DeletedAt: f.DeletedAt}
 }
 
 // ---- index ----
@@ -157,6 +160,7 @@ type folderBody struct {
 	ID     string `json:"id"`
 	Parent string `json:"parent"`
 	Name   string `json:"name"`
+	Open   bool   `json:"open"`
 }
 
 func (s *Server) handleCreateFolder(w http.ResponseWriter, r *http.Request) {
@@ -169,7 +173,7 @@ func (s *Server) handleCreateFolder(w http.ResponseWriter, r *http.Request) {
 		apiError(w, http.StatusBadRequest, "bad_request", "Could not read the request.")
 		return
 	}
-	f, err := s.st.CreateFolder(r.Context(), sess.UserID, b.ID, b.Parent, b.Name)
+	f, err := s.st.CreateFolder(r.Context(), sess.UserID, b.ID, b.Parent, b.Name, b.Open)
 	switch {
 	case err == nil:
 		writeJSON(w, http.StatusCreated, folderOut(f))
@@ -244,11 +248,15 @@ type itemsBody struct {
 	Folders []string `json:"folders"`
 	To      string   `json:"to"`
 	All     bool     `json:"all"`
+
+	// a move into an unlocked folder: the password's proof and the keys of what was locked
+	Auth string            `json:"auth"`
+	Keys map[string]string `json:"keys"`
 }
 
 func (s *Server) readItems(w http.ResponseWriter, r *http.Request) (itemsBody, bool) {
 	var b itemsBody
-	if !readJSONMax(w, r, &b, maxBatchBody) {
+	if !readJSONMax(w, r, &b, maxOpenBody) {
 		return b, false
 	}
 	if !validIDs(b.Files) || !validIDs(b.Folders) || !validParent(b.To) {
@@ -263,7 +271,15 @@ func (s *Server) handleMove(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	s.finish204(w, r, s.st.Move(r.Context(), sessionOf(r).UserID, b.Files, b.Folders, b.To), "move")
+	keys, ok := openKeys(w, b.Keys)
+	if !ok || (len(keys) > 0 && !s.passwordOK(w, r, b.Auth)) {
+		return
+	}
+	err := s.st.Move(r.Context(), sessionOf(r).UserID, b.Files, b.Folders, b.To, keys)
+	if keysNeeded(w, err) {
+		return
+	}
+	s.finish204(w, r, err, "move")
 }
 
 func (s *Server) handleTrash(w http.ResponseWriter, r *http.Request) {

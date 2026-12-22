@@ -2,12 +2,12 @@ import { ApiError } from '@/lib/api'
 import { toast } from '@/components/ui/feedback'
 import { downloadFile, downloadMany } from '@/features/library/access'
 import { pathLabel } from '@/features/library/derive'
-import { NameClashError, moveItems, restoreItems, trashItems } from '@/features/library/ops'
+import { NameClashError, PasswordNeededError, moveItems, restoreItems, trashItems } from '@/features/library/ops'
 import { useLibraryStore } from '@/features/library/store'
 import type { LibFile, LibFolder } from '@/features/library/types'
 import { useViewer } from '@/features/viewer/store'
 import { useUi } from '@/lib/state'
-import { askClash } from './dialogs-store'
+import { askClash, askUnlock } from './dialogs-store'
 
 /** Opens a file in the viewer, stepping through `siblings` (the folder's files, or search results). */
 export function openFile(file: LibFile, siblings: LibFile[]): void {
@@ -39,29 +39,37 @@ export function describeCount(files: number, folders: number): string {
   return plural(files, 'file', 'files')
 }
 
-/** Move with "Keep both / Cancel" on a same-name clash, and an Undo that puts everything back where it was. */
+/** Moves, asking what has to be asked: "Keep both / Cancel" on a same-name clash, the password when locked files go in an unlocked folder. */
+async function moveAsking(files: string[], folders: string[], to: string, keepBoth = false): Promise<boolean> {
+  const all = useLibraryStore.getState().folders
+  let auth: string | undefined
+  for (;;) {
+    try {
+      await moveItems({ files, folders, to }, { keepBoth, auth })
+      return true
+    } catch (e) {
+      if (e instanceof NameClashError && !keepBoth) {
+        keepBoth = await askClash(e.clashes.map((c) => c.name), pathLabel(all, to))
+        if (!keepBoth) return false
+      } else if (e instanceof PasswordNeededError && !auth) {
+        auth = (await askUnlock(e.count, all.get(to)?.name ?? '')) ?? undefined
+        if (!auth) return false
+      } else {
+        if (e instanceof ApiError && e.code === 'cycle') toast.error("A folder can't go inside itself.")
+        return false // ops already showed any other reason
+      }
+    }
+  }
+}
+
+/** Move, with an Undo that puts everything back where it was. */
 export async function moveWithUndo(fileIds: string[], folderIds: string[], to: string): Promise<boolean> {
   const s = useLibraryStore.getState()
   const origin = new Map<string, string>()
   for (const id of fileIds) origin.set(id, s.files.get(id)?.folder ?? '')
   for (const id of folderIds) origin.set(id, s.folders.get(id)?.parent ?? '')
   const dest = pathLabel(s.folders, to)
-  try {
-    try {
-      await moveItems({ files: fileIds, folders: folderIds, to })
-    } catch (e) {
-      if (!(e instanceof NameClashError)) throw e
-      const keep = await askClash(e.clashes.map((c) => c.name), dest)
-      if (!keep) return false
-      await moveItems({ files: fileIds, folders: folderIds, to }, { keepBoth: true })
-    }
-  } catch (e) {
-    if (e instanceof ApiError && e.code === 'cycle') {
-      toast.error("A folder can't go inside itself.")
-      return false
-    }
-    return false // ops already showed the reason
-  }
+  if (!(await moveAsking(fileIds, folderIds, to))) return false
   const moved = describeCount(fileIds.length, folderIds.length)
   toast(`Moved ${moved} to ${dest}`, {
     action: {
@@ -74,7 +82,7 @@ export async function moveWithUndo(fileIds: string[], folderIds: string[], to: s
           else g.folders.push(id)
           byParent.set(parent, g)
         }
-        for (const [parent, g] of byParent) void moveItems({ files: g.files, folders: g.folders, to: parent }, { keepBoth: true }).catch(() => undefined)
+        for (const [parent, g] of byParent) void moveAsking(g.files, g.folders, parent, true)
       },
     },
   })

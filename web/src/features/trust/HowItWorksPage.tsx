@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Copy, KeyRound, Link2, Server, Trash2 } from 'lucide-react'
+import { Copy, KeyRound, Link2, LockOpen, Server, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { BackButton, Page, PageHeader } from '@/components/page'
 import { Banner, Glass, Sealed } from '@/components/ui'
@@ -123,6 +123,10 @@ function WhatToKnow() {
         <Banner icon={<Link2 className="size-5 text-text-muted" aria-hidden="true" />} className={row}>
           If you share a link, anyone who has that link can open what you shared, until you stop it.
         </Banner>
+        <Banner icon={<LockOpen className="size-5 text-text-muted" aria-hidden="true" />} className={row}>
+          If you unlock a folder, the server can open the files in it, so music and videos play with less data. It still can&apos;t see their
+          names. Lock it again at any time.
+        </Banner>
       </div>
     </Glass>
   )
@@ -150,7 +154,7 @@ export function HowItWorksView({ back }: { back: ReactNode }) {
         <WhatToKnow />
         <div className="flex flex-col items-center gap-3 pt-2">
           <Sealed className="!h-[60px] !rounded-tile !pr-[26px] !pl-5 !text-lg" />
-          <p className="t-body-lg text-center">Only you can open your files, and whoever has a link you shared.</p>
+          <p className="t-body-lg text-center">Only you can open what is locked, and whoever has a link you shared.</p>
         </div>
       </div>
     </Page>

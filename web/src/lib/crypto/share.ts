@@ -13,7 +13,8 @@
 //   owner_wrap = iv || AES-GCM(metaKey, ikm, aad "vault/v1/share-owner|" + share_id)
 //
 // Key discipline: shareKey and every file key a visitor opens are non-extractable. A member's file key exists as raw
-// bytes only inside wrapFileKeyForShare (opened from key_wrap with metaKey, sealed again, wiped). ikm, sk and pw bytes
+// bytes only inside wrapFileKeyForShare (opened from key_wrap with metaKey, sealed again, wiped) and fileKeyForServer
+// (format.ts, unlocked folders). ikm, sk and pw bytes
 // are wiped as soon as the keys are derived; the secret leaves as the b64u text of the link (a string cannot be wiped).
 
 import { VaultCryptoError, hkdfAesKey, hkdfBits, normalizePassword } from './account'

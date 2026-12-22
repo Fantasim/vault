@@ -23,6 +23,7 @@ import { SearchView } from './Search'
 import { PhoneSelectionBar, PhoneSelectionHeader, SelectionBar } from './SelectionBar'
 import { SidePanels } from './SidePanels'
 import { useIsPhone, useMinWidth } from '@/lib/viewport'
+import { UnlockedLink, useUnlockedRoot } from './Unlocked'
 import { SORT_LABEL, sortFiles, sortFolders, useSort, type SortKey } from './shared'
 import { ItemGrid } from './Virtual'
 
@@ -34,6 +35,7 @@ export function FilesPage({ folderId }: { folderId: string }) {
   const me = useMe().data
   const contents = useFolderContents(folderId)
   const path = useFolderPath(folderId)
+  const unlocked = useUnlockedRoot(folderId)
   const sort = useSort()
   const view = useUi((s) => s.viewMode)
   const setView = useUi((s) => s.setViewMode)
@@ -248,7 +250,7 @@ export function FilesPage({ folderId }: { folderId: string }) {
             </IconButton>
           </>
         )}
-        <SealedLink />
+        {unlocked ? <UnlockedLink /> : <SealedLink />}
         <Button className="hidden md:inline-flex" icon={<Plus className="size-5" strokeWidth={2.25} aria-hidden="true" />} disabled={cannotAdd} onClick={pickers.open.files}>
           Add files
         </Button>

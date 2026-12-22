@@ -31,6 +31,7 @@ export async function decodeFile(metaKey: CryptoKey, row: FileRow): Promise<LibF
       album: m.album,
       thumb: row.thumb,
       light: row.light,
+      open: row.open,
       keyWrap: row.key_wrap,
       rev: row.rev,
       deletedAt: row.deleted_at,
@@ -55,13 +56,19 @@ export async function decodeFile(metaKey: CryptoKey, row: FileRow): Promise<LibF
 }
 
 export async function decodeFolder(metaKey: CryptoKey, row: Folder): Promise<LibFolder> {
-  let name: string
-  try {
-    name = await decryptFolderName(metaKey, row.name, row.id)
-  } catch {
-    name = 'Unreadable folder'
+  let name = 'Unreadable folder'
+  let open: boolean | undefined
+  // Unlocked only when its name was sealed as an unlocked folder too: the server's word alone is not enough (PROTOCOL 4.8).
+  for (const unlocked of row.open ? [true, false] : [false, true]) {
+    try {
+      name = await decryptFolderName(metaKey, row.name, row.id, unlocked)
+      open = (row.open && unlocked) || undefined
+      break
+    } catch {
+      // sealed the other way, or unreadable
+    }
   }
-  return { id: row.id, parent: row.parent, name, rev: row.rev, deletedAt: row.deleted_at }
+  return { id: row.id, parent: row.parent, name, rev: row.rev, open, deletedAt: row.deleted_at }
 }
 
 /** Decodes in batches and lets the page breathe between them, so 100 000 files do not freeze the screen. */

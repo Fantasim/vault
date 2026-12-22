@@ -53,6 +53,12 @@ describe('which files get one', () => {
     const files = [{ ...base, id: 'a' }, { ...base, id: 'b', light: { id: 'x', size: 1 } }, { ...base, id: 'c', deletedAt: 1 }, { ...base, id: 'd' }]
     expect(needsLight(files, new Set(['d'])).map((x) => x.id)).toEqual(['a'])
   })
+  test('those of unlocked folders are left to a server that makes them', () => {
+    const base = { kind: 'music', size: 10 * MB, dur: 240 } as LibFile
+    const files = [{ ...base, id: 'a' }, { ...base, id: 'b', open: true }] as LibFile[]
+    expect(needsLight(files, new Set(), true).map((x) => x.id)).toEqual(['a'])
+    expect(needsLight(files).map((x) => x.id)).toEqual(['a', 'b'])
+  })
 })
 
 describe('making light copies of what is already there', () => {

@@ -1,7 +1,7 @@
 // More fixtures for the viewer, gallery, music and compression specs. Generated in code (ffmpeg, Ghostscript and zip
 // when they are installed) and cached in fixtures/.cache, so a run does not redo the slow ones.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { crc32 } from 'node:zlib'
 import { randomBytes } from 'node:crypto'
@@ -40,7 +40,9 @@ export function cachedPath(file: string, make: (out: string) => void): string {
   if (!existsSync(out)) {
     const tmp = join(CACHE, `tmp${process.pid}-${file}`)
     make(tmp)
-    renameSync(tmp, out)
+    // another worker may have made it meanwhile, and be adding it right now: a file that changes under it is refused
+    if (existsSync(out)) rmSync(tmp)
+    else renameSync(tmp, out)
   }
   return out
 }

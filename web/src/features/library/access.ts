@@ -12,7 +12,7 @@ import type { LibFile } from './types'
 export { getFileKey } from './keys'
 export { readWhole, plainStream } from './read'
 export { downloadFile, downloadMany } from './downloads'
-export { openStream } from './stream'
+export { openStream, plainFailed } from './stream'
 
 // ---- thumbnails ----
 const THUMB_CACHE_MAX = 1000
