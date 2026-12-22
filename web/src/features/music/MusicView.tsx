@@ -6,7 +6,7 @@ import { Page, PageHeader, SealedLink } from '@/components/page'
 import { useIsPhone } from '@/lib/viewport'
 import type { LibFile } from '@/features/library/types'
 import * as lib from '@/features/viewer/lib'
-import { useTrackInfo, usePrefetchInfo, useTrackInfoStore, type TrackInfo } from './info'
+import { trackInfoOf, useTrackInfo, usePrefetchInfo, useTrackInfoStore, type TrackInfo } from './info'
 import { Equalizer, clock, totalLength, trackSeconds } from './parts'
 import { selectCurrentId, usePlayer } from './store'
 
@@ -93,8 +93,9 @@ function TrackRow({ file, n, tracks, playing }: { file: LibFile; n: number; trac
 }
 
 /** True when the words typed are all in the track's title, artist, album or file name. */
-function matches(file: LibFile, info: TrackInfo | undefined, words: string[]): boolean {
-  const hay = `${info?.title ?? ''} ${info?.artist ?? ''} ${info?.album ?? ''} ${file.name}`.toLowerCase()
+function matches(file: LibFile, read: TrackInfo | undefined, words: string[]): boolean {
+  const info = trackInfoOf(file, read)
+  const hay = `${info.title} ${info.artist ?? ''} ${info.album ?? ''} ${file.name}`.toLowerCase()
   return words.every((w) => hay.includes(w))
 }
 
@@ -112,7 +113,7 @@ export function MusicView() {
   const [query, setQuery] = useState('')
   const play = usePlayer((s) => s.play)
   const current = usePlayer(selectCurrentId)
-  usePrefetchInfo(all)
+  usePrefetchInfo(all, phone)
   const tracks = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)
     return words.length ? all.filter((f) => matches(f, infos[f.id], words)) : all

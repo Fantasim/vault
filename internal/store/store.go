@@ -37,6 +37,7 @@ var (
 	ErrTooBig      = errors.New("file too big")
 	ErrDisabled    = errors.New("account paused")
 	ErrIncomplete  = errors.New("upload incomplete")
+	ErrChanged     = errors.New("changed since it was read")
 )
 
 // Limits and lifetimes (PROTOCOL.md).

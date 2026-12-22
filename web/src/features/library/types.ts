@@ -28,6 +28,9 @@ export interface LibFile {
   h?: number
   dur?: number // seconds, audio/video
   smaller?: boolean // made smaller before adding
+  title?: string // music: from the song's tags; '' = read, it has none; undefined = never read
+  artist?: string
+  album?: string
   thumb: boolean // server holds a thumbnail
   keyWrap: string // key_wrap as stored; unwrap with getFileKey()
   rev?: number // the server's change counter of this row (a shared folder resends a file's row when it moved on)
@@ -52,6 +55,7 @@ export interface LibrarySnapshot {
 // Actions (src/features/library/ops.ts), all optimistic with rollback and plain-words toast on failure:
 //   createFolder(parent, name): Promise<LibFolder>
 //   renameFile(id, name) / renameFolder(id, name)
+//   saveTrackTags(id, tags)                                                         // silent: a song's tags into its details
 //   moveItems({ files, folders, to })
 //   trashItems({ files, folders }) / restoreItems(...) / purgeItems(...) / purgeAll()
 // File access (src/features/library/access.ts):

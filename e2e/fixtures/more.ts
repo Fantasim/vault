@@ -1,7 +1,7 @@
 // More fixtures for the viewer, gallery, music and compression specs. Generated in code (ffmpeg, Ghostscript and zip
 // when they are installed) and cached in fixtures/.cache, so a run does not redo the slow ones.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { crc32 } from 'node:zlib'
 import { randomBytes } from 'node:crypto'
@@ -34,10 +34,19 @@ export const hasZip = (() => {
   }
 })()
 
-function cached(file: string, make: (out: string) => void): Buffer {
+/** Made under another name, then moved in place: a second worker must never read a file that is still being written. */
+export function cachedPath(file: string, make: (out: string) => void): string {
   const out = join(CACHE, file)
-  if (!existsSync(out)) make(out)
-  return readFileSync(out)
+  if (!existsSync(out)) {
+    const tmp = join(CACHE, `tmp${process.pid}-${file}`)
+    make(tmp)
+    renameSync(tmp, out)
+  }
+  return out
+}
+
+function cached(file: string, make: (out: string) => void): Buffer {
+  return readFileSync(cachedPath(file, make))
 }
 
 // ------------------------------------------------------------------------------------------------ EXIF
@@ -147,11 +156,11 @@ export const hostileMarkdown = (name = 'trip.md'): Fixture => ({
 /** A tiny MP3 with ID3v2.3 tags (title, artist, album) so the player can show them. */
 export function mp3Tagged(name: string, title: string, artist: string, album: string): Fixture {
   if (hasFfmpeg) {
-    // a real, decodable MP3 (3 s of a sine wave) with ID3v2.3 tags written by ffmpeg
-    const buf = cached(`song-${Buffer.from(title).toString('hex')}.mp3`, (out) => {
+    // a real, decodable MP3 (30 s of a sine wave: long enough not to end while a test clicks around) with ID3v2.3 tags written by ffmpeg
+    const buf = cached(`song30-${Buffer.from(title).toString('hex')}.mp3`, (out) => {
       execFileSync(
         'ffmpeg',
-        ['-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=3', '-c:a', 'libmp3lame', '-b:a', '64k', '-id3v2_version', '3', '-metadata', `title=${title}`, '-metadata', `artist=${artist}`, '-metadata', `album=${album}`, out],
+        ['-y', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=30', '-c:a', 'libmp3lame', '-b:a', '64k', '-id3v2_version', '3', '-metadata', `title=${title}`, '-metadata', `artist=${artist}`, '-metadata', `album=${album}`, out],
         { stdio: 'ignore' },
       )
     })

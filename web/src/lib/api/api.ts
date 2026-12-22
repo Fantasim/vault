@@ -63,7 +63,8 @@ export const api = {
   index: (since = 0) => get<IndexResponse>(`/api/index?since=${since}`),
   createFolder: (body: { id: string; parent: string; name: string }) => post<Folder>('/api/folders', body),
   renameFolder: (id: string, name: string) => patch(`/api/folders/${enc(id)}`, { name }),
-  renameFile: (id: string, meta: string) => patch(`/api/files/${enc(id)}`, { meta }),
+  /** With `rev`, refused (`changed`) when the file was changed since that rev. */
+  renameFile: (id: string, meta: string, rev?: number) => patch(`/api/files/${enc(id)}`, { meta, rev }),
   move: (body: MoveBody) => post('/api/move', body),
   trash: (body: IdsBody) => post('/api/trash', body),
   restore: (body: IdsBody) => post('/api/bin/restore', body),

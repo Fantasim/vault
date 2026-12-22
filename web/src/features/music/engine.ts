@@ -1,12 +1,15 @@
 import * as lib from '@/features/viewer/lib'
 import type { LibFile } from '@/features/library/types'
 import { probeProblem } from '@/features/viewer/errors'
-import { ensureTrackInfo, useTrackInfoStore } from './info'
+import { ensureTrackInfo, trackInfoOf, useTrackInfoStore } from './info'
 import { setMediaSession, setPlaybackState, clearMediaSession } from './mediaSession'
 import { currentId, step } from './queue'
 import { resolver, usePlayer, selectCurrentId } from './store'
 
 type Opened = { id: string; url: string; forget(): void }
+
+/** Seconds before the end at which the next track's first piece is fetched: a skipped or stopped list then costs nothing. */
+export const WARM_BEFORE_END = 30
 
 /**
  * The one audio element behind the player. It lives outside React so music keeps playing while the user moves
@@ -18,6 +21,7 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
   let gen = 0
   let current: Opened | null = null
   let next: Opened | null = null
+  let warmed = '' // "current>next" already asked for: once per pair, also when it failed
   let failStreak = 0
   let lastToken = usePlayer.getState().loadToken
   let lastSeek = usePlayer.getState().seekTo.n
@@ -47,12 +51,13 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
     const q = step(st.queue, 1, true, resolver.alive)
     const id = q ? currentId(q) : undefined
     if (!id || id === currentId(st.queue)) return
-    if (next?.id === id) return
+    const cur = selectCurrentId(st)
+    if (next?.id === id || warmed === `${cur}>${id}`) return
     const f = getFile(id)
     if (!f) return
+    warmed = `${cur}>${id}`
     next?.forget()
     next = null
-    const cur = selectCurrentId(st)
     try {
       const o = await open(f)
       if (selectCurrentId(usePlayer.getState()) !== cur) {
@@ -70,6 +75,7 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
     const st = usePlayer.getState()
     const id = selectCurrentId(st)
     const my = ++gen
+    warmed = ''
     if (!id) {
       audio.pause()
       audio.removeAttribute('src')
@@ -127,9 +133,9 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
   }
 
   function refreshSession(file: LibFile) {
-    const info = useTrackInfoStore.getState().byId[file.id]
+    const info = trackInfoOf(file, useTrackInfoStore.getState().byId[file.id])
     setMediaSession(
-      { title: info?.title ?? file.name, artist: info?.artist, album: info?.album, cover: info?.cover },
+      { title: info.title, artist: info.artist, album: info.album, cover: info.cover },
       {
         play: () => set({ playing: true }),
         pause: () => set({ playing: false }),
@@ -142,6 +148,7 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
 
   const onTime = () => {
     set({ position: audio.currentTime, duration: Number.isFinite(audio.duration) ? audio.duration : 0 })
+    if (audio.duration - audio.currentTime < WARM_BEFORE_END) void preloadNext()
     if (typeof navigator !== 'undefined' && 'mediaSession' in navigator && Number.isFinite(audio.duration) && audio.duration > 0) {
       try {
         navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: audio.playbackRate })
@@ -161,7 +168,6 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
     // no change: tell the lock screen when sound really starts.
     setPlaybackState(true)
   }
-  const onCanPlay = () => void preloadNext()
   const onError = () => {
     const id = selectCurrentId(usePlayer.getState())
     const file = id ? getFile(id) : undefined
@@ -174,7 +180,6 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
   audio.addEventListener('loadedmetadata', onTime)
   audio.addEventListener('ended', onEnded)
   audio.addEventListener('playing', onPlaying)
-  audio.addEventListener('canplay', onCanPlay)
   audio.addEventListener('error', onError)
 
   const unsub = usePlayer.subscribe((s, prev) => {
@@ -215,7 +220,6 @@ export function startPlayerEngine(getFile: (id: string) => LibFile | undefined):
     audio.removeEventListener('loadedmetadata', onTime)
     audio.removeEventListener('ended', onEnded)
     audio.removeEventListener('playing', onPlaying)
-    audio.removeEventListener('canplay', onCanPlay)
     audio.removeEventListener('error', onError)
     audio.pause()
     current?.forget()

@@ -178,6 +178,7 @@ export function createFakeServer(opts: FakeServerOptions = {}): FakeServer {
       const f = s.files.get(m[1]!)
       if (!f) return err(404, 'not_found')
       const b = await j()
+      if (b.rev && b.rev !== f.rev) return err(409, 'changed')
       s.files.set(f.id, { ...f, meta: b.meta, rev: bump() })
       return json(null, 204)
     }

@@ -35,13 +35,14 @@ export function wholeDuration(
   return (fileBytes - before) / bytesPerSecond
 }
 
-/**
- * Title, artist, album and cover from the start of the file (where ID3 and most tags live): one ranged read, not the
- * whole file. Never throws; a file without readable tags just gives {}.
- */
-export async function readAudioTags(url: string, size: number, signal?: AbortSignal): Promise<AudioTags> {
+/** The start of a song, where ID3 and most tags live. Throws when it could not be read. */
+export function readAudioHead(url: string, size: number, signal?: AbortSignal): Promise<Uint8Array> {
+  return readRange(url, 0, Math.min(size, HEAD) - 1, signal)
+}
+
+/** Title, artist, album and cover from the start of a file of `size` bytes. Never throws; no readable tags gives {}. */
+export async function parseAudioTags(bytes: Uint8Array, size: number): Promise<AudioTags> {
   try {
-    const bytes = await readRange(url, 0, Math.min(size, HEAD) - 1, signal)
     const meta = await parseBuffer(bytes, undefined, { duration: false, skipPostHeaders: true })
     const cover = selectCover(meta.common.picture)
     return {
@@ -53,6 +54,24 @@ export async function readAudioTags(url: string, size: number, signal?: AbortSig
       duration: wholeDuration(meta.format, bytes.byteLength, size),
       cover: cover ? new Blob([cover.data as Uint8Array<ArrayBuffer>], { type: cover.format }) : undefined,
     }
+  } catch {
+    return {}
+  }
+}
+
+/** The tags of an opened file: one ranged read, not the whole file. Never throws. */
+export async function readAudioTags(url: string, size: number, signal?: AbortSignal): Promise<AudioTags> {
+  try {
+    return await parseAudioTags(await readAudioHead(url, size, signal), size)
+  } catch {
+    return {}
+  }
+}
+
+/** The tags of a song that is on this device (being added). Never throws. */
+export async function readFileTags(file: Blob): Promise<AudioTags> {
+  try {
+    return await parseAudioTags(new Uint8Array(await file.slice(0, HEAD).arrayBuffer()), file.size)
   } catch {
     return {}
   }

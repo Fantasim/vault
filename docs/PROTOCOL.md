@@ -117,7 +117,8 @@ encryption (AAD) before the server is asked. The server refuses an id that exist
 fileKey  = 32 random bytes, one per file
 key_wrap = b64u(iv || AES-GCM(metaKey, iv, fileKey, aad = "vault/v1/fkey|" + fileId))
 meta     = b64u(iv || AES-GCM(metaKey, iv, pad64(JSON), aad = "vault/v1/meta|" + fileId))
-           JSON = {name, type (MIME), size (plain bytes), mtime?, taken? (date taken, ms), w?, h?, dur?, smaller? (true when made smaller)}
+           JSON = {name, type (MIME), size (plain bytes), mtime?, taken? (date taken, ms), w?, h?, dur?, smaller? (true when made smaller),
+                   title?, artist?, album? (music: what the song's own tags say; title "" = read, it has none)}
 name     = b64u(iv || AES-GCM(metaKey, iv, pad64(utf8(folderName)), aad = "vault/v1/folder|" + folderId))
 
 CS       = 4 MiB (4 194 304 bytes) of plaintext per chunk
@@ -310,7 +311,7 @@ tombstone. The browser keeps the index in IndexedDB and asks only for what chang
 | `GET /api/index?since=N` | | `{rev, folders:[folder], files:[file], removed:{folders:[id], files:[id]}}`: rows changed after `rev N` (all when `since=0`), including items in the bin (they carry `deleted_at`), plus ids purged since. Read from the database in pages of 2 000 rows (keyset on `rev, id`) that are written to the client between reads, so a slow reader never holds a database connection |
 | `POST /api/folders` | `{id,parent,name}` | `201 folder`. `404` parent, `409 exists` |
 | `PATCH /api/folders/{id}` | `{name}` | `204` |
-| `PATCH /api/files/{id}` | `{meta}` | `204` (rename) |
+| `PATCH /api/files/{id}` | `{meta, rev?}` | `204` (rename, or details added). With `rev`: only if the row still has that `rev`, else `409 changed` (a device that adds a song's tags in the background must never undo a rename made elsewhere) |
 | `POST /api/move` | `{files:[id],folders:[id],to}` | `204`. `409 cycle` (a folder into itself or below) |
 | `POST /api/trash` | `{files:[id],folders:[id]}` | `204`: to the bin (a folder takes everything inside with it) |
 | `POST /api/bin/restore` | `{files,folders}` | `204`. Items whose folder is gone come back at the top level |

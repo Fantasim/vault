@@ -73,6 +73,9 @@ function metaOf(f: LibFile, name: string): FileMeta {
   if (f.h !== undefined) m.h = f.h
   if (f.dur !== undefined) m.dur = f.dur
   if (f.smaller) m.smaller = true
+  if (f.title !== undefined) m.title = f.title
+  if (f.artist !== undefined) m.artist = f.artist
+  if (f.album !== undefined) m.album = f.album
   return m
 }
 
@@ -128,6 +131,25 @@ export async function renameFile(id: string, name: string, opts: { keepBoth?: bo
     () => mutateLibrary((d) => d.files.set(id, { ...f, name: clean })),
     () => api.renameFile(id, enc),
   )
+}
+
+/**
+ * Keeps what a song's tags say in its own (locked) details, so no device has to read the song again just to list it.
+ * Silent: it runs behind the member's back, and refuses to touch a file that changed since this device last saw it.
+ */
+export async function saveTrackTags(id: string, tags: { title?: string; artist?: string; album?: string; duration?: number }): Promise<void> {
+  const f = lib().files.get(id)
+  if (!f || f.deletedAt || f.title !== undefined || !f.rev) return
+  const add = { title: tags.title ?? '', artist: tags.artist, album: tags.album, dur: f.dur ?? tags.duration }
+  try {
+    await api.renameFile(id, await encryptMeta(metaKey(), metaOf({ ...f, ...add }, f.name), id), f.rev)
+    mutateLibrary((d) => {
+      const now = d.files.get(id)
+      if (now) d.files.set(id, { ...now, ...add })
+    })
+  } catch {
+    // offline, or changed elsewhere meanwhile: another visit does it
+  }
 }
 
 export interface MoveArgs {

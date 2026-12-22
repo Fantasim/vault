@@ -3,7 +3,8 @@ import { BlobReader, BlobWriter, ZipReader, type FileEntry } from '@zip.js/zip.j
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { ApiError, api } from '@/lib/api'
 import { CS } from '@/lib/crypto/constants'
-import { encryptThumb } from '@/lib/crypto'
+import { encryptMeta, encryptThumb } from '@/lib/crypto'
+import { toast } from '@/components/ui/feedback'
 import { useCounts } from '@/lib/state/counts'
 
 vi.mock('@/components/ui/feedback', () => {
@@ -14,7 +15,7 @@ vi.mock('@/components/ui/feedback', () => {
 import { loadThumbUrl, getFileKey } from './access'
 import { __resetLibraryForTests, getIndex, syncNow, useLibraryStore } from './store'
 import { downloadMany, planZip, type ZipSink } from './downloads'
-import { NameClashError, createFolder, moveItems, purgeAll, purgeItems, renameFile, restoreItems, trashItems } from './ops'
+import { NameClashError, createFolder, moveItems, purgeAll, purgeItems, renameFile, restoreItems, saveTrackTags, trashItems } from './ops'
 import { readWhole } from './read'
 import { seedFile, seedFolder, startedRig, type Rig } from './test-helpers'
 import { binFolderFiles } from './hooks'
@@ -139,6 +140,32 @@ describe('operations', () => {
     await syncNow()
     expect(lib().files.get(id)!.name).toBe('new name.txt')
     expect(lib().files.get(id)!.size).toBe('content of old.txt'.length)
+  })
+
+  test("a song's tags are kept in its locked details, and a rename keeps them", async () => {
+    const { id } = await seedFile(rig, { name: '01.mp3' })
+    await syncNow()
+    await saveTrackTags(id, { title: 'Gymnopédie', artist: 'Satie', duration: 185 })
+    await syncNow()
+    expect(lib().files.get(id)).toMatchObject({ name: '01.mp3', title: 'Gymnopédie', artist: 'Satie', dur: 185 })
+    await renameFile(id, '02.mp3')
+    await syncNow()
+    expect(lib().files.get(id)).toMatchObject({ name: '02.mp3', title: 'Gymnopédie', artist: 'Satie' })
+  })
+
+  test("saving a song's tags never undoes a rename made on another device, and says nothing", async () => {
+    vi.mocked(toast.error).mockClear()
+    const { id } = await seedFile(rig, { name: 'before.mp3' })
+    await syncNow()
+    const row = rig.server.files.get(id)!
+    const renamed = await encryptMeta(rig.keys.metaKey, { name: 'after.mp3', type: 'audio/mpeg', size: 1 }, id)
+    await api.renameFile(id, renamed) // the other device; this one has not heard of it yet
+    expect(rig.server.files.get(id)!.rev).not.toBe(row.rev)
+    await saveTrackTags(id, { title: 'Song' })
+    await syncNow()
+    expect(lib().files.get(id)!.name).toBe('after.mp3')
+    expect(lib().files.get(id)!.title).toBeUndefined()
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   test('a folder cannot move into itself or below', async () => {

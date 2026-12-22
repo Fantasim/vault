@@ -11,7 +11,7 @@ const tracks: LibFile[] = [
   makeFile({ id: '3'.repeat(22), name: 'Nocturne Op.9 No.2.flac', folder: folder.id, dur: 270 }),
 ]
 
-const h = vi.hoisted(() => ({ downloads: [] as string[] }))
+const h = vi.hoisted(() => ({ downloads: [] as string[], readHead: vi.fn(() => Promise.resolve(new Uint8Array(1))), save: vi.fn() }))
 vi.mock('@/features/viewer/lib', () => ({
   useMusicFolders: () => [{ folder, tracks }],
   useLibrary: () => ({ status: 'ready', folders: new Map([[folder.id, folder]]), files: new Map(tracks.map((t) => [t.id, t])) }),
@@ -20,10 +20,12 @@ vi.mock('@/features/viewer/lib', () => ({
   loadThumbUrl: () => Promise.resolve(undefined),
   downloadFile: (f: { id: string }) => h.downloads.push(f.id),
   getFile: () => undefined,
+  saveTrackTags: h.save,
 }))
 vi.mock('@/features/viewer/audio/tags', async (orig) => ({
   ...(await orig<typeof import('@/features/viewer/audio/tags')>()),
-  readAudioTags: () => Promise.resolve({}),
+  readAudioHead: h.readHead,
+  parseAudioTags: () => Promise.resolve({}),
 }))
 
 // The screen header's Sealed badge links to "How it works": a plain anchor stands in for the router's Link here.

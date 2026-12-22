@@ -8,7 +8,7 @@ import { encryptedChunks, lockedBlob, newFileId, newFileKey, type LockedChunk } 
 import { useSession } from '@/lib/state/session'
 import { formatBytes } from '@/components/format'
 import { extOf, kindForExt } from '@/components/ui/kinds'
-import { makeThumbnail, type MadeThumb } from '@/features/thumbs'
+import { makeThumbnail, readSongTags, type MadeThumb } from '@/features/thumbs'
 import { waitOnline } from '@/features/library/connectivity'
 import { afterChange } from '@/features/library/live'
 import { getFileKey } from '@/features/library/keys'
@@ -602,7 +602,14 @@ async function stageSend(id: string): Promise<void> {
     if (taken_ !== undefined) meta.taken = taken_
     const w = rt.entry.w ?? thumb?.w
     const h = rt.entry.h ?? thumb?.h
-    const dur = rt.entry.dur ?? thumb?.dur
+    // A song's title and artist go into its locked details, so listing the music never has to read the song itself.
+    const song = kind === 'music' ? await within(readSongTags(file), thumbTimeoutMs, 'Reading the song').catch(() => undefined) : undefined
+    if (song) {
+      meta.title = song.title ?? ''
+      if (song.artist) meta.artist = song.artist
+      if (song.album) meta.album = song.album
+    }
+    const dur = rt.entry.dur ?? thumb?.dur ?? song?.duration
     if (w) meta.w = w
     if (h) meta.h = h
     if (dur) meta.dur = dur

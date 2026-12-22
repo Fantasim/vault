@@ -20,6 +20,10 @@ export type FileMeta = {
   h?: number
   dur?: number
   smaller?: boolean
+  /** Music, from the song's own tags. `title` is "" when they were read and there is none. */
+  title?: string
+  artist?: string
+  album?: string
 }
 
 /** Pads with spaces so the length is a multiple of 64 (hides the exact name length). */

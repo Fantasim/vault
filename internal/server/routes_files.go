@@ -205,6 +205,7 @@ func (s *Server) handleRenameFile(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	var b struct {
 		Meta string `json:"meta"`
+		Rev  int64  `json:"rev"`
 	}
 	if !validID(id) {
 		apiError(w, http.StatusNotFound, "not_found", "Unknown address.")
@@ -217,7 +218,7 @@ func (s *Server) handleRenameFile(w http.ResponseWriter, r *http.Request) {
 		apiError(w, http.StatusBadRequest, "bad_request", "Could not read the request.")
 		return
 	}
-	s.finish204(w, r, s.st.RenameFile(r.Context(), sess.UserID, id, b.Meta), "rename file")
+	s.finish204(w, r, s.st.RenameFile(r.Context(), sess.UserID, id, b.Meta, b.Rev), "rename file")
 }
 
 // finish204 answers 204 on success and maps the usual store errors otherwise.
@@ -229,6 +230,8 @@ func (s *Server) finish204(w http.ResponseWriter, r *http.Request, err error, wh
 		apiError(w, http.StatusNotFound, "not_found", "That is not there any more.")
 	case errors.Is(err, store.ErrCycle):
 		apiError(w, http.StatusConflict, "cycle", "A folder can't go inside itself.")
+	case errors.Is(err, store.ErrChanged):
+		apiError(w, http.StatusConflict, "changed", "That was changed on another device.")
 	default:
 		s.internal(w, r, what, err)
 	}

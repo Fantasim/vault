@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { create } from 'zustand'
 import { onSignOut } from '@/features/library/cleanup'
 import type { LibFile } from '@/features/library/types'
-import { readAudioTags, titleFromName } from '@/features/viewer/audio/tags'
+import { parseAudioTags, readAudioHead, titleFromName } from '@/features/viewer/audio/tags'
 import * as lib from '@/features/viewer/lib'
 
 export interface TrackInfo {
@@ -28,6 +28,7 @@ export const useTrackInfoStore = create<InfoState>((set) => ({
 
 const queue = new PQueue({ concurrency: 2 })
 const started = new Set<string>()
+let listed = 0 // songs read only to list them, this visit
 
 // Cover pictures are unlocked bytes held behind blob: addresses: they go, with the tags, when the member signs out.
 onSignOut(() => {
@@ -35,9 +36,13 @@ onSignOut(() => {
   for (const info of Object.values(useTrackInfoStore.getState().byId)) if (info.cover) URL.revokeObjectURL(info.cover)
   useTrackInfoStore.setState({ byId: {} })
   started.clear()
+  listed = 0
 })
 
-/** Title, artist and cover of a track from its own tags: one small ranged read, queued, once per track per visit. */
+/**
+ * Title, artist and cover of a track from its own tags, once per track per visit. The read costs the song's whole first
+ * piece (4 MB: a locked piece opens only as a whole), so what it says is kept in the file's details for every device.
+ */
 export function ensureTrackInfo(file: LibFile, knownUrl?: string): void {
   if (started.has(file.id)) return
   started.add(file.id)
@@ -50,7 +55,8 @@ export function ensureTrackInfo(file: LibFile, knownUrl?: string): void {
         url = s.url
         forget = s.forget
       }
-      const t = await readAudioTags(url, file.size)
+      const t = await parseAudioTags(await readAudioHead(url, file.size), file.size)
+      void lib.saveTrackTags(file.id, t)
       useTrackInfoStore.getState().set(file.id, {
         title: t.title ?? titleFromName(file.name),
         artist: t.artist,
@@ -59,23 +65,39 @@ export function ensureTrackInfo(file: LibFile, knownUrl?: string): void {
         cover: t.cover ? URL.createObjectURL(t.cover) : undefined,
       })
     } catch {
-      useTrackInfoStore.getState().set(file.id, { title: titleFromName(file.name) })
+      useTrackInfoStore.getState().set(file.id, trackInfoOf(file))
     } finally {
       forget?.()
     }
   })
 }
 
-/** What to show for a track: tag data when read, else the file name. */
-export function useTrackInfo(file: LibFile | undefined): TrackInfo | undefined {
-  const info = useTrackInfoStore((s) => (file ? s.byId[file.id] : undefined))
-  if (!file) return undefined
-  return info ?? { title: titleFromName(file.name) }
+/** What to show for a track: its tags as read this visit, else as kept in its details, else its file name. */
+export function trackInfoOf(file: LibFile, read?: TrackInfo): TrackInfo {
+  return read ?? { title: file.title || titleFromName(file.name), artist: file.artist, album: file.album, duration: file.dur }
 }
 
-/** Starts reading the tags of a playlist's first tracks as soon as it is on screen. */
-export function usePrefetchInfo(files: LibFile[], max = 40): void {
+export function useTrackInfo(file: LibFile | undefined): TrackInfo | undefined {
+  const info = useTrackInfoStore((s) => (file ? s.byId[file.id] : undefined))
+  return file && trackInfoOf(file, info)
+}
+
+function savesData(): boolean {
+  return Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData)
+}
+
+/**
+ * Reads the tags of songs added before tags were kept in their details, at most `max` a visit. Never on a phone, nor
+ * when the browser is asked to save data: there a song shows its file name until it is played, or a computer has read it.
+ */
+export function usePrefetchInfo(files: LibFile[], phone: boolean, max = 40): void {
   useEffect(() => {
-    files.slice(0, max).forEach((f) => ensureTrackInfo(f))
-  }, [files, max])
+    if (phone || savesData()) return
+    for (const f of files) {
+      if (listed >= max) return
+      if (f.title !== undefined || started.has(f.id)) continue
+      listed++
+      ensureTrackInfo(f)
+    }
+  }, [files, phone, max])
 }
