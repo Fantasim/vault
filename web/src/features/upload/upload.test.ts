@@ -282,18 +282,19 @@ describe('connections and resuming', () => {
     rig.server.offlineAfterChunks = 2
     await addFiles([entry(file('video.mov', content))], { folderId: '' })
     await vi.waitFor(() => expect(items()[0]!.state).toBe('paused'), { timeout: 5000 })
-    const had = [...rig.server.uploads.values()][0]!.have.size
+    const had = new Set([...rig.server.uploads.values()][0]!.have.keys()) // a piece on its way may still land after this
+    expect(had.size).toBeGreaterThanOrEqual(2)
     __resetUploadsForTests() // the tab closes
     rig.server.offline = false
     setOnline(null)
-    const putsBefore = rig.server.calls.filter((c) => c.method === 'PUT' && c.path.includes('/chunks/')).length
+    const sent = () => rig.server.calls.filter((c) => c.method === 'PUT' && c.path.includes('/chunks/')).map((c) => Number(c.path.split('/').pop()))
+    const before = sent().length
     await addFiles([entry(file('video.mov', content))], { folderId: '' })
     await idle()
     const it = items()[0]!
     expect(it.state).toBe('done')
     expect(it.continued).toBe(true)
-    const puts = rig.server.calls.filter((c) => c.method === 'PUT' && c.path.includes('/chunks/')).length - putsBefore
-    expect(puts).toBe(4 - had)
+    expect(sent().slice(before).filter((i) => had.has(i))).toEqual([])
     expect(rig.server.files.size).toBe(1)
     const stored = lib().files.get([...rig.server.files.keys()][0]!)!
     expect(new Uint8Array(await (await readWhole(stored)).arrayBuffer())).toEqual(content)
