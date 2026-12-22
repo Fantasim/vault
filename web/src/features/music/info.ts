@@ -43,24 +43,25 @@ onSignOut(() => {
 /**
  * Title, artist and cover of a track from its own tags, once per track per visit. The read costs the song's whole first
  * piece (4 MB: a locked piece opens only as a whole), so what it says is kept in the file's details for every device.
+ * `opened`: the copy being played (its light copy carries the same tags and a small cover).
  */
-export function ensureTrackInfo(file: LibFile, knownUrl?: string): void {
+export function ensureTrackInfo(file: LibFile, opened?: { url: string; size: number }): void {
   if (started.has(file.id)) return
   started.add(file.id)
   void queue.add(async () => {
     let forget: (() => void) | undefined
     try {
-      let url = knownUrl
-      if (!url) {
+      let from = opened
+      if (!from) {
         const s = await lib.openStream(file)
-        url = s.url
+        from = { url: s.url, size: file.size }
         forget = s.forget
       }
-      const from = url
-      const t = await parseAudioTags(await readAudioHead(from, file.size), file.size, (a, b) => readRange(from, a, b - 1))
+      const { url, size } = from
+      const t = await parseAudioTags(await readAudioHead(url, size), size, (a, b) => readRange(url, a, b - 1))
       void lib.saveTrackTags(file.id, t)
       useTrackInfoStore.getState().set(file.id, {
-        // what the tags do not say, the kept details may
+        // what this copy does not say, the kept details may
         title: t.title || file.title || titleFromName(file.name),
         artist: t.artist ?? file.artist,
         album: t.album ?? file.album,

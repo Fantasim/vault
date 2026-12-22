@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"vault/internal/storage"
 	"vault/internal/store"
 )
 
@@ -118,38 +117,9 @@ func (s *Server) handleUploadChunk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	want := store.ChunkSizeCT(f.SizePlain, f.Chunks, idx)
-	if r.ContentLength >= 0 && r.ContentLength != want {
-		apiError(w, http.StatusBadRequest, "bad_chunk", "That piece has the wrong size.")
-		return
-	}
-	// One byte more than expected tells a too long body apart from an exact one without reading it all.
-	body := io.LimitReader(r.Body, want+1)
-	okey := storage.NewKey()
-	if err := s.putChunk(r.Context(), okey, body, want); err != nil {
-		switch {
-		case errors.Is(err, storage.ErrShortWrite):
-			apiError(w, http.StatusBadRequest, "bad_chunk", "That piece has the wrong size.")
-		case r.Context().Err() != nil:
-			// the browser went away; nothing to answer
-		default:
-			s.log.Error("store chunk", "err", err, "req", requestID(r))
-			apiError(w, http.StatusServiceUnavailable, "storage_down", "Couldn't reach where your files are kept. Try again.")
-		}
-		return
-	}
-	if err := s.st.AddChunk(r.Context(), sess.UserID, id, idx, okey, want); err != nil {
-		s.dropObject(okey)
-		if errors.Is(err, store.ErrNotFound) {
-			apiError(w, http.StatusNotFound, "not_found", "That upload is not there any more.")
-			return
-		}
-		if r.Context().Err() != nil {
-			return // the browser went away (closed or reloaded); the piece is sent again next time
-		}
-		s.internal(w, r, "record chunk", err)
-		return
-	}
-	noContent(w)
+	s.receiveChunk(w, r, want, "That upload is not there any more.", func(okey string, size int64) error {
+		return s.st.AddChunk(r.Context(), sess.UserID, id, idx, okey, size)
+	})
 }
 
 // putChunk writes one chunk object. The storage backends already retry transient failures themselves.

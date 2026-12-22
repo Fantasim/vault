@@ -1528,6 +1528,9 @@
     gap: var(--space-1);
     cursor: pointer;
   }
+  .v-act[aria-pressed="true"] {
+    background: var(--glass-active);
+  }
   .v-act--primary {
     background: var(--primary);
     color: var(--on-primary);

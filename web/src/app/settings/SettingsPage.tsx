@@ -13,6 +13,7 @@ import { APPEARANCE, DEVICE_LINK_SUB, OFFLINE_SUB, PASSWORD_HELP, SMALLER, SMALL
 import { PasswordDialog } from './PasswordDialog'
 import { SignOutDialog } from './SignOutDialog'
 import { SpaceCard } from './SpaceCard'
+import { LightRows } from '@/features/light/LightRows'
 import { useStandingCount } from '@/features/share/queries'
 import { linksSub } from '@/features/share/words'
 
@@ -182,6 +183,7 @@ function DesktopSettings({ me }: { me: Me }) {
                 />
               }
             />
+            <LightRows />
             <SettingRow
               icon={<Download {...ICON} />}
               label="Install Vault on this device"
@@ -257,6 +259,7 @@ function PhoneSettings({ me }: { me: Me }) {
       </Group>
       <Group label="This device">
         <PhoneRow icon={<Sun {...ICON} />} label="Appearance" sub={appearanceLabel} onClick={() => setPicker('appearance')} />
+        <LightRows />
         {dialogs.install.installed ? null : (
           <PhoneRow
             icon={<Download {...ICON} />}

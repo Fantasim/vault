@@ -32,6 +32,7 @@ function isInfo(x: unknown): x is StreamInfo {
   const i = x as Record<string, unknown>
   return (
     isShare(i.share) &&
+    (i.light === undefined || (typeof i.light === 'string' && SHARE_ID.test(i.light) && i.share === undefined)) &&
     typeof i.fileId === 'string' &&
     /^[A-Za-z0-9_-]{22}$/.test(i.fileId) &&
     typeof CryptoKey !== 'undefined' &&

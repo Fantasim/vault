@@ -27,6 +27,7 @@ func (s *Server) registerFileRoutes(mux *http.ServeMux) {
 	s.registerUploadRoutes(mux)
 	s.registerReadRoutes(mux)
 	s.registerThumbRoutes(mux)
+	s.registerLightRoutes(mux)
 }
 
 // ---- JSON shapes (PROTOCOL.md 6.2) ----
@@ -40,23 +41,24 @@ type folderJSON struct {
 }
 
 type fileJSON struct {
-	ID        string `json:"id"`
-	Folder    string `json:"folder"`
-	Size      int64  `json:"size"` // size_ct
-	Chunks    int    `json:"chunks"`
-	Meta      string `json:"meta"`
-	KeyWrap   string `json:"key_wrap"`
-	Ext       string `json:"ext"`
-	Kind      string `json:"kind"`
-	Thumb     bool   `json:"thumb"`
-	CreatedAt int64  `json:"created_at"`
-	Rev       int64  `json:"rev"`
-	DeletedAt *int64 `json:"deleted_at,omitempty"`
+	ID        string     `json:"id"`
+	Folder    string     `json:"folder"`
+	Size      int64      `json:"size"` // size_ct
+	Chunks    int        `json:"chunks"`
+	Meta      string     `json:"meta"`
+	KeyWrap   string     `json:"key_wrap"`
+	Ext       string     `json:"ext"`
+	Kind      string     `json:"kind"`
+	Thumb     bool       `json:"thumb"`
+	Light     *lightJSON `json:"light,omitempty"`
+	CreatedAt int64      `json:"created_at"`
+	Rev       int64      `json:"rev"`
+	DeletedAt *int64     `json:"deleted_at,omitempty"`
 }
 
 func fileOut(f *store.File) fileJSON {
 	return fileJSON{ID: f.ID, Folder: f.Folder, Size: f.SizeCT, Chunks: f.Chunks, Meta: f.Meta, KeyWrap: f.KeyWrap,
-		Ext: f.Ext, Kind: f.Kind, Thumb: f.Thumb, CreatedAt: f.CreatedAt, Rev: f.Rev, DeletedAt: f.DeletedAt}
+		Ext: f.Ext, Kind: f.Kind, Thumb: f.Thumb, Light: lightOut(f.Light), CreatedAt: f.CreatedAt, Rev: f.Rev, DeletedAt: f.DeletedAt}
 }
 
 func folderOut(f *store.Folder) folderJSON {

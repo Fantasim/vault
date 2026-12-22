@@ -10,6 +10,7 @@ import { formatBytes } from '@/components/format'
 import { extOf, kindForExt } from '@/components/ui/kinds'
 import { makeThumbnail, readSongTags, type MadeThumb } from '@/features/thumbs'
 import { waitOnline } from '@/features/library/connectivity'
+import { lightAfterAdd } from '@/features/light/engine'
 import { afterChange } from '@/features/library/live'
 import { getFileKey } from '@/features/library/keys'
 import { decodeFile } from '@/features/library/decode'
@@ -668,6 +669,7 @@ async function stageSend(id: string): Promise<void> {
     const libFile = await decodeFile(metaKey(), row)
     addFileLocally(libFile)
     ui().patch(id, { state: 'done', message: undefined, fileId })
+    lightAfterAdd(libFile, file)
     runtimes.delete(id)
     refreshAccount()
     void syncNow()

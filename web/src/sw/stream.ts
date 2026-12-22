@@ -2,7 +2,7 @@
 // needs. Nothing here touches the DOM or the service worker globals, so it can be tested with a fake fetch.
 
 import { ctChunkLen } from '../lib/crypto/constants'
-import { decryptChunk } from '../lib/crypto/format'
+import { decryptChunk, decryptLightChunk } from '../lib/crypto/format'
 import { rangeToChunks } from '../lib/files/range'
 import { ChunkCache } from './chunkCache'
 import { contentDisposition, safeContentType } from './contentType'
@@ -67,7 +67,7 @@ function loadChunk(info: StreamInfo, i: number, opts: ReadOptions, deps: StreamD
   // A download neither reads nor fills the cache (it goes through once, and must not push out what is being viewed).
   if (opts.download || !deps.cache) return fetchChunk(info, i, opts, deps)
   // A shared link's chunks are kept apart from the member's (a sign-out clears both anyway).
-  const key = info.share ? `s:${info.share.id}:${info.fileId}:${i}` : `${info.fileId}:${i}`
+  const key = info.share ? `s:${info.share.id}:${info.fileId}:${i}` : info.light ? `l:${info.light}:${i}` : `${info.fileId}:${i}`
   return deps.cache.load(key, () => fetchChunk(info, i, opts, deps))
 }
 
@@ -84,7 +84,8 @@ function chunkRequest(info: StreamInfo, i: number, headers: Record<string, strin
       { credentials: 'omit', cache: 'no-store', headers: { ...headers, 'X-Vault-Share': info.share.grant } },
     ]
   }
-  return [`/api/files/${encodeURIComponent(info.fileId)}/chunks/${i}`, { credentials: 'same-origin', cache, headers }]
+  const from = info.light ? `/light/${encodeURIComponent(info.light)}` : ''
+  return [`/api/files/${encodeURIComponent(info.fileId)}${from}/chunks/${i}`, { credentials: 'same-origin', cache, headers }]
 }
 
 async function fetchChunk(info: StreamInfo, i: number, opts: ReadOptions, deps: StreamDeps): Promise<Uint8Array> {
@@ -113,7 +114,9 @@ async function fetchChunk(info: StreamInfo, i: number, opts: ReadOptions, deps: 
   if (sealed.length !== ctChunkLen(i, info.size)) throw new StreamError(422, MSG.damaged)
   let plain: Uint8Array
   try {
-    plain = await decryptChunk(info.fileKey, sealed, info.fileId, i, info.chunks)
+    plain = info.light
+      ? await decryptLightChunk(info.fileKey, sealed, info.fileId, info.light, i, info.chunks)
+      : await decryptChunk(info.fileKey, sealed, info.fileId, i, info.chunks)
   } catch {
     throw new StreamError(422, MSG.damaged)
   }

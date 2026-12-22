@@ -265,11 +265,7 @@ func (s *Store) Usage(ctx context.Context, userID int64) (used, bin, adding int6
 
 // TotalStored is every stored byte of every member (for the service-wide cap).
 func (s *Store) TotalStored(ctx context.Context) (int64, error) {
-	var n int64
-	if err := s.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(size_ct), 0) FROM files`).Scan(&n); err != nil {
-		return 0, fmt.Errorf("total stored: %w", err)
-	}
-	return n, nil
+	return totalStored(ctx, s.db)
 }
 
 func normCode(code string) string { return strings.ToUpper(strings.TrimSpace(code)) }

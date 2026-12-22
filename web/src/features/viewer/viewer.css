@@ -100,6 +100,33 @@
 .vw-bar-wide {
   width: 100%;
 }
+/* A narrow window: a video's controls and the actions share one bar, so they stand closer. */
+.vw-bar {
+  container: vw-bar / inline-size;
+}
+@container vw-bar (max-width: 800px) {
+  .vw-bar-wide,
+  .vw-bar-wide .vw-slot {
+    gap: 0;
+  }
+  .vw-bar-wide .vw-scrub {
+    margin: 0 12px;
+  }
+}
+@container vw-bar (max-width: 680px) {
+  .vw-bar-wide:has(> .vw-slot:not(:empty)) {
+    height: auto;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    padding: 8px 12px;
+  }
+  .vw-bar-wide > .vw-slot {
+    flex: 1 0 100%;
+  }
+  .vw-bar-wide > .vw-slot + .v-sep {
+    display: none;
+  }
+}
 .vw-slot {
   flex: 1;
   min-width: 0;

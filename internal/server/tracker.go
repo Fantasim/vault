@@ -55,6 +55,7 @@ type readState struct {
 	mu   sync.Mutex
 	last time.Time
 
+	opened    bool    // "opened" was written in the member's activity
 	view      *bitset // every chunk served in this session, whatever the intent
 	viewEntry int64   // history entry written for a whole-file read in the page (0 = none)
 
@@ -169,15 +170,29 @@ func (s *Server) recordRead(ctx context.Context, e served) error {
 	if !st.view.mark(e.idx, e.size) {
 		return nil
 	}
-	if st.view.count == 1 {
-		// the first piece of a file this session had not read: "opened" in the member's activity (6.7)
-		s.event(ctx, store.Event{UserID: e.file.UserID, DeviceID: e.sess.DeviceID, Kind: store.EvOpened, Files: []string{e.file.ID},
-			Device: e.device, IP: e.ip, At: now.UnixMilli()})
-	}
+	s.markOpened(ctx, st, e, now)
 	if st.viewEntry == 0 && (n < pageDetectMinChunk || st.view.count*10 < n*9) {
 		return nil
 	}
 	return s.writeEntry(ctx, e, st.view, &st.viewEntry, "page", now)
+}
+
+// markOpened writes "opened" in the member's activity (6.7) at the first piece of a file this session had not read.
+func (s *Server) markOpened(ctx context.Context, st *readState, e served, now time.Time) {
+	if st.opened {
+		return
+	}
+	st.opened = true
+	s.event(ctx, store.Event{UserID: e.file.UserID, DeviceID: e.sess.DeviceID, Kind: store.EvOpened, Files: []string{e.file.ID},
+		Device: e.device, IP: e.ip, At: now.UnixMilli()})
+}
+
+// recordLightRead notes that a light copy was played (6.8): the file counts as opened, never as downloaded.
+func (s *Server) recordLightRead(ctx context.Context, e served) {
+	st := s.reads.get(readKey{session: e.sess.ID, file: e.file.ID})
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	s.markOpened(ctx, st, e, s.now())
 }
 
 // writeEntry creates the history entry the first time and updates it afterwards.

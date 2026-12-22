@@ -95,6 +95,8 @@ export interface FileRow {
   ext: string
   kind: Kind
   thumb: boolean
+  /** Its light copy (4.7): size in plain bytes */
+  light?: { id: string; size: number }
   created_at: number
   rev: number
   deleted_at?: number

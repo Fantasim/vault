@@ -36,6 +36,7 @@ type File struct {
 	SrcFp     *string
 	State     string // "uploading" or "ready"
 	Thumb     bool
+	Light     *LightRef // its finished light copy, if it has one
 	CreatedAt int64
 	UpdatedAt int64
 	Rev       int64
@@ -43,20 +44,29 @@ type File struct {
 	TrashRoot *string
 }
 
-const fileCols = `id, user_id, folder, size_plain, size_ct, chunks, meta, key_wrap, ext, kind, fp, src_fp, state, thumb, created_at, updated_at, rev, deleted_at, trash_root`
+// LightRef names the finished light copy of a file (PROTOCOL.md 4.7).
+type LightRef struct {
+	ID   string
+	Size int64 // plain bytes
+}
+
+const fileCols = `id, user_id, folder, size_plain, size_ct, chunks, meta, key_wrap, ext, kind, fp, src_fp, state, thumb, created_at, updated_at, rev, deleted_at, trash_root, light_id, light_size`
 
 func scanFile(r interface{ Scan(...any) error }) (*File, error) {
 	var f File
-	var src, trash sql.NullString
-	var del sql.NullInt64
+	var src, trash, lightID sql.NullString
+	var del, lightSize sql.NullInt64
 	var thumb int
 	err := r.Scan(&f.ID, &f.UserID, &f.Folder, &f.SizePlain, &f.SizeCT, &f.Chunks, &f.Meta, &f.KeyWrap, &f.Ext, &f.Kind,
-		&f.Fp, &src, &f.State, &thumb, &f.CreatedAt, &f.UpdatedAt, &f.Rev, &del, &trash)
+		&f.Fp, &src, &f.State, &thumb, &f.CreatedAt, &f.UpdatedAt, &f.Rev, &del, &trash, &lightID, &lightSize)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("scan file: %w", err)
+	}
+	if lightID.Valid {
+		f.Light = &LightRef{ID: lightID.String, Size: lightSize.Int64}
 	}
 	f.Thumb = thumb != 0
 	f.DeletedAt = nullPtr(del)
@@ -721,7 +731,8 @@ func purgeRows(ctx context.Context, tx *sql.Tx, userID int64, fileIDs, folderIDs
 	for i := 0; i < len(fileIDs); i += batch {
 		part := fileIDs[i:min(i+batch, len(fileIDs))]
 		ph, args := placeholders(len(part)), anyStrings(part)
-		rows, err := tx.QueryContext(ctx, `SELECT okey FROM file_chunks WHERE file_id IN (`+ph+`)`, args...)
+		rows, err := tx.QueryContext(ctx, `SELECT okey FROM file_chunks WHERE file_id IN (`+ph+`) UNION ALL SELECT okey FROM light_chunks WHERE file_id IN (`+ph+`)`,
+			append(append([]any{}, args...), args...)...)
 		if err != nil {
 			return nil, fmt.Errorf("list chunk objects: %w", err)
 		}
@@ -744,6 +755,9 @@ func purgeRows(ctx context.Context, tx *sql.Tx, userID int64, fileIDs, folderIDs
 		// Deleting the chunk rows first fires the trigger that queues their objects for deletion.
 		if _, err := tx.ExecContext(ctx, `DELETE FROM file_chunks WHERE file_id IN (`+ph+`)`, args...); err != nil {
 			return nil, fmt.Errorf("delete chunk rows: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM light_chunks WHERE file_id IN (`+ph+`)`, args...); err != nil {
+			return nil, fmt.Errorf("delete light chunk rows: %w", err)
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM files WHERE user_id = ? AND id IN (`+ph+`)`, append([]any{userID}, args...)...); err != nil {
 			return nil, fmt.Errorf("delete files: %w", err)

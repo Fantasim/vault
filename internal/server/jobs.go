@@ -151,5 +151,9 @@ func (s *Server) ExpireUploads(ctx context.Context) (int, error) {
 	if n > 0 {
 		s.log.Info("unfinished uploads expired", "count", n)
 	}
+	if err != nil {
+		return n, err
+	}
+	_, err = s.st.ExpireLights(ctx, s.now().Add(-store.LightTTL).UnixMilli())
 	return n, err
 }
