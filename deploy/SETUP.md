@@ -15,6 +15,7 @@ run yet: it is the written-down setup. Every value written like `<THIS>` or `REP
 | Encrypted files | on the Hetzner Storage Box, under the folder in `VAULT_STORAGE` (default `/vault`) |
 | Nightly database copy | on the Storage Box, `backups/<date>.db.enc` (AES-256-GCM with `VAULT_BACKUP_KEY`), newest 14 kept |
 | Service | systemd unit `vault`, user `vault`, hardened (can write only `/var/lib/vault`) |
+| Light copies | `ffmpeg` (Ubuntu's package), started by Vault for unlocked folders only, boxed in by the kernel (PROTOCOL 4.8). Needs Linux 6.7 or later. Off: `VAULT_FFMPEG=off`, or uninstall it |
 | Web | nginx site `files.arysociety.com` -> `127.0.0.1:8091`, certificate by certbot (auto-renewed) |
 
 ## First-time setup, in order

@@ -1,7 +1,8 @@
 // Makes and sends light copies, one at a time, quietly: right after a song or video was added (from the file at hand), and
 // for what is already in Vault when the member asks for it in Settings (each original is read once).
 import { create } from 'zustand'
-import { ApiError, api } from '@/lib/api'
+import { queryClient } from '@/app/query'
+import { ApiError, api, qk, type Me } from '@/lib/api'
 import { encryptedChunks, chunkCount, lockedBlob, newId } from '@/lib/files'
 import { onSignOut } from '@/features/library/cleanup'
 import { decodeFile } from '@/features/library/decode'
@@ -69,6 +70,7 @@ export function canMakeLight(): boolean {
 /** Called when a song or video was just added on this device. */
 export function lightAfterAdd(file: LibFile, source: Blob): void {
   if (!canMakeLight() || !worthLight(file) || file.light) return
+  if (file.open && queryClient.getQueryData<Me>(qk.me)?.makes_light) return // an unlocked folder: the server does it
   // A phone converts a song in seconds; a video would drain it, so a computer does those (Settings).
   if (file.kind === 'video' && globalThis.matchMedia?.('(max-width: 767px), (pointer: coarse)').matches) return
   jobs.push({ id: file.id, source, asked: false })

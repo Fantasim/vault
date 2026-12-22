@@ -48,6 +48,8 @@ export interface Me {
   /** Bytes reserved by uploads that are not finished (not shown as "used") */
   adding?: number
   session_id: string
+  /** The server makes the light copies of unlocked folders by itself (4.8) */
+  makes_light?: boolean
 }
 /** PROTOCOL 3.1: what the signed-in device sends to make a QR code work (none of it opens anything by itself) */
 export interface DeviceLinkBody {

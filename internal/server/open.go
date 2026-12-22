@@ -182,12 +182,7 @@ func (s *Server) handlePlain(w http.ResponseWriter, r *http.Request) {
 		s.internal(w, r, "plain lookup", err)
 		return
 	}
-	block, err := aes.NewCipher(key)
-	if err != nil {
-		s.internal(w, r, "plain key", err)
-		return
-	}
-	gcm, err := cipher.NewGCM(block)
+	gcm, err := newGCM(key)
 	if err != nil {
 		s.internal(w, r, "plain key", err)
 		return
@@ -220,6 +215,14 @@ func (s *Server) handlePlain(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func newGCM(key []byte) (cipher.AEAD, error) {
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, fmt.Errorf("file key: %w", err)
+	}
+	return cipher.NewGCM(block)
+}
+
 // steadyWriter moves the write limit forward while the player keeps taking bytes: a film lasts longer than any fixed limit.
 type steadyWriter struct {
 	http.ResponseWriter
@@ -246,6 +249,7 @@ type plainReader struct {
 	buf   *[]byte // from chunkBufs
 	plain []byte  // the piece in buf, unlocked
 	at    int     // its index, -1 = none
+	quiet bool    // read by the server itself: nothing goes in the history or the cache
 	err   error
 }
 
@@ -310,7 +314,7 @@ func (p *plainReader) load(i int) error {
 		p.buf = chunkBufs.Get().(*[]byte)
 	}
 	sealed := (*p.buf)[:c.Size]
-	if err := p.s.readLocked(p.ctx, c, sealed, sizeCT); err != nil {
+	if err := p.s.readLocked(p.ctx, c, sealed, sizeCT, !p.quiet); err != nil {
 		return err
 	}
 	const iv = 12
@@ -319,6 +323,9 @@ func (p *plainReader) load(i int) error {
 		return fmt.Errorf("unlock piece %d: %w", i, err)
 	}
 	p.at = i
+	if p.quiet {
+		return nil
+	}
 	if p.light != "" {
 		p.s.recordLightRead(p.ctx, p.e)
 		return nil
@@ -331,8 +338,8 @@ func (p *plainReader) load(i int) error {
 	return nil
 }
 
-// readLocked fills b with a whole locked piece, from the disk cache or the storage (then kept in the cache when allowed).
-func (s *Server) readLocked(ctx context.Context, c *store.Chunk, b []byte, fileSizeCT int64) error {
+// readLocked fills b with a whole locked piece, from the disk cache or the storage (then kept in the cache if keep, when allowed).
+func (s *Server) readLocked(ctx context.Context, c *store.Chunk, b []byte, fileSizeCT int64, keep bool) error {
 	if s.cache != nil {
 		if f, ok := s.cache.Get(c.OKey, true); ok {
 			ok = wholeFile(f, b)
@@ -353,7 +360,7 @@ func (s *Server) readLocked(ctx context.Context, c *store.Chunk, b []byte, fileS
 	if _, err := io.ReadFull(rc, b); err != nil {
 		return fmt.Errorf("read piece: %w", err)
 	}
-	if s.cache != nil && (s.backend.Kind() != "dir" || s.cacheOnLocal || s.cfg.CacheLocal) && s.cache.Allowed(fileSizeCT) {
+	if keep && s.cache != nil && (s.backend.Kind() != "dir" || s.cacheOnLocal || s.cfg.CacheLocal) && s.cache.Allowed(fileSizeCT) {
 		if err := s.cache.Put(c.OKey, b); err != nil {
 			s.log.Error("cache put", "err", err)
 		}

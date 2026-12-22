@@ -14,6 +14,8 @@ Restart=on-failure
 RestartSec=3
 # A graceful stop lets running uploads and downloads finish their current piece.
 TimeoutStopSec=30
+# Only Vault is asked to stop; it stops the ffmpeg it started itself (otherwise that would look like a file ffmpeg refused).
+KillMode=mixed
 LimitNOFILE=65536
 StandardOutput=journal
 StandardError=journal

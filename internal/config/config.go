@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"os/exec"
 	"strconv"
 	"strings"
 )
@@ -43,6 +44,10 @@ type Config struct {
 
 	MaxTotalBytes int64  // hard cap on everything stored (all members, uploads in progress included)
 	BackupKey     []byte // 32 bytes: encrypts the nightly database copy; nil = no remote copy
+
+	// FFmpeg (VAULT_FFMPEG) is the program that makes the light copies of songs and videos in unlocked folders
+	// (PROTOCOL.md 4.8): a path, "off", or empty for the one installed, if any.
+	FFmpeg string
 
 	// Admin page cost figures (PROTOCOL.md 6.5).
 	BoxKind       string  // e.g. BX21
@@ -107,6 +112,13 @@ func load() Config {
 		BoxKind:        env("VAULT_BOX_KIND", "BX21"),
 		BoxTotalBytes:  int64(envFloat("VAULT_BOX_TOTAL_GB", 5000) * 1e9),
 		BoxPriceMonth:  envFloat("VAULT_BOX_PRICE_MONTH", 10.90),
+	}
+	switch v := os.Getenv("VAULT_FFMPEG"); v {
+	case "":
+		c.FFmpeg, _ = exec.LookPath("ffmpeg")
+	case "off":
+	default:
+		c.FFmpeg = v
 	}
 	if c.Storage == "" {
 		c.Storage = "dir:" + c.DataDir + "/files"

@@ -54,6 +54,9 @@ else
   echo "Settings file already exists; left untouched."
 fi
 
+# Makes the light copies of songs and videos in unlocked folders (PROTOCOL 4.8); Vault works without it.
+command -v ffmpeg >/dev/null || { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null; }
+
 install -m 644 "$P/vault.service" /etc/systemd/system/vault.service
 systemctl daemon-reload
 systemctl enable vault >/dev/null 2>&1

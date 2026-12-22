@@ -4,3 +4,6 @@ ALTER TABLE folders ADD COLUMN open INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE files ADD COLUMN open_key BLOB;
 CREATE INDEX folders_open ON folders(user_id) WHERE open = 1;
 CREATE INDEX files_open ON files(user_id) WHERE open_key IS NOT NULL;
+
+-- The server makes the light copies (0006) of songs and videos in unlocked folders itself; it stops after a few failures.
+ALTER TABLE files ADD COLUMN light_tries INTEGER NOT NULL DEFAULT 0;

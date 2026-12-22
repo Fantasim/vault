@@ -4,6 +4,7 @@ import { Button, Progress, SettingRow, Switch } from '@/components/ui'
 import { formatBytes } from '@/components/format'
 import { useLibraryStore } from '@/features/library/store'
 import { useIsPhone } from '@/lib/viewport'
+import { useMe } from '@/lib/api'
 import { useOnline } from '@/lib/state'
 import { canMakeLight, makeLightFor, stopLight, useLight } from './engine'
 import { useLessData } from './play'
@@ -24,12 +25,13 @@ export function LightRows() {
   const online = useOnline()
   const files = useLibraryStore((s) => s.files)
   const { run, stopped, skip } = useLight()
+  const serverMakes = !!useMe().data?.makes_light
   const { missing, ready, bytes } = useMemo(() => {
-    const missing = needsLight(files.values(), skip)
+    const missing = needsLight(files.values(), skip, serverMakes)
     let ready = 0
     for (const f of files.values()) if (f.light && !f.deletedAt) ready++
     return { missing, ready, bytes: missing.reduce((n, f) => n + f.size, 0) }
-  }, [files, skip])
+  }, [files, skip, serverMakes])
 
   const sub = run
     ? `${run.done} of ${run.total}. Keep Vault open.`

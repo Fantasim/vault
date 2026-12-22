@@ -120,3 +120,23 @@ func (s *Store) OpenKey(ctx context.Context, userID int64, id string) ([]byte, e
 	}
 	return k, nil
 }
+
+// lightTries is how often the server tries to make the light copy of one file.
+const lightTries = 3
+
+// NextToLighten is a song or video of an unlocked folder, of at least minSize plain bytes, whose light copy the server
+// should make now; songs first (they take seconds). ErrNotFound when there is none.
+func (s *Store) NextToLighten(ctx context.Context, minSize int64) (*File, error) {
+	return scanFile(s.db.QueryRowContext(ctx, `SELECT `+fileCols+` FROM files WHERE open_key IS NOT NULL AND state = 'ready' AND deleted_at IS NULL
+		AND kind IN ('music','video') AND light_id IS NULL AND light_tries < ? AND size_plain >= ?
+		AND NOT EXISTS (SELECT 1 FROM lights l WHERE l.file_id = files.id AND l.updated_at > ?)
+		ORDER BY light_tries, kind = 'video', created_at LIMIT 1`, lightTries, minSize, NowMs()-lightBusyFor.Milliseconds()))
+}
+
+// LightFailed counts an attempt that failed because of the file.
+func (s *Store) LightFailed(ctx context.Context, fileID string) error {
+	if _, err := s.db.ExecContext(ctx, `UPDATE files SET light_tries = light_tries + 1 WHERE id = ?`, fileID); err != nil {
+		return fmt.Errorf("count light attempt: %w", err)
+	}
+	return nil
+}

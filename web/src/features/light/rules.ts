@@ -30,9 +30,9 @@ export function estimateLight(f: Rated): number {
   return Math.round((target(f.kind) / 8) * f.dur)
 }
 
-/** The songs and videos that still need one (not in the bin, readable, worth it). */
-export function needsLight(files: Iterable<LibFile>, skip: ReadonlySet<string> = new Set()): LibFile[] {
+/** The songs and videos that still need one from a device (not in the bin, readable, worth it). `serverMakes`: not those of unlocked folders. */
+export function needsLight(files: Iterable<LibFile>, skip: ReadonlySet<string> = new Set(), serverMakes = false): LibFile[] {
   const out: LibFile[] = []
-  for (const f of files) if (!f.light && !f.deletedAt && f.size > 0 && !skip.has(f.id) && worthLight(f)) out.push(f)
+  for (const f of files) if (!(serverMakes && f.open) && !f.light && !f.deletedAt && f.size > 0 && !skip.has(f.id) && worthLight(f)) out.push(f)
   return out
 }

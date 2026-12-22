@@ -14,7 +14,7 @@ const longSong = () =>
     execFileSync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'anoisesrc=duration=360:amplitude=0.2', '-ac', '2', '-c:a', 'libmp3lame', '-b:a', '320k', '-metadata', 'title=Long Song', out], { stdio: 'ignore' })
   })
 
-type Row = { id: string; ext: string; open?: boolean; deleted_at?: number }
+type Row = { id: string; ext: string; open?: boolean; deleted_at?: number; light?: { size: number } | null }
 type Index = { folders: { id: string; open?: boolean }[]; files: Row[] }
 const index = async (p: Page) => (await api<Index>(p, 'GET', '/api/index?since=0')).body
 /** Does the server have the key of the only file with this ending? */
@@ -88,6 +88,16 @@ test('a song in an unlocked folder plays without fetching all of it', async ({ p
     expect(urls.has('stream')).toBe(false) // no locked pieces
     expect(bytes).toBeLessThan(10_000_000)
   }
+})
+
+test('the server makes the light copy of a song in an unlocked folder', async ({ page }) => {
+  test.skip(!more.hasFfmpeg, 'needs ffmpeg')
+  test.setTimeout(120_000)
+  await login(page, admin)
+  expect((await api<{ makes_light: boolean }>(page, 'GET', '/api/me')).body.makes_light).toBe(true)
+  const light = async () => (await index(page)).files.find((f) => f.ext === 'mp3')?.light?.size ?? 0
+  await expect.poll(light, { timeout: 90_000 }).toBeGreaterThan(1_000_000)
+  expect(await light()).toBeLessThan(6_000_000)
 })
 
 test('a folder is unlocked with the password and locked again', async ({ page, isMobile }) => {

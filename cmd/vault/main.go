@@ -22,6 +22,7 @@ import (
 
 	"vault/internal/cache"
 	"vault/internal/config"
+	"vault/internal/convert"
 	"vault/internal/server"
 	"vault/internal/storage"
 	"vault/internal/store"
@@ -47,6 +48,8 @@ func main() {
 		err = backupNow()
 	case "restore-backup":
 		err = restoreBackup(os.Args[2:])
+	case convert.Command:
+		convert.Box(os.Args[2:]) // the server's own use: it becomes ffmpeg, boxed in
 	case "version":
 		fmt.Println(version)
 	default:

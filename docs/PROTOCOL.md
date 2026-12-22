@@ -231,7 +231,7 @@ server's bandwidth and are counted in the file's download history (6.4, `how = "
 
 A piece opens only as a whole (4 MiB), and a song or a video weighs what it weighs, so playing on a phone's data costs the
 whole file. A **light copy** is a second, much smaller version of a song or a video, made by one of the member's own
-browsers (the server cannot: it cannot open the file) and locked like the original. The player uses it when "Use less data"
+browsers (the server cannot: it cannot open the file; in an unlocked folder it can and does, 4.8) and locked like the original. The player uses it when "Use less data"
 is on; everything else (saving, sharing, zips) always uses the original.
 
 - Music: MP4 with AAC at about 96 kbit/s, with the song's title, artist, album and a small cover. Video: MP4 with H.264 at
@@ -257,7 +257,16 @@ server sends its songs and videos ready to play (6.9), and a player then takes o
   file (Recently deleted included) **if and only if** the file is in an unlocked folder. It makes this true again in the
   same transaction as every change (unlock, lock, move, restore, delete for good, finished upload).
 - The server gets file keys only: never a name, a `meta`, the password, `metaKey` or the key of any other file. What is
-  stored stays encrypted as in 4.2; nothing unlocked is written to disk, and unlocking or locking sends no file again.
+  stored stays encrypted as in 4.2, and unlocking or locking sends no file again. The one thing that is ever unlocked on the
+  server's disk is a light copy while it is being made (next point).
+- **The server makes the light copies** (4.7) of songs and videos in unlocked folders, one at a time, when it has `ffmpeg`
+  (`me.makes_light`; browsers then leave those files to it). The result is locked with the file's own `fileKey` and stored
+  exactly like one from a browser, so it stays when the folder is locked again. `ffmpeg` reads files that come from
+  anywhere, so it is boxed in: started with an empty environment, and held by the kernel (Landlock, Linux 6.7 or later; without
+  it nothing is converted) to reading the system's programs, writing in one empty folder of its own, and opening TCP connections to one
+  port of the machine itself, where the file is served to it at a random address. The copy lies unlocked in that folder
+  (`convert/` in the data folder) until it is stored; the folder is emptied at once, and again at start-up. Locking the
+  folder or deleting the file stops the work within seconds.
 - **Unlocking asks for the password**: the browser opens `wrap_master` with it (a wrong password is never sent) and sends
   `auth`, which the server checks with the same slowing down as a sign-in, so a stolen session alone cannot unlock anything.
   The same goes for moving locked files into an unlocked folder. A new, empty folder can be made unlocked without it, and
@@ -327,7 +336,8 @@ get one when there are no users) and is the admin; it has no quota.
 | `DELETE /api/me/device-link` | | `204`: cancels the open link |
 | `POST /api/device-link/claim` | `{id,auth}` | `200 {me, wrap_dl}`, signed in (a new session). Single use. `404 bad_device_link` for an unknown, used, cancelled or expired link, with the same brute-force counting as sign-in (per IP). `429 slow_down` |
 
-`me` = `{user:{id,username,admin,created_at}, wrap_master, kdf, disabled, quota (bytes or null), used, bin, adding, session_id}`.
+`me` = `{user:{id,username,admin,created_at}, wrap_master, kdf, disabled, quota (bytes or null), used, bin, adding, session_id, makes_light}`
+(`makes_light`: the server makes the light copies of unlocked folders, 4.8).
 `used` = stored bytes of finished files (the bin included: it counts until it is gone), `bin` = the part of `used` in the bin,
 `adding` = bytes reserved by uploads that are not finished. Members are shown `used` (and `adding` as "being added"); the quota
 and service-cap checks count `used + adding`.

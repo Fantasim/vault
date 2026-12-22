@@ -38,9 +38,16 @@ type lockedFile struct {
 // addLocked adds a really locked file, the way the browser does; finish gets the key when asked for it.
 func (a *account) addLocked(t *testing.T, folder, ext, kind string, size int) lockedFile {
 	t.Helper()
-	f := lockedFile{key: make([]byte, 32), plain: make([]byte, size)}
+	plain := make([]byte, size)
+	_, _ = rand.Read(plain)
+	return a.addLockedBytes(t, folder, ext, kind, plain)
+}
+
+func (a *account) addLockedBytes(t *testing.T, folder, ext, kind string, plain []byte) lockedFile {
+	t.Helper()
+	size := len(plain)
+	f := lockedFile{key: make([]byte, 32), plain: plain}
 	_, _ = rand.Read(f.key)
-	_, _ = rand.Read(f.plain)
 	u := newSpec(folder, int64(size))
 	u.ext, u.kind, f.id = ext, kind, u.id
 	if code, m := a.start(u); code != 201 {
